@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.369"
+const VERSION := "v13.370"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1022,7 +1022,7 @@ const BOTW_WIND := Vector2(0.8, 0.6)           # the way the wind gusts roll acr
 const BOTW_TREE_R := 1100.0                    # m round you that trees and rocks are grown
 const BOTW_TREE_CELL := 120.0                  # m: grown and dropped in cells this wide
 const BOTW_TREE_NEAR := 380.0                  # m: closer than this the full tree, further a light copy
-const BOTW_TREES := {"forest": 34.0, "jungle": 40.0, "coast": 9.0, "city": 6.0, "mountains": 10.0, "industrial": 4.0, "toxic": 6.0}   # trees a hectare in a grove, by land
+const BOTW_TREES := {"forest": 48.0, "jungle": 55.0, "coast": 9.0, "city": 6.0, "mountains": 10.0, "industrial": 4.0, "toxic": 6.0}   # trees a hectare in a grove, by land
 const BOTW_FIR_HEIGHT := 160.0                 # m: above this most trees are firs, below most are round broadleaf
 const BOTW_LEAF_TOP := Color(0.52, 0.72, 0.26)
 const BOTW_LEAF_BOTTOM := Color(0.13, 0.30, 0.12)
@@ -1037,6 +1037,17 @@ const BOTW_LAKE_LOW := Vector2(90.0, 200.0)    # m: lakes only in land lower tha
 const BOTW_LAKE_DEPTH := 12.0                  # m under the sea level at a lake's middle
 const BOTW_WATER_DEEP := Color(0.04, 0.27, 0.36)
 const BOTW_WATER_SHALLOW := Color(0.28, 0.78, 0.72)
+# v13.370 (owner: "here looks cheap"): artist-made stylized nature near you (assets/nature, Quaternius, CC0)
+const BOTW_KIT := true
+const BOTW_KIT_NEAR := 320.0                   # m: the models this close, the light card trees further out
+const BOTW_KIT_SCALE := 2.4                    # the kit's trees are ~6 m: Breath of the Wild trees stand ~12 m
+const BOTW_KIT_BROAD := [["normal_tree_2", 4.0], ["normal_tree_3", 4.0], ["normal_tree_4", 4.0], ["maple_tree_1", 0.6], ["maple_tree_2", 0.6], ["maple_tree_3", 0.5], ["birch_tree_2", 0.8]]
+const BOTW_KIT_FIR := [["pine_tree_1", 1.0], ["pine_tree_2", 1.0], ["pine_tree_4", 0.6]]
+const BOTW_KIT_ROCK := [["rock_1", 1.0], ["rock_2", 1.0], ["rock_3", 1.0], ["rock_4", 0.7], ["rock_5", 1.0]]
+const BOTW_KIT_BUSH := [["bush", 3.0], ["bush_large", 2.0], ["bush_small", 2.0], ["bush_flowers", 1.0], ["bush_large_flowers", 0.7]]
+const BOTW_KIT_PLANT := [["plant_1", 2.0], ["plant_2", 2.0], ["plant_flowers", 1.0], ["flower_1_clump", 1.0], ["flower_2_clump", 1.0], ["flower_3_clump", 1.0], ["flower_4_clump", 1.0], ["flower_5_clump", 1.0]]
+const BOTW_BUSHES := 6.0                       # bushes a hectare anywhere green (plus more at the woods)
+const BOTW_PLANTS := 14.0                      # leafy plants and flower clumps a hectare
 const BOTW_FLOWER_R := 70.0                    # m round you that flowers grow
 const BOTW_FLOWERS_PER_PATCH := 26
 const BOTW_FLOWER_COLS := [Color(0.97, 0.97, 0.95), Color(1.0, 0.86, 0.25), Color(0.45, 0.62, 1.0), Color(1.0, 0.6, 0.75)]

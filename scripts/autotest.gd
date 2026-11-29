@@ -8827,19 +8827,28 @@ func _run() -> void:
 			views2.append(["botw_lake_air", Vector3(shore0.x - 150.0, 160.0, shore0.y + 150.0), Vector3(shore0.x + 200.0, 0.0, shore0.y - 100.0)])
 		var tree_at := Vector3.INF   # v13.369: one broadleaf close up, the way the owner saw it
 		for k in fl.cells:
-			var bn := (fl.cells[k] as Node3D).get_node_or_null("Broad") as MultiMeshInstance3D
+			var bn := (fl.cells[k] as Node3D).get_node_or_null("normal_tree_2") as MultiMeshInstance3D
 			if bn == null: continue
 			for i in bn.multimesh.instance_count:
 				var o: Vector3 = bn.multimesh.get_instance_transform(i).origin
 				if tree_at == Vector3.INF or Vector2(o.x - best.x, o.z - best.y).length() < Vector2(tree_at.x - best.x, tree_at.z - best.y).length(): tree_at = o
 		if tree_at != Vector3.INF:
-			var away := Vector3(22.0, 0, 14.0)
-			var cam_at := tree_at + away
-			cam_at.y = s._ground(cam_at.x, cam_at.z) + 3.0
-			views2.append(["botw_tree_close", cam_at, tree_at + Vector3(0, 7.0, 0)])
-			var cam2 := tree_at + Vector3(-60.0, 0, 40.0)
-			cam2.y = s._ground(cam2.x, cam2.z) + 6.0
-			views2.append(["botw_tree_wood", cam2, tree_at + Vector3(0, 6.0, 0)])
+			for dist: float in [32.0, 90.0]:   # a clear line of sight: try 16 ways round the tree, keep the one no hill blocks
+				var best_cam := Vector3.INF
+				var best_block := INF
+				for di in 16:
+					var dv: Vector3 = Vector3(cos(di * TAU / 16.0), 0, sin(di * TAU / 16.0)) * dist
+					var c: Vector3 = tree_at + dv
+					c.y = s._ground(c.x, c.z) + 3.0
+					var tgt := tree_at + Vector3(0, 8.0, 0)
+					var block := 0.0
+					for q in range(1, 12):
+						var pq: Vector3 = c.lerp(tgt, q / 12.0)
+						block = maxf(block, s._ground(pq.x, pq.z) - pq.y)
+					if block < best_block:
+						best_block = block
+						best_cam = c
+				views2.append(["botw_tree_close" if dist < 50.0 else "botw_tree_wood", best_cam, tree_at + Vector3(0, 8.0, 0)])
 		if not fl.campfires.is_empty():
 			var cf: Vector3 = (fl.campfires[0] as Node3D).global_position
 			s.player.global_position = cf + Vector3(0, 30.0, 0)

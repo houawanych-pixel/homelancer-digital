@@ -44,6 +44,107 @@ void fragment() {
 }
 """
 
+## v13.370 (owner: "everywhere in Breath of the Wild looks amazing, here looks cheap"): near you the trees, bushes,
+## rocks and flowers are artist-made stylized models (Quaternius Ultimate Stylized Nature, CC0; assets/nature,
+## CREDITS.md) with their painted textures, swaying in the same wind; the light card trees stay only far away.
+const ASSET_SHADER := """shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec2 wind = vec2(0.8, 0.6);
+uniform float tall = 6.0;
+uniform float leaf = 0.0;
+uniform float sway = 1.0;
+varying vec3 tint;
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz;
+	float h = clamp(VERTEX.y / tall, 0.0, 1.4);
+	float r = fract(sin(dot(o.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	tint = mix(vec3(0.88, 0.92, 0.86), vec3(1.1, 1.06, 0.94), r);
+	vec2 wd = normalize(wind);
+	float gust = 0.35 + 0.65 * smoothstep(0.2, 1.0, sin(dot(o.xz, wd) * 0.02 - TIME * 1.1) * 0.5 + 0.5);
+	float s = sin(TIME * 1.3 + o.x * 0.07 + o.z * 0.05);
+	vec2 w = wd * (gust * 0.09 + s * 0.035) * h * h * tall * sway;
+	w += vec2(sin(TIME * 5.0 + VERTEX.y * 3.7 + o.x), cos(TIME * 4.3 + VERTEX.x * 3.9 + o.z)) * 0.025 * leaf * sway;
+	VERTEX.xz += w;
+	// leaves lit as one soft round crown (Breath of the Wild's look), not as many flat cards
+	NORMAL = normalize(mix(NORMAL, normalize(VERTEX - vec3(0.0, tall * 0.62, 0.0)) + vec3(0.0, 0.35, 0.0), 0.75 * leaf));
+}
+void fragment() {
+	vec4 t = texture(tex, UV);
+	vec3 c = t.rgb * mix(vec3(1.0), tint, max(leaf, 0.35));
+	ALBEDO = c;
+	BACKLIGHT = c * 0.45 * leaf;
+	ROUGHNESS = 0.9;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+}
+"""
+static var _assets := {}   # name -> {"mesh": ArrayMesh, "size": Vector3}
+static var _asset_shader: Shader
+## One model of the kit as a single mesh (its parts' transforms baked in) with the wind material on each surface.
+static func asset(nm: String) -> Dictionary:
+	if _assets.has(nm): return _assets[nm]
+	var path := "res://assets/nature/%s.glb" % nm
+	if not ResourceLoader.exists(path): return {}
+	var inst: Node3D = (load(path) as PackedScene).instantiate()
+	var am := ArrayMesh.new()
+	var mats: Array = []
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY
+		var nd: Node = mi
+		while nd != null and nd != inst:
+			if nd is Node3D: xf = (nd as Node3D).transform * xf
+			nd = nd.get_parent()
+		for si in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(si)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in vs.size(): vs[i] = xf * vs[i]
+			arr[Mesh.ARRAY_VERTEX] = vs
+			if arr[Mesh.ARRAY_NORMAL] != null:
+				var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+				for i in ns.size(): ns[i] = (xf.basis * ns[i]).normalized()
+				arr[Mesh.ARRAY_NORMAL] = ns
+			arr[Mesh.ARRAY_TANGENT] = null
+			var keep: Array = []
+			keep.resize(Mesh.ARRAY_MAX)
+			for q in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]: keep[q] = arr[q]
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, keep)
+			var mt := mi.mesh.surface_get_material(si)
+			mats.append(str(mt.resource_name if mt else "").strip_edges())
+			var b := xf * mi.mesh.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	inst.free()
+	if _asset_shader == null:
+		_asset_shader = Shader.new()
+		_asset_shader.code = ASSET_SHADER
+	var rock := nm.begins_with("rock")
+	for si in am.get_surface_count():
+		var tn: String = str(mats[si]).trim_prefix("tex_")
+		var m := ShaderMaterial.new()
+		m.shader = _asset_shader
+		var tp := "res://assets/nature/tex/%s.png" % tn
+		if ResourceLoader.exists(tp): m.set_shader_parameter("tex", load(tp))
+		m.set_shader_parameter("wind", Data.BOTW_WIND)
+		m.set_shader_parameter("tall", maxf(box.end.y, 0.5))
+		m.set_shader_parameter("leaf", 1.0 if (tn.contains("Leaves") or tn.contains("Flowers")) else 0.0)
+		m.set_shader_parameter("sway", 0.0 if rock else 1.0)
+		am.surface_set_material(si, m)
+	_assets[nm] = {"mesh": am, "size": box.size}
+	return _assets[nm]
+
+## Pick a model name from a weighted list [[name, weight], ...].
+static func _pick(list: Array, rng: RandomNumberGenerator) -> String:
+	var tot := 0.0
+	for e in list: tot += float(e[1])
+	var r := rng.randf() * tot
+	for e in list:
+		r -= float(e[1])
+		if r <= 0.0: return str(e[0])
+	return str(list[-1][0])
+
 const FLAME_TEX_SIZE := 64
 
 var space: Node
@@ -156,20 +257,54 @@ func _grow(k: Vector2i) -> Node3D:
 		var s := rng.randf_range(0.5, 2.2) if rng.randf() > 0.08 else rng.randf_range(4.0, 8.0)
 		stones.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(0.8, 1.3), s, s)), Vector3(x, h - s * 0.3, z)))
 	var near: float = Data.BOTW_TREE_NEAR
-	_mm(root, "Broad", broad, broad_mesh(false), 0.0, near)
-	_mm(root, "BroadFar", broad, broad_mesh(true), near, 0.0)
-	_mm(root, "Fir", fir, fir_mesh(false), 0.0, near)
-	_mm(root, "FirFar", fir, fir_mesh(true), near, 0.0)
-	_mm(root, "Rocks", stones, rock_mesh(), 0.0, near * 2.0)
+	if Data.BOTW_KIT:   # v13.370: the artist models near you, the light card trees far away
+		var by := {}   # model name -> transforms
+		var big: float = Data.BOTW_KIT_SCALE
+		for xf: Transform3D in broad: _put(by, _pick(Data.BOTW_KIT_BROAD, rng), xf.scaled_local(Vector3.ONE * big))
+		for xf: Transform3D in fir: _put(by, _pick(Data.BOTW_KIT_FIR, rng), xf.scaled_local(Vector3.ONE * big))
+		for xf: Transform3D in stones: _put(by, _pick(Data.BOTW_KIT_ROCK, rng), xf.scaled_local(Vector3.ONE * 1.6))
+		# bushes at the woods' edges and in the meadows; flowers and leafy plants close by
+		for i in int(round((_wood(cx, cz) * 0.6 + Data.BOTW_BUSHES) * ha)):
+			var x := (k.x + rng.randf()) * C
+			var z := (k.y + rng.randf()) * C
+			var h := _ok(x, z)
+			if is_nan(h): continue
+			var sb := rng.randf_range(1.6, 3.0)
+			_put(by, _pick(Data.BOTW_KIT_BUSH, rng), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sb), Vector3(x, h - 0.15, z)))
+		for i in int(round(Data.BOTW_PLANTS * ha)):
+			var x := (k.x + rng.randf()) * C
+			var z := (k.y + rng.randf()) * C
+			var h := _ok(x, z)
+			if is_nan(h): continue
+			var sp := rng.randf_range(1.5, 2.6)
+			_put(by, _pick(Data.BOTW_KIT_PLANT, rng), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sp), Vector3(x, h - 0.05, z)))
+		for nmk in by:
+			var nm: String = nmk
+			var a := asset(nm)
+			if a.is_empty(): continue
+			var small := nm.begins_with("flower") or nm.begins_with("plant")
+			_mm(root, nm, by[nm], a["mesh"], 0.0, Data.BOTW_KIT_NEAR * (0.35 if small else (0.6 if nm.begins_with("bush") else 1.0)), false)
+		_mm(root, "BroadFar", broad, broad_mesh(true), Data.BOTW_KIT_NEAR, 0.0)
+		_mm(root, "FirFar", fir, fir_mesh(true), Data.BOTW_KIT_NEAR, 0.0)
+	else:
+		_mm(root, "Broad", broad, broad_mesh(false), 0.0, near)
+		_mm(root, "BroadFar", broad, broad_mesh(true), near, 0.0)
+		_mm(root, "Fir", fir, fir_mesh(false), 0.0, near)
+		_mm(root, "FirFar", fir, fir_mesh(true), near, 0.0)
+		_mm(root, "Rocks", stones, rock_mesh(), 0.0, near * 2.0)
 	trees += broad.size() + fir.size()
 	rocks += stones.size()
 	return root
 
-func _mm(root: Node3D, nm: String, xf: Array, mesh: Mesh, vis_begin: float, vis_end: float) -> void:
+static func _put(by: Dictionary, nm: String, xf: Transform3D) -> void:
+	if not by.has(nm): by[nm] = []
+	(by[nm] as Array).append(xf)
+
+func _mm(root: Node3D, nm: String, xf: Array, mesh: Mesh, vis_begin: float, vis_end: float, own_mat := true) -> void:
 	if xf.is_empty(): return
 	var mi := MultiMeshInstance3D.new()
 	mi.name = nm
-	mi.material_override = _mat
+	if own_mat: mi.material_override = _mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
