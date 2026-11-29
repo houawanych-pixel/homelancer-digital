@@ -12,3 +12,7 @@ art/characters/process.json
 # v12.84: the Tripo originals (60 MB each) stay on Drive
 art/tripo_originals/
 mechwork/
+
+# v13.365 (owner: "reduce the size"): the art folder (full-size 360 originals, source sheets, clips) is kept off GitHub;
+# backed up as Homelancer_art_part01..12_of_12.zip in the owner's Downloads\Homelancer_Fleet_GLBs\Homelancer_art_backup. Tools still write here locally.
+art/
