@@ -8742,6 +8742,74 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_BOTW"):   # v13.366 (owner: Breath of the Wild look on one test world, with screenshots)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var pid: String = Data.BOTW_PLANETS[0]
+		var ct: Dictionary = CityPlan.city_tiles(pid)
+		var tl: Array = Surface.PLANETS[pid]["tiles"]
+		var t_open := -1   # a green tile with no city: the open land
+		for t in tl.size(): if not ct.has(t) and Data.CITY_LAND.has(str(tl[t])) and t_open < 0: t_open = t
+		if t_open < 0: t_open = 0
+		main._load_surface(pid, t_open)
+		await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.tile == t_open, 60.0)
+		await _wait(2.0)
+		var s := _sp()
+		var best := Vector2.ZERO   # a spot on dry land, high enough to look over the fields
+		var bh := -INF
+		for i in 40:
+			var q := Vector2(randf_range(-1800, 1800), randf_range(-1800, 1800))
+			var hq: float = s._ground(q.x, q.y)
+			if hq > bh and hq < 400.0:
+				bh = hq
+				best = q
+		s.player.global_position = Vector3(best.x, bh + 30.0, best.y)
+		s.vel = Vector3.ZERO
+		await _wait(4.0)
+		var blocks: int = s._regions.size()
+		var blades: int = (s.botw_grass as BotwGrass).blades() if is_instance_valid(s.botw_grass) else 0
+		var f0 := Time.get_ticks_msec()
+		await _frames(30)
+		var ms30 := Time.get_ticks_msec() - f0
+		s.set_process(false)
+		var g0: float = s._ground(best.x, best.y)
+		var views := [["botw_ground", Vector3(best.x, g0 + 3.0, best.y), Vector3(best.x + 300.0, g0 - 10.0, best.y - 600.0)],
+			["botw_field", Vector3(best.x - 20.0, g0 + 1.6, best.y + 20.0), Vector3(best.x + 60.0, g0 + 2.0, best.y - 80.0)],
+			["botw_air", Vector3(best.x, g0 + 260.0, best.y + 300.0), Vector3(best.x, g0, best.y - 1500.0)]]
+		for v in views:
+			s.cam.global_position = v[1]
+			s.cam.look_at(v[2], Vector3.UP)
+			await _frames(3)
+			await _capture(str(v[0]))
+		s.set_process(true)
+		print("[botw] tile %d (%s): block regions %d, grass clumps %d, 30 frames %d ms" % [t_open, str(tl[t_open]), blocks, blades, ms30])
+		_check("v13.366: %s's open land is smooth (no block ground: %d regions), wind grass grown round you (%d clumps), painted terrain and haze" % [pid, blocks, blades],
+			blocks == 0 and blades > 2000 and s.env.environment.fog_depth_begin == Data.BOTW_FOG.x, "")
+		# the capital still stands (its blocks are kept)
+		var cap := -1
+		for t in ct: if CityPlan.widen_of(pid, t) > 0: cap = int(t)
+		if cap >= 0:
+			main._load_surface(pid, cap)
+			await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.tile == cap, 60.0)
+			await _wait(2.0)
+			s = _sp()
+			var cr := CityPlan.rect(pid, cap)
+			var ctr := Vector2(-Surface.EDGE, -Surface.EDGE) + (Vector2(cr.position) + Vector2(cr.size) * 0.5) * Data.BLOCK_REGION
+			s.player.global_position = Vector3(ctr.x, CityPlan.ground(pid, cap) + 40.0, ctr.y)
+			await _until(func(): return s.ground_ready(), 60.0)
+			await _wait(2.0)
+			var city_blocks: int = s._regions.size()
+			s.set_process(false)
+			s.cam.global_position = Vector3(ctr.x + 1700.0, CityPlan.ground(pid, cap) + 500.0, ctr.y + 1700.0)
+			s.cam.look_at(Vector3(ctr.x, CityPlan.ground(pid, cap) + 120.0, ctr.y), Vector3.UP)
+			await _frames(3)
+			await _capture("botw_capital")
+			s.set_process(true)
+			_check("v13.366: the capital keeps its city blocks (%d regions built round you)" % city_blocks, city_blocks > 0, "")
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_WORLDS"):   # v13.363 (owner: "every planet should feel developed, like Unity: its own cities, its capital city")
 		var worlds := 0
 		var settled := 0

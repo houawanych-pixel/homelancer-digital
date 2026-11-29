@@ -14840,6 +14840,30 @@ func _placeholder(nm: String, kind: String, at: Vector3, info: Dictionary) -> No
 	n.global_position = at
 	return n
 
+## v13.366: a Breath of the Wild test world: soft blue haze from a few hundred metres out (aerial perspective, so far
+## hills fade into the sky), softer shadows, and the wind grass round you (BotwGrass).
+var botw_grass: Node3D
+func _botw_setup() -> void:
+	if not surface_mode or not Surface.botw(planet_id):
+		if is_instance_valid(botw_grass): botw_grass.queue_free()
+		return
+	if is_instance_valid(env) and env.environment:
+		var e := env.environment
+		e.fog_enabled = true
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_depth_begin = Data.BOTW_FOG.x
+		e.fog_depth_end = Data.BOTW_FOG.y
+		e.fog_depth_curve = 0.8
+		e.fog_light_color = Data.BOTW_HAZE
+		e.fog_aerial_perspective = 0.55
+		e.fog_sky_affect = 0.0
+		e.ambient_light_energy = 1.0
+	if not is_instance_valid(botw_grass):
+		botw_grass = BotwGrass.new()
+		botw_grass.name = "BotwGrass"
+		add_child(botw_grass)
+	(botw_grass as BotwGrass).setup(self)
+
 func _build_surface_env() -> void:
 	env = WorldEnvironment.new()
 	var e := Environment.new()
@@ -14877,6 +14901,7 @@ func _build_surface_env() -> void:
 ## keep: offset to carry things near the player into the new tile (seamless border crossing); Vector3.INF = free all.
 func load_tile(t: int, keep := Vector3.INF) -> void:
 	tile = t
+	_botw_setup()
 	var pp := player.global_position if is_instance_valid(player) else Vector3.ZERO
 	for arr in [enemies, loot, missiles_live, enemy_missiles, mines_live, bolts, enemy_mines]:
 		for i in range(arr.size() - 1, -1, -1):
@@ -14903,6 +14928,10 @@ func load_tile(t: int, keep := Vector3.INF) -> void:
 			carried[nk] = f
 	if is_instance_valid(tile_root): tile_root.queue_free()
 	_regions = {}   # (v1.7a: the rest went with the old tile)
+	_smooth = {}   # (v13.366: the fine smooth ground too; rebuilt round you in the new tile)
+	if _smooth_building != null:
+		_smooth_building.queue_free()
+		_smooth_building = null
 	if _building != null:
 		_building.cancel = true
 		_building = null
@@ -16896,7 +16925,7 @@ func ground_ready() -> bool:
 	var p := player.global_position
 	for o in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		var k := _region_key_at(p.x + o.x * Data.BLOCK_REGION, p.z + o.y * Data.BLOCK_REGION)
-		if not _regions.has(k): return false
+		if not _regions.has(k) and _region_wanted(k): return false
 	return true
 var region_ms := 0.0     # how long the last region took to build (ms, tests)
 var regions_built := 0   # (tests)
@@ -16923,12 +16952,13 @@ func _update_regions() -> void:
 	for dz in range(-Data.BLOCK_REGION_REACH, Data.BLOCK_REGION_REACH + 1):
 		for dx in range(-Data.BLOCK_REGION_REACH, Data.BLOCK_REGION_REACH + 1):
 			var k := _region_key_at(p.x + dx * Data.BLOCK_REGION, p.z + dz * Data.BLOCK_REGION)
-			if _regions.has(k): continue
+			if _regions.has(k) or not _region_wanted(k): continue
 			var d := _key_centre(k).distance_squared_to(pp)
 			if d < bd:
 				bd = d
 				best = k
 				found = true
+	if Surface.botw(planet_id) and _botw_ground(pp, reach): changed = true
 	regions_pending = found or _building != null   # v12.52: (the landing waits for this)
 	if _building != null:   # one region at a time, built a little each frame
 		if _building.built:
@@ -16945,6 +16975,53 @@ func _update_regions() -> void:
 		_build_t0 = Time.get_ticks_usec()
 		_building.build(planet_id, _key_tile(best), Vector2i(best.z, best.w), true, Vector2(best.x, best.y) * Surface.TILE)
 	if changed: _set_cuts()
+
+## v13.366: the fine smooth ground round you on a Breath of the Wild test world (BotwGround): the same 3 x 3 regions the
+## block ground used, outside the city; one built a few rows a frame, dropped once you're well away. True when the set
+## of standing ones changed (the coarse sheet's cut-outs follow).
+var _smooth := {}            # Vector4i -> BotwGround
+var _smooth_building: BotwGround = null
+var _smooth_key := Vector4i.ZERO
+func _botw_ground(pp: Vector2, reach: float) -> bool:
+	var changed := false
+	for k in _smooth.keys():
+		var c := _key_centre(k)
+		if maxf(absf(c.x - pp.x), absf(c.y - pp.y)) > reach or not is_instance_valid(_smooth[k]):
+			if is_instance_valid(_smooth[k]): (_smooth[k] as Node).queue_free()
+			_smooth.erase(k)
+			changed = true
+	if _smooth_building != null:
+		if _smooth_building.step(12):
+			tile_root.add_child(_smooth_building)
+			_smooth[_smooth_key] = _smooth_building
+			_smooth_building = null
+			changed = true
+		return changed
+	var best := Vector4i.ZERO
+	var bd := 1e18
+	var found := false
+	for dz in range(-Data.BLOCK_REGION_REACH, Data.BLOCK_REGION_REACH + 1):
+		for dx in range(-Data.BLOCK_REGION_REACH, Data.BLOCK_REGION_REACH + 1):
+			var k := _region_key_at(pp.x + dx * Data.BLOCK_REGION, pp.y + dz * Data.BLOCK_REGION)
+			if _smooth.has(k) or _region_wanted(k): continue
+			var d := _key_centre(k).distance_squared_to(pp)
+			if d < bd:
+				bd = d
+				best = k
+				found = true
+	if found:
+		_smooth_building = BotwGround.new()
+		_smooth_building.name = "BotwGround_%d_%d_%d_%d" % [best.x, best.y, best.z, best.w]
+		var c2 := _key_centre(best)
+		_smooth_building.start(planet_id, _key_tile(best), Vector2i(best.z, best.w), c2 - Vector2.ONE * Data.BLOCK_REGION * 0.5, Vector2(best.x, best.y) * Surface.TILE)
+		_smooth_key = best
+	return changed
+
+## v13.366: on a Breath of the Wild test world the block ground is shelved: only a city's blocks are built (its
+## buildings, streets and floors are blocks); everywhere else is the smooth generated land.
+func _region_wanted(k: Vector4i) -> bool:
+	if not Surface.botw(planet_id): return true
+	return CityPlan.is_city_region(planet_id, _key_tile(k), Vector2i(k.z, k.w))
 
 ## Build one of this tile's regions now, all at once (tests).
 func _build_region(r: Vector2i) -> BlockField:
@@ -16975,6 +17052,10 @@ func _set_cuts() -> void:
 		var kv: Vector4i = k
 		img.set_pixel((kv.x + 1) * nr + kv.z, (kv.y + 1) * nr + kv.w, Color(1, 1, 1))
 		cut_count += 1
+	for k in _smooth:   # v13.366: the fine smooth ground stands in for the coarse sheet there too
+		if not is_instance_valid(_smooth[k]): continue
+		var kv2: Vector4i = k
+		img.set_pixel((kv2.x + 1) * nr + kv2.z, (kv2.y + 1) * nr + kv2.w, Color(1, 1, 1))
 	sm.set_shader_parameter("cut_mask", ImageTexture.create_from_image(img))
 	for cn in tile_root.get_children():   # v13.272: a city block's far skyline hides once its real blocks stand
 		if not str(cn.name).begins_with("City_"): continue

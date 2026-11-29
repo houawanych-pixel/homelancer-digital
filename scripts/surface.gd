@@ -189,6 +189,14 @@ static var _noise := {}   # planet id -> FastNoiseLite
 static var _ridge := {}
 static var _mesh_cache := {} # "planet|tile" -> ArrayMesh
 
+## v13.366: a Breath of the Wild test world (smooth painted land, wind grass, haze; no block ground outside its cities)?
+static func botw(planet_id: String) -> bool: return planet_id in Data.BOTW_PLANETS
+## How green a tile's land is painted (meadow on its flats): 1 green land, a little on hills and coasts, 0 elsewhere.
+static func green_land(planet_id: String, tile: int) -> float:
+	var kind := str(PLANETS[planet_id]["tiles"][tile])
+	if Data.CITY_LAND.has(kind): return 1.0
+	return {"mountains": 0.7, "canyon": 0.15}.get(kind, 0.0)
+
 static func is_sun(planet_id: String) -> bool:
 	return bool(PLANETS.get(planet_id, {}).get("sun", false))
 
@@ -815,6 +823,29 @@ static func terrain_material(strata: float) -> Material:
 	m.set_shader_parameter("strata", strata if strata >= 0.0 else 0.1)
 	return m
 
+## v13.366: the painted look for a test world: the same terrain shader with soft wrapped light (no harsh black
+## shadows) and lush meadow colour on the flat green ground: big light and dark patches like wind on a field.
+static var _paint_shader: Shader
+static func paint_material(strata: float) -> Material:
+	var m := terrain_material(strata)
+	if not (m is ShaderMaterial): return m
+	if _paint_shader == null:
+		var code: String = (load("res://assets/terrain/terrain.gdshader") as Shader).code
+		code = code.replace("render_mode diffuse_lambert,", "render_mode diffuse_lambert_wrap,")
+		code = code.replace("uniform float cliff_rock = 0.0;", "uniform float cliff_rock = 0.0;\nuniform float green_land = 0.0;\nuniform vec3 meadow_a = vec3(0.25, 0.40, 0.15);\nuniform vec3 meadow_b = vec3(0.47, 0.56, 0.22);")
+		code = code.replace("	ALBEDO = col;", """	// v13.366: meadow: soft painted greens drifting across the land on the flat (cliffs keep their stone)
+	float flat_g = (1.0 - smoothstep(0.55, 0.9, slope)) * green_land;
+	float pa = sin(wpos.x * 0.004 + sin(wpos.z * 0.003) * 2.0) * 0.5 + 0.5;
+	float pb = sin(wpos.z * 0.011 - wpos.x * 0.007) * 0.5 + 0.5;
+	vec3 meadow = mix(meadow_a, meadow_b, pa * 0.7 + pb * 0.3) * (0.92 + 0.16 * lum);
+	col = mix(col, meadow, flat_g * 0.92);
+	ALBEDO = col;""")
+		_paint_shader = Shader.new()
+		_paint_shader.code = code
+	var pm := (m as ShaderMaterial).duplicate() as ShaderMaterial
+	pm.shader = _paint_shader
+	return pm
+
 ## Build everything visible in one tile under a new root node (terrain, water, settlements, landmarks).
 static func build_tile(planet_id: String, tile: int) -> Node3D:
 	var root := Node3D.new()
@@ -825,7 +856,8 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = _mesh_cache[key]
 	terrain.name = "Terrain"
-	terrain.material_override = terrain_material(float(b.get("strata", 0.1)))
+	terrain.material_override = paint_material(float(b.get("strata", 0.1))) if botw(planet_id) else terrain_material(float(b.get("strata", 0.1)))
+	if botw(planet_id) and terrain.material_override is ShaderMaterial: (terrain.material_override as ShaderMaterial).set_shader_parameter("green_land", green_land(planet_id, tile))
 	if terrain.material_override is ShaderMaterial: (terrain.material_override as ShaderMaterial).set_shader_parameter("cliff_rock", float(Data.TERRAIN_ALIEN.get(str(PLANETS[planet_id]["tiles"][tile]), 0.0)))   # v12.7: alien cliffs are bare stone
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(terrain)

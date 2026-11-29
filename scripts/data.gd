@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.365"
+const VERSION := "v13.366"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1003,6 +1003,21 @@ const BOUNTY_ESCAPE_PLANET := 3600.0    # s
 const FIRE_TICK := 0.5               # s
 const FIRE_BURN := {"wood": 4.0, "leaf": 1.5, "leaf2": 1.5, "vine": 2.5, "frond": 1.5, "glow": 1.5, "bloom": 1.5}   # s a burning layer lasts before it is gone
 const FIRE_SPREAD := {"wood": 0.25, "leaf": 0.5, "leaf2": 0.5, "vine": 0.35, "frond": 0.5, "glow": 0.4, "bloom": 0.4}   # chance per tick it catches from a burning neighbour
+# v13.366 (owner: "shelve the Minecraft blocks ... I want it to look like Breath of the Wild: the wild grass, the terrain, the
+# mountains ... the world still self-generating ... test one first, give me a screenshot"): the TEST world. On these
+# planets the ground is the smooth generated land (no block regions except where a city stands), painted soft, with
+# fields of wind-swept grass round you and haze in the distance. Approved -> every world.
+const BOTW_PLANETS := ["keldrix_planet"]
+const BOTW_GROUND_STEP := 5.0                  # m between the points of the near ground (the tile sheet's are 64 m)
+const BOTW_GRASS_R := 130.0                    # m round you that grass is grown
+const BOTW_GRASS_CELL := 20.0                  # m: grass is grown and dropped in cells this wide
+const BOTW_GRASS_PER_CELL := 260               # clumps in a full cell of green land
+const BOTW_GRASS_SIZE := Vector2(1.3, 2.4)     # a clump's size (m across and tall)
+const BOTW_GRASS_TIP := Color(0.78, 0.93, 0.42)
+const BOTW_GRASS_ROOT := Color(0.18, 0.42, 0.14)
+const BOTW_HAZE := Color(0.70, 0.80, 0.90)     # the soft blue haze over far hills
+const BOTW_FOG := Vector2(220.0, 4300.0)       # m: haze starts / is full
+const BOTW_WIND := Vector2(0.8, 0.6)           # the way the wind gusts roll across the grass
 const GRASS_COVER := {"forest": 0.4, "jungle": 0.75, "coast": 0.25, "mountains": 0.2, "toxic": 0.32, "city": 0.12, "canyon": 0.08, "wasteland": 0.1, "industrial": 0.06, "crystal": 0.12, "volcanic": 0.05}   # v12.7: share of the dirt ground with grass blocks, by land
 const GRASS_PATCH_FREQ := 0.012      # the grass grows in patches and meadows ~80 m across
 const GRASS_TIP_GREEN := Color(0.72, 0.95, 0.42)   # v12.8: green land: light green tips ...
