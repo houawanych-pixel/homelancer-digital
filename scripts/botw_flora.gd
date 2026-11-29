@@ -14,12 +14,15 @@ class_name BotwFlora
 const SHADER := """shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 uniform vec2 wind = vec2(0.8, 0.6);
+uniform sampler2D leaf_tex : source_color, filter_linear_mipmap, repeat_disable;
 varying float leafy;
+varying float card;
 varying vec3 tint;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float h = UV.y;
-	leafy = UV.x;
+	leafy = min(UV.x, 1.0);
+	card = step(1.5, UV.x);
 	float r = fract(sin(dot(o.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.12, 1.08, 0.92), r);
 	vec2 wd = normalize(wind);
@@ -31,10 +34,13 @@ void vertex() {
 	VERTEX += inverse(m) * vec3(w.x, 0.0, w.y);
 }
 void fragment() {
-	vec3 c = COLOR.rgb * mix(vec3(1.0), tint, leafy);
+	vec4 t = card > 0.5 ? texture(leaf_tex, UV2) : vec4(1.0);
+	vec3 c = COLOR.rgb * t.rgb * mix(vec3(1.0), tint, leafy);
 	ALBEDO = c;
-	BACKLIGHT = c * 0.35 * leafy;
+	BACKLIGHT = c * 0.45 * leafy;
 	ROUGHNESS = 0.9;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
 """
 
@@ -63,6 +69,7 @@ func setup(sp: Node) -> void:
 		sh.code = SHADER
 		_mat.shader = sh
 		_mat.set_shader_parameter("wind", Data.BOTW_WIND)
+		_mat.set_shader_parameter("leaf_tex", leaf_texture())
 	_campfires()
 	if not is_instance_valid(_leaves): _make_leaves()
 
@@ -176,11 +183,68 @@ func _mm(root: Node3D, nm: String, xf: Array, mesh: Mesh, vis_begin: float, vis_
 
 # ---------------------------------------------------------------- the meshes (built once, by hand, from shapes)
 
-static func _v(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, uv: Vector2) -> void:
+static func _v(st: SurfaceTool, p: Vector3, n: Vector3, c: Color, uv: Vector2, tuv := Vector2.ZERO) -> void:
 	st.set_normal(n)
 	st.set_color(c)
 	st.set_uv(uv)
+	st.set_uv2(tuv)
 	st.add_vertex(p)
+
+## v13.369 (owner: "that tree doesn't look like Breath of the Wild"): the painted leaf cluster on every crown card. A
+## ragged clump of small pointed leaves (soft light and dark), cut out by its alpha, made once.
+static var _leaf_tex: ImageTexture
+static func leaf_texture() -> ImageTexture:
+	if _leaf_tex != null: return _leaf_tex
+	var N := 256
+	var img := Image.create(N, N, true, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for i in 420:
+		# leaves fill a round clump, thicker in the middle, a few poking out at the edge
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * N * 0.42
+		var cx := N * 0.5 + cos(a) * r
+		var cy := N * 0.5 + sin(a) * r * 0.9
+		var ang := a + rng.randf_range(-0.8, 0.8)
+		var ln := rng.randf_range(13.0, 22.0)
+		var wd := ln * rng.randf_range(0.35, 0.5)
+		var shade := rng.randf_range(0.62, 1.0) * lerpf(1.0, 0.8, r / (N * 0.42))
+		var col := Color(shade * rng.randf_range(0.92, 1.05), shade, shade * rng.randf_range(0.85, 1.0), 1.0)
+		var ca := cos(ang)
+		var sa := sin(ang)
+		for yy in range(int(cy - ln), int(cy + ln) + 1):
+			for xx in range(int(cx - ln), int(cx + ln) + 1):
+				if xx < 0 or yy < 0 or xx >= N or yy >= N: continue
+				var dx := xx - cx
+				var dy := yy - cy
+				var u := (dx * ca + dy * sa) / ln          # along the leaf, -1..1
+				var v := (-dx * sa + dy * ca) / wd         # across
+				var half := 1.0 - u * u                     # pointed at both ends
+				if absf(u) < 1.0 and absf(v) < half * (1.0 - 0.25 * u):
+					var vein := 0.9 + 0.1 * smoothstep(0.0, 0.3, absf(v) / maxf(half, 0.01))
+					img.set_pixel(xx, yy, Color(col.r * vein, col.g * vein, col.b * vein, 1.0))
+	img.generate_mipmaps()
+	_leaf_tex = ImageTexture.create_from_image(img)
+	return _leaf_tex
+
+## Leaf cards over a crown blob: square cards of the leaf clump laid on the blob's surface, turned outward with a
+## random twist; their normals point out from the crown's middle (cen), so the whole crown is lit soft and round.
+static func _cards(st: SurfaceTool, c: Vector3, r: Vector3, n: int, size: Vector2, cen: Vector3, top: Color, bot: Color, tall: float, rng: RandomNumberGenerator) -> void:
+	for i in n:
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.55, 1.0), rng.randf_range(-1, 1)).normalized()
+		var p := c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z) * rng.randf_range(0.85, 1.08)
+		var out := (d + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.4, 0.4))).normalized()
+		var side := out.cross(Vector3.UP if absf(out.y) < 0.95 else Vector3.RIGHT).normalized().rotated(out, rng.randf() * TAU)
+		var up := side.cross(out).normalized()
+		var sz := rng.randf_range(size.x, size.y)
+		var corners := [p - side * sz - up * sz, p + side * sz - up * sz, p + side * sz + up * sz, p - side * sz + up * sz]
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			var q: Vector3 = corners[k]
+			var nn := ((q - cen).normalized() + Vector3.UP * 0.35).normalized()
+			var kk := clampf((q.y - (cen.y - r.y * 1.4)) / (r.y * 2.6), 0.0, 1.0)
+			_v(st, q, nn, bot.lerp(top, kk), Vector2(2.0, q.y / tall), uvs[k])
 
 ## A lumpy crown blob: a sphere pushed in and out by waves, its bottom flattened, darker underneath. Soft normals
 ## (half from the centre, half up) give the painted, rounded light of Breath of the Wild's trees.
@@ -230,26 +294,44 @@ static func _limb(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float,
 				_v(st, p, e[1], Color(bark.r * dark, bark.g * dark, bark.b * dark), Vector2(0.0, p.y / tall))
 
 static var _broad := {}
+## v13.369: a Breath of the Wild broadleaf: a short thick trunk that forks into a few limbs, under a big low crown of
+## overlapping lumps; each lump a darker core with leaf cards over it (ragged painted edges against the sky).
 static func broad_mesh(far: bool) -> ArrayMesh:
 	if _broad.has(far): return _broad[far]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
 	var tall := 13.0
-	var bark := Color(0.36, 0.27, 0.19)
+	var bark := Color(0.38, 0.29, 0.2)
 	var top: Color = Data.BOTW_LEAF_TOP
 	var bot: Color = Data.BOTW_LEAF_BOTTOM
+	var core_top := top.darkened(0.35)
+	var core_bot := bot.darkened(0.2)
+	var cen := Vector3(0, 8.2, 0)
+	var lumps := [[Vector3(0, 8.6, 0), Vector3(4.6, 3.6, 4.6)], [Vector3(3.0, 7.4, 1.0), Vector3(3.2, 2.7, 3.1)],
+		[Vector3(-2.7, 7.6, -1.4), Vector3(3.1, 2.7, 3.2)], [Vector3(-0.8, 7.2, 2.9), Vector3(3.0, 2.5, 2.8)],
+		[Vector3(1.2, 7.0, -2.8), Vector3(2.9, 2.4, 2.8)], [Vector3(0.4, 10.6, -0.3), Vector3(3.0, 2.3, 3.0)]]
 	if far:
-		_limb(st, Vector3.ZERO, Vector3(0, 6.5, 0), 0.5, 0.3, 4, bark, tall)
-		_blob(st, Vector3(0, 9.2, 0), Vector3(5.2, 4.0, 5.2), 0.7, top, bot, tall, 4, 7, 0.12)
+		_limb(st, Vector3.ZERO, Vector3(0, 5.5, 0), 0.7, 0.45, 4, bark, tall)
+		_blob(st, Vector3(0, 8.4, 0), Vector3(5.8, 4.2, 5.8), 0.7, core_top, core_bot, tall, 4, 7, 0.12)
+		_cards(st, Vector3(0, 8.4, 0), Vector3(5.8, 4.2, 5.8), 40, Vector2(1.6, 2.4), cen, top, bot, tall, rng)
 	else:
-		_limb(st, Vector3.ZERO, Vector3(0.3, 7.0, 0.1), 0.55, 0.25, 7, bark, tall)
-		_limb(st, Vector3(0.2, 5.0, 0.05), Vector3(2.4, 8.0, 0.8), 0.2, 0.08, 5, bark, tall)
-		_limb(st, Vector3(0.2, 5.6, 0.05), Vector3(-1.8, 8.4, -1.4), 0.18, 0.07, 5, bark, tall)
-		_blob(st, Vector3(0.2, 9.4, 0), Vector3(4.4, 3.7, 4.4), 0.3, top, bot, tall, 6, 9, 0.17)
-		_blob(st, Vector3(2.6, 8.6, 0.9), Vector3(2.9, 2.4, 2.8), 1.7, top, bot, tall, 5, 8, 0.18)
-		_blob(st, Vector3(-2.2, 8.9, -1.4), Vector3(2.8, 2.4, 2.9), 2.9, top, bot, tall, 5, 8, 0.18)
-		_blob(st, Vector3(-0.6, 8.3, 2.4), Vector3(2.6, 2.1, 2.5), 4.1, top, bot, tall, 5, 8, 0.18)
-		_blob(st, Vector3(0.5, 11.3, -0.4), Vector3(2.5, 2.0, 2.5), 5.3, top, bot, tall, 5, 8, 0.15)
+		_limb(st, Vector3.ZERO, Vector3(0.2, 5.2, 0.1), 0.75, 0.48, 8, bark, tall)
+		_limb(st, Vector3(0.1, 0.0, 0.1), Vector3(0.9, -0.3, 0.6), 0.5, 0.2, 5, bark, tall)       # roots
+		_limb(st, Vector3(-0.1, 0.0, 0.0), Vector3(-0.9, -0.3, 0.3), 0.5, 0.2, 5, bark, tall)
+		_limb(st, Vector3(0.1, 0.0, -0.1), Vector3(0.2, -0.3, -1.0), 0.5, 0.2, 5, bark, tall)
+		_limb(st, Vector3(0.2, 4.8, 0.1), Vector3(2.6, 7.6, 0.9), 0.4, 0.15, 6, bark, tall)
+		_limb(st, Vector3(0.2, 4.9, 0.1), Vector3(-2.3, 7.8, -1.2), 0.38, 0.14, 6, bark, tall)
+		_limb(st, Vector3(0.2, 5.0, 0.1), Vector3(-0.6, 8.0, 2.4), 0.34, 0.12, 6, bark, tall)
+		_limb(st, Vector3(0.2, 5.0, 0.1), Vector3(0.5, 9.5, -0.4), 0.36, 0.14, 6, bark, tall)
+		var ph := 0.3
+		for l in lumps:
+			_blob(st, l[0], (l[1] as Vector3) * 0.86, ph, core_top, core_bot, tall, 5, 8, 0.15)
+			ph += 1.3
+		for l in lumps:
+			var r: Vector3 = l[1]
+			_cards(st, l[0], r, int(18.0 * r.x), Vector2(1.1, 1.7), cen, top, bot, tall, rng)
 	_broad[far] = st.commit()
 	return _broad[far]
 
@@ -288,6 +370,14 @@ static func fir_mesh(far: bool) -> ArrayMesh:
 			for e in [[under, bot * 0.7], [p1, bot], [p0, bot]]:
 				var q: Vector3 = e[0]
 				_v(st, q, Vector3.DOWN.lerp(Vector3(q.x, 0, q.z).normalized(), 0.5).normalized(), e[1], Vector2(1.0, q.y / tall))
+	if not far:   # v13.369: needle cards hang round each tier's rim (a ragged edge, not a smooth cone)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 91
+		for k in tiers:
+			var f := float(k) / tiers
+			var yb := 3.2 + f * 13.0
+			var rad := 4.6 * (1.0 - f * 0.82)
+			_cards(st, Vector3(0, yb + 1.2, 0), Vector3(rad * 0.85, 1.6, rad * 0.85), int(10 + rad * 4.0), Vector2(0.8, 1.2), Vector3(0, yb + 3.0, 0), top, bot, tall, rng)
 	_fir[far] = st.commit()
 	return _fir[far]
 

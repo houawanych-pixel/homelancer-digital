@@ -981,8 +981,12 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 		root.add_child(bf)
 	return root
 
+## v13.369 (owner's lake picture: jagged shores): a Breath of the Wild world's far land is drawn twice as fine (32 m)
+## so lake shores and hills are smooth past the near ground too.
+static func grid_n(planet_id: String) -> int: return GRID_N * 2 if botw(planet_id) else GRID_N
+
 static func _terrain_mesh(planet_id: String, tile: int) -> ArrayMesh:
-	while not prepare(planet_id, tile, GRID_N + 1): pass
+	while not prepare(planet_id, tile, grid_n(planet_id) + 1): pass
 	return _mesh_cache["%s|%d" % [planet_id, tile]]
 
 static var _jobs := {}   # "planet|tile" -> {row, hs: PackedFloat32Array, cols: PackedColorArray}
@@ -995,7 +999,7 @@ static func is_ready(planet_id: String, tile: int) -> bool:
 static func prepare(planet_id: String, tile: int, rows: int) -> bool:
 	var key := "%s|%d" % [planet_id, tile]
 	if _mesh_cache.has(key): return true
-	var n := GRID_N
+	var n := grid_n(planet_id)
 	var size := TILE + MARGIN * 2.0
 	var step := size / n
 	var g := grid(planet_id)

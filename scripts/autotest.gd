@@ -8761,6 +8761,7 @@ func _run() -> void:
 		for i in 40:
 			var q := Vector2(randf_range(-1800, 1800), randf_range(-1800, 1800))
 			var hq: float = s._ground(q.x, q.y)
+			if CityPlan.in_city(pid, t_open, q, 150.0) or (Surface.has_water(pid, t_open) and Surface.height(pid, t_open, q.x, q.y) < 3.0): continue   # (open land, not the city or a lake)
 			if hq > bh and hq < 400.0:
 				bh = hq
 				best = q
@@ -8824,6 +8825,21 @@ func _run() -> void:
 		if shore0 != Vector2.INF:
 			views2.append(["botw_lake", Vector3(shore0.x - 30.0, s._ground(shore0.x - 30.0, shore0.y) + 3.0, shore0.y), Vector3(shore0.x + 250.0, 0.0, shore0.y - 40.0)])
 			views2.append(["botw_lake_air", Vector3(shore0.x - 150.0, 160.0, shore0.y + 150.0), Vector3(shore0.x + 200.0, 0.0, shore0.y - 100.0)])
+		var tree_at := Vector3.INF   # v13.369: one broadleaf close up, the way the owner saw it
+		for k in fl.cells:
+			var bn := (fl.cells[k] as Node3D).get_node_or_null("Broad") as MultiMeshInstance3D
+			if bn == null: continue
+			for i in bn.multimesh.instance_count:
+				var o: Vector3 = bn.multimesh.get_instance_transform(i).origin
+				if tree_at == Vector3.INF or Vector2(o.x - best.x, o.z - best.y).length() < Vector2(tree_at.x - best.x, tree_at.z - best.y).length(): tree_at = o
+		if tree_at != Vector3.INF:
+			var away := Vector3(22.0, 0, 14.0)
+			var cam_at := tree_at + away
+			cam_at.y = s._ground(cam_at.x, cam_at.z) + 3.0
+			views2.append(["botw_tree_close", cam_at, tree_at + Vector3(0, 7.0, 0)])
+			var cam2 := tree_at + Vector3(-60.0, 0, 40.0)
+			cam2.y = s._ground(cam2.x, cam2.z) + 6.0
+			views2.append(["botw_tree_wood", cam2, tree_at + Vector3(0, 6.0, 0)])
 		if not fl.campfires.is_empty():
 			var cf: Vector3 = (fl.campfires[0] as Node3D).global_position
 			s.player.global_position = cf + Vector3(0, 30.0, 0)
