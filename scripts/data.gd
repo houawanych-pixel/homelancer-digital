@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.366"
+const VERSION := "v13.367"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1018,6 +1018,28 @@ const BOTW_GRASS_ROOT := Color(0.18, 0.42, 0.14)
 const BOTW_HAZE := Color(0.70, 0.80, 0.90)     # the soft blue haze over far hills
 const BOTW_FOG := Vector2(220.0, 4300.0)       # m: haze starts / is full
 const BOTW_WIND := Vector2(0.8, 0.6)           # the way the wind gusts roll across the grass
+# v13.367 (owner: "we gotta make the water, the trees, everything ... whatever they got"): the rest of the land
+const BOTW_TREE_R := 1100.0                    # m round you that trees and rocks are grown
+const BOTW_TREE_CELL := 120.0                  # m: grown and dropped in cells this wide
+const BOTW_TREE_NEAR := 380.0                  # m: closer than this the full tree, further a light copy
+const BOTW_TREES := {"forest": 34.0, "jungle": 40.0, "coast": 9.0, "city": 6.0, "mountains": 10.0, "industrial": 4.0, "toxic": 6.0}   # trees a hectare in a grove, by land
+const BOTW_FIR_HEIGHT := 160.0                 # m: above this most trees are firs, below most are round broadleaf
+const BOTW_LEAF_TOP := Color(0.52, 0.72, 0.26)
+const BOTW_LEAF_BOTTOM := Color(0.13, 0.30, 0.12)
+const BOTW_FIR_TOP := Color(0.24, 0.46, 0.22)
+const BOTW_FIR_BOTTOM := Color(0.08, 0.22, 0.12)
+const BOTW_ROCKS := 2.5                        # stones a hectare
+const BOTW_CAMPFIRES := 3                      # campfires a tile
+const BOTW_LEAVES := 160                       # leaves and pollen drifting in the wind round you
+const BOTW_LAKES := Vector2(0.66, 0.8)         # the lake pattern: lakes start / are full at these values (higher = fewer)
+const BOTW_LAKE_FREQ := 0.0019                 # lakes ~600-900 m across
+const BOTW_LAKE_LOW := Vector2(90.0, 200.0)    # m: lakes only in land lower than this (fading out)
+const BOTW_LAKE_DEPTH := 12.0                  # m under the sea level at a lake's middle
+const BOTW_WATER_DEEP := Color(0.04, 0.27, 0.36)
+const BOTW_WATER_SHALLOW := Color(0.28, 0.78, 0.72)
+const BOTW_FLOWER_R := 70.0                    # m round you that flowers grow
+const BOTW_FLOWERS_PER_PATCH := 26
+const BOTW_FLOWER_COLS := [Color(0.97, 0.97, 0.95), Color(1.0, 0.86, 0.25), Color(0.45, 0.62, 1.0), Color(1.0, 0.6, 0.75)]
 const GRASS_COVER := {"forest": 0.4, "jungle": 0.75, "coast": 0.25, "mountains": 0.2, "toxic": 0.32, "city": 0.12, "canyon": 0.08, "wasteland": 0.1, "industrial": 0.06, "crystal": 0.12, "volcanic": 0.05}   # v12.7: share of the dirt ground with grass blocks, by land
 const GRASS_PATCH_FREQ := 0.012      # the grass grows in patches and meadows ~80 m across
 const GRASS_TIP_GREEN := Color(0.72, 0.95, 0.42)   # v12.8: green land: light green tips ...

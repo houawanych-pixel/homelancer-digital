@@ -326,6 +326,9 @@ static func sample(planet_id: String, gx: float, gz: float) -> Array:
 			if crk > 0.0 or duk > 0.0: hb[1] = _biome_col(bd, float(hb[0]))
 		h += hb[0] * wt
 		col += (hb[1] as Color) * wt
+	# v13.367 (owner: "we gotta make the water, the trees, everything"): lakes and ponds in the lowlands of a
+	# Breath of the Wild world (the sea level is 0: the land dips under it in soft round basins)
+	if botw(planet_id) and not BlockField.force and not BlockField.regions_test: h = _lakes(u, w, wp, h)
 	# flatten the ground under settlements (looked up in the tile that contains this point)
 	var tc := (floori(w / TILE) % g) * g + floori(u / TILE) % g
 	var lx := u - floorf(u / TILE) * TILE - EDGE
@@ -360,6 +363,16 @@ static func sample(planet_id: String, gx: float, gz: float) -> Array:
 			var kc := clampf(dc / slope, 0.0, 1.0)
 			h = lerpf(CityPlan.ground(planet_id, tc) - Data.BLOCK_MARGIN - 0.01, h, kc * kc * (3.0 - 2.0 * kc))
 	return [h, col]
+
+## Lakes: where a soft wave pattern (whole waves round the planet, so it meets across the wrap line) peaks, the low
+## land sinks to Data.BOTW_LAKE_DEPTH under the sea level; higher land is left alone (no dry pits on the hills).
+static func _lakes(u: float, w: float, wp: float, h: float) -> float:
+	var f1 := TAU * maxf(1.0, round(wp * Data.BOTW_LAKE_FREQ / TAU)) / wp
+	var f2 := TAU * maxf(1.0, round(wp * Data.BOTW_LAKE_FREQ * 1.7 / TAU)) / wp
+	var n := 0.5 + 0.3 * sin(u * f1 + 0.7) * sin(w * f1 * 1.13 + 1.9) + 0.2 * sin(u * f2 - w * f2 + 0.4)
+	var lk := smoothstep(Data.BOTW_LAKES.x, Data.BOTW_LAKES.y, n) * (1.0 - smoothstep(Data.BOTW_LAKE_LOW.x, Data.BOTW_LAKE_LOW.y, h))
+	if lk <= 0.0: return h
+	return lerpf(h, minf(h, -Data.BOTW_LAKE_DEPTH), lk)
 
 static var _no_city := false   # (v13.275: while the city's own street level is being worked out from the bare land)
 
@@ -740,7 +753,7 @@ void fragment() {
 }
 """
 static var _water_shader: Shader
-static func water_material(b: Dictionary) -> ShaderMaterial:
+static func water_material(b: Dictionary, clear := false) -> ShaderMaterial:
 	if _water_shader == null:
 		_water_shader = Shader.new()
 		_water_shader.code = WATER_SHADER
@@ -754,6 +767,12 @@ static func water_material(b: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("wave_speed", Data.WATER_WAVE_SPEED)
 	m.set_shader_parameter("foam_depth", Data.WATER_FOAM_DEPTH)
 	m.set_shader_parameter("shallow_depth", Data.WATER_SHALLOW_DEPTH)
+	if clear:   # v13.367: Breath of the Wild water: clear turquoise shallows, deep teal, calmer waves
+		m.set_shader_parameter("deep_col", Data.BOTW_WATER_DEEP)
+		m.set_shader_parameter("shallow_col", Data.BOTW_WATER_SHALLOW)
+		m.set_shader_parameter("shallow_depth", 14.0)
+		m.set_shader_parameter("wave_h", Data.WATER_WAVE_H * 0.35)
+		m.set_shader_parameter("foam_depth", 2.5)
 	return m
 
 static var _water_cache := {}
@@ -874,7 +893,7 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 			w.material_override = wm
 		else:
 			w.mesh = _water_mesh(planet_id, tile)   # v1.5h: a grid that knows how deep the sea is at each point (shore foam, shallows)
-			w.material_override = water_material(b)
+			w.material_override = water_material(b, botw(planet_id))
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.position.y = 0.0
 		w.name = "Water"

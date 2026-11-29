@@ -8767,6 +8767,7 @@ func _run() -> void:
 		s.player.global_position = Vector3(best.x, bh + 30.0, best.y)
 		s.vel = Vector3.ZERO
 		await _wait(4.0)
+		await _until(func(): return (s.botw_grass as BotwGrass).built >= 120, 60.0)
 		var blocks: int = s._regions.size()
 		var blades: int = (s.botw_grass as BotwGrass).blades() if is_instance_valid(s.botw_grass) else 0
 		var f0 := Time.get_ticks_msec()
@@ -8786,6 +8787,81 @@ func _run() -> void:
 		print("[botw] tile %d (%s): block regions %d, grass clumps %d, 30 frames %d ms" % [t_open, str(tl[t_open]), blocks, blades, ms30])
 		_check("v13.366: %s's open land is smooth (no block ground: %d regions), wind grass grown round you (%d clumps), painted terrain and haze" % [pid, blocks, blades],
 			blocks == 0 and blades > 2000 and s.env.environment.fog_depth_begin == Data.BOTW_FOG.x, "")
+		# v13.367: trees, rocks, flowers, campfires, leaves in the wind, and the water
+		await _until(func(): return (s.botw_flora as BotwFlora).cells.size() >= 250, 60.0)
+		var fl := s.botw_flora as BotwFlora
+		var nflow: int = (s.botw_grass as BotwGrass).flowers
+		print("[botw] trees %d, rocks %d, flowers %d, campfires %d, flora cells %d" % [fl.trees, fl.rocks, nflow, fl.campfires.size(), fl.cells.size()])
+		var f1 := Time.get_ticks_msec()
+		await _frames(30)
+		print("[botw] 30 frames with trees %d ms" % (Time.get_ticks_msec() - f1))
+		s.set_process(false)
+		var grove := best   # the thickest wood near you
+		var gw := -1.0
+		for i in 400:
+			var q := best + Vector2(randf_range(-450, 450), randf_range(-450, 450))
+			if is_nan(fl._ok(q.x, q.y)): continue
+			var wq := fl._wood(q.x, q.y)
+			if wq > gw:
+				gw = wq
+				grove = q
+		var gg: float = s._ground(grove.x, grove.y)
+		var gc := grove + Vector2(0, 90.0)
+		for i in 30:   # stand in the open just outside the wood
+			var q := grove + Vector2(randf_range(-40, 40), randf_range(70, 130))
+			if fl._wood(q.x, q.y) < fl._wood(gc.x, gc.y): gc = q
+
+		var views2: Array = [["botw_trees", Vector3(gc.x, s._ground(gc.x, gc.y) + 14.0, gc.y), Vector3(grove.x, gg + 6.0, grove.y)],
+			["botw_trees_air", Vector3(grove.x, gg + 140.0, grove.y + 320.0), Vector3(grove.x, gg, grove.y - 300.0)]]
+		var shore0 := Vector2.INF   # a lake shore on this tile
+		for i in 3000:
+			var q := Vector2(randf_range(-1900, 1900), randf_range(-1900, 1900))
+			var hq := Surface.height(pid, t_open, q.x, q.y)
+			if hq > 1.0 and hq < 5.0 and Surface.height(pid, t_open, q.x + 80.0, q.y) < -4.0:
+				shore0 = q
+				break
+		print("[botw] lake shore here ", shore0)
+		if shore0 != Vector2.INF:
+			views2.append(["botw_lake", Vector3(shore0.x - 30.0, s._ground(shore0.x - 30.0, shore0.y) + 3.0, shore0.y), Vector3(shore0.x + 250.0, 0.0, shore0.y - 40.0)])
+			views2.append(["botw_lake_air", Vector3(shore0.x - 150.0, 160.0, shore0.y + 150.0), Vector3(shore0.x + 200.0, 0.0, shore0.y - 100.0)])
+		if not fl.campfires.is_empty():
+			var cf: Vector3 = (fl.campfires[0] as Node3D).global_position
+			s.player.global_position = cf + Vector3(0, 30.0, 0)
+			views2.append(["botw_campfire", cf + Vector3(5.5, 2.2, 5.5), cf + Vector3(0, 0.8, 0)])
+		for v in views2:
+			s.cam.global_position = v[1]
+			s.cam.look_at(v[2], Vector3.UP)
+			await _frames(20)
+			await _capture(str(v[0]))
+		s.set_process(true)
+		_check("v13.367: %s has trees (%d), rocks (%d), flowers (%d), campfires (%d) and leaves in the wind" % [pid, fl.trees, fl.rocks, nflow, fl.campfires.size()],
+			fl.trees > 1500 and fl.rocks > 50 and nflow > 50 and fl.campfires.size() == Data.BOTW_CAMPFIRES, "")
+		var t_sea := -1   # the water: a tile with a shore
+		for t in tl.size(): if Surface.has_water(pid, t) and not ct.has(t) and t_sea < 0 and str(tl[t]) != "ocean": t_sea = t
+		print("[botw] water tile %d" % t_sea)
+		if t_sea >= 0:
+			main._load_surface(pid, t_sea)
+			await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.tile == t_sea, 60.0)
+			await _wait(2.0)
+			s = _sp()
+			var shore := Vector2.INF
+			for i in 400:
+				var q := Vector2(randf_range(-1800, 1800), randf_range(-1800, 1800))
+				var hq := Surface.height(pid, t_sea, q.x, q.y)
+				if hq > 2.0 and hq < 6.0 and Surface.height(pid, t_sea, q.x + 60.0, q.y) < -3.0:
+					shore = q
+					break
+			print("[botw] shore ", shore)
+			if shore != Vector2.INF:
+				s.player.global_position = Vector3(shore.x, 30.0, shore.y)
+				s.vel = Vector3.ZERO
+				await _wait(5.0)
+				s.set_process(false)
+				s.cam.global_position = Vector3(shore.x - 25.0, 6.0, shore.y)
+				s.cam.look_at(Vector3(shore.x + 200.0, 0.0, shore.y - 60.0), Vector3.UP)
+				await _frames(20)
+				await _capture("botw_water")
+				s.set_process(true)
 		# the capital still stands (its blocks are kept)
 		var cap := -1
 		for t in ct: if CityPlan.widen_of(pid, t) > 0: cap = int(t)

@@ -38,7 +38,32 @@ void fragment() {
 var space: Node
 var cells := {}        # Vector2i -> MultiMeshInstance3D
 var _mat: ShaderMaterial
+var _fmat: ShaderMaterial
 var built := 0         # (tests)
+var flowers := 0       # (tests)
+
+## v13.367: wild flowers in the grass (white, yellow, blue, pink, by patch), swaying with it.
+const FLOWER_SHADER := """shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+uniform vec2 wind = vec2(0.8, 0.6);
+uniform vec3 stem_col = vec3(0.25, 0.5, 0.18);
+varying float petal;
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz;
+	petal = UV.x;
+	float k = UV.y * UV.y;
+	float gust = 0.35 + 0.65 * smoothstep(0.2, 1.0, sin(dot(o.xz, normalize(wind)) * 0.045 - TIME * 1.6) * 0.5 + 0.5);
+	vec2 push = normalize(wind) * gust * 0.2 + vec2(sin(TIME * 2.6 + o.x), cos(TIME * 2.1 + o.z)) * 0.04;
+	VERTEX.x += push.x * k;
+	VERTEX.z += push.y * k;
+}
+void fragment() {
+	vec3 c = mix(stem_col, COLOR.rgb, petal);
+	ALBEDO = c;
+	BACKLIGHT = c * 0.4;
+	ROUGHNESS = 0.8;
+}
+"""
 
 func setup(sp: Node) -> void:
 	space = sp
@@ -53,6 +78,12 @@ func setup(sp: Node) -> void:
 		_mat.set_shader_parameter("root_col", Vector3(Data.BOTW_GRASS_ROOT.r, Data.BOTW_GRASS_ROOT.g, Data.BOTW_GRASS_ROOT.b))
 		_mat.set_shader_parameter("tip_col", Vector3(Data.BOTW_GRASS_TIP.r, Data.BOTW_GRASS_TIP.g, Data.BOTW_GRASS_TIP.b))
 		_mat.set_shader_parameter("wind", Data.BOTW_WIND)
+	if _fmat == null:
+		_fmat = ShaderMaterial.new()
+		var fs := Shader.new()
+		fs.code = FLOWER_SHADER
+		_fmat.shader = fs
+		_fmat.set_shader_parameter("wind", Data.BOTW_WIND)
 
 func _process(_dt: float) -> void:
 	if space == null or not is_instance_valid(space) or not is_instance_valid(space.player): return
@@ -120,6 +151,39 @@ func _grow(k: Vector2i) -> MultiMeshInstance3D:
 	for i in xf.size(): mm.set_instance_transform(i, xf[i])
 	mi.multimesh = mm
 	add_child(mi)
+	# flowers: a few patches of one colour in the cell, close to you only
+	var fl: Array = []
+	var fc: Array = []
+	if dc < Data.BOTW_FLOWER_R and xf.size() > 20:
+		for pch in rng.randi_range(0, 3):
+			var c0: Transform3D = xf[rng.randi() % xf.size()]
+			var col: Color = Data.BOTW_FLOWER_COLS[rng.randi() % Data.BOTW_FLOWER_COLS.size()]
+			for i in rng.randi_range(6, Data.BOTW_FLOWERS_PER_PATCH):
+				var x := c0.origin.x + rng.randf_range(-3.5, 3.5)
+				var z := c0.origin.z + rng.randf_range(-3.5, 3.5)
+				if absf(x) > Surface.EDGE or absf(z) > Surface.EDGE: continue
+				var h: float = space._ground(x, z)
+				if Surface.has_water(pid, t) and h < 0.6: continue
+				var s := rng.randf_range(0.8, 1.3)
+				fl.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.4), s)), Vector3(x, h - 0.05, z)))
+				fc.append(col.lerp(Color.WHITE, rng.randf() * 0.2))
+	if not fl.is_empty():
+		var fi := MultiMeshInstance3D.new()
+		fi.name = "Flowers"
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fi.material_override = _fmat
+		var fm := MultiMesh.new()
+		fm.transform_format = MultiMesh.TRANSFORM_3D
+		fm.use_colors = true
+		fm.mesh = flower_mesh()
+		fm.instance_count = fl.size()
+		for i in fl.size():
+			fm.set_instance_transform(i, fl[i])
+			fm.set_instance_color(i, fc[i])
+		fi.multimesh = fm
+		mi.add_child(fi)
+		fi.top_level = true
+		flowers += fl.size()
 	built += 1
 	return mi
 
@@ -157,6 +221,35 @@ static func clump_mesh() -> ArrayMesh:
 			pr = r
 	_clump = st.commit()
 	return _clump
+
+## One flower: a thin stem and a five-petal star facing up with a raised middle (UV.x 1 = petal, coloured per
+## flower; 0 = the green stem).
+static var _flower: ArrayMesh
+static func flower_mesh() -> ArrayMesh:
+	if _flower != null: return _flower
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := 0.55
+	for e in [[Vector3(-0.02, 0, 0), 0.0], [Vector3(0.02, 0, 0), 0.0], [Vector3(0.015, top, 0.01), 1.0], [Vector3(-0.02, 0, 0), 0.0], [Vector3(0.015, top, 0.01), 1.0], [Vector3(-0.015, top, 0.0), 1.0]]:
+		st.set_normal(Vector3.UP)
+		st.set_color(Color.WHITE)
+		st.set_uv(Vector2(0.0, e[1]))
+		st.add_vertex(e[0])
+	var mid := Vector3(0, top + 0.04, 0)
+	for k in 5:
+		var a0 := TAU * k / 5.0
+		var a1 := a0 + TAU / 10.0
+		var a2 := a0 + TAU / 5.0
+		var p0 := Vector3(cos(a0) * 0.06, top, sin(a0) * 0.06)
+		var p1 := Vector3(cos(a1) * 0.13, top + 0.02, sin(a1) * 0.13)
+		var p2 := Vector3(cos(a2) * 0.06, top, sin(a2) * 0.06)
+		for q in [mid, p0, p1, mid, p1, p2]:
+			st.set_normal(Vector3.UP)
+			st.set_color(Color.WHITE)
+			st.set_uv(Vector2(1.0, 1.0))
+			st.add_vertex(q)
+	_flower = st.commit()
+	return _flower
 
 func blades() -> int:
 	var n := 0

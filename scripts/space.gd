@@ -14843,9 +14843,11 @@ func _placeholder(nm: String, kind: String, at: Vector3, info: Dictionary) -> No
 ## v13.366: a Breath of the Wild test world: soft blue haze from a few hundred metres out (aerial perspective, so far
 ## hills fade into the sky), softer shadows, and the wind grass round you (BotwGrass).
 var botw_grass: Node3D
+var botw_flora: Node3D   # v13.367: trees, rocks, flowers' neighbours, campfires, wind leaves (BotwFlora)
 func _botw_setup() -> void:
 	if not surface_mode or not Surface.botw(planet_id):
 		if is_instance_valid(botw_grass): botw_grass.queue_free()
+		if is_instance_valid(botw_flora): botw_flora.queue_free()
 		return
 	if is_instance_valid(env) and env.environment:
 		var e := env.environment
@@ -14863,6 +14865,11 @@ func _botw_setup() -> void:
 		botw_grass.name = "BotwGrass"
 		add_child(botw_grass)
 	(botw_grass as BotwGrass).setup(self)
+	if not is_instance_valid(botw_flora):
+		botw_flora = BotwFlora.new()
+		botw_flora.name = "BotwFlora"
+		add_child(botw_flora)
+	(botw_flora as BotwFlora).setup(self)
 
 func _build_surface_env() -> void:
 	env = WorldEnvironment.new()
