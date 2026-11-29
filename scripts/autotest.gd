@@ -8801,7 +8801,7 @@ func _run() -> void:
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
-		var pid: String = Data.BOTW_PLANETS[0]
+		var pid: String = OS.get_environment("HL_BOTW_PLANET") if OS.get_environment("HL_BOTW_PLANET") != "" else Data.BOTW_PLANETS[0]   # (v13.374: any Breath of the Wild world)
 		var ct: Dictionary = CityPlan.city_tiles(pid)
 		var tl: Array = Surface.PLANETS[pid]["tiles"]
 		var t_open := -1   # a green tile with no city: the open land
@@ -8915,7 +8915,7 @@ func _run() -> void:
 			await _capture(str(v[0]))
 		s.set_process(true)
 		_check("v13.367: %s has trees (%d), rocks (%d), flowers (%d), campfires (%d) and leaves in the wind" % [pid, fl.trees, fl.rocks, nflow, fl.campfires.size()],
-			fl.trees > 1500 and fl.rocks > 50 and nflow > 50 and fl.campfires.size() == Data.BOTW_CAMPFIRES, "")
+			fl.trees > (1500 if float(Data.BOTW_TREES.get(str(tl[t_open]), 0.0)) >= 20.0 else 100) and fl.rocks > 50 and nflow > 50 and fl.campfires.size() == Data.BOTW_CAMPFIRES, "")
 		var t_sea := -1   # the water: a tile with a shore
 		for t in tl.size(): if Surface.has_water(pid, t) and not ct.has(t) and t_sea < 0 and str(tl[t]) != "ocean": t_sea = t
 		print("[botw] water tile %d" % t_sea)
