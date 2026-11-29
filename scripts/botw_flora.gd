@@ -54,6 +54,7 @@ uniform vec2 wind = vec2(0.8, 0.6);
 uniform float tall = 6.0;
 uniform float leaf = 0.0;
 uniform float sway = 1.0;
+uniform float rim = 0.35;
 varying vec3 tint;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -75,6 +76,8 @@ void fragment() {
 	ALBEDO = c;
 	BACKLIGHT = c * 0.45 * leaf;
 	ROUGHNESS = 0.9;
+	RIM = rim * leaf;
+	RIM_TINT = 0.6;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
@@ -131,6 +134,7 @@ static func asset(nm: String) -> Dictionary:
 		m.set_shader_parameter("tall", maxf(box.end.y, 0.5))
 		m.set_shader_parameter("leaf", 1.0 if (tn.contains("Leaves") or tn.contains("Flowers")) else 0.0)
 		m.set_shader_parameter("sway", 0.0 if rock else 1.0)
+		m.set_shader_parameter("rim", Data.BOTW_RIM)
 		am.surface_set_material(si, m)
 	_assets[nm] = {"mesh": am, "size": box.size}
 	return _assets[nm]

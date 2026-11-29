@@ -14860,6 +14860,20 @@ func _botw_setup() -> void:
 		e.fog_aerial_perspective = 0.55
 		e.fog_sky_affect = 0.0
 		e.ambient_light_energy = 1.0
+		# v13.372 (owner: "here looks cheap", C): Breath of the Wild light on PC: a filmic tone, soft bloom round the
+		# bright sky and sunlit leaves, a little more colour. Phones keep the plain light (they still run smooth).
+		var phone_like := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
+		if Data.BOTW_PC_LIGHT and not phone_like:
+			e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+			e.tonemap_exposure = Data.BOTW_EXPOSURE
+			e.glow_enabled = true
+			e.glow_intensity = Data.BOTW_GLOW.x
+			e.glow_bloom = Data.BOTW_GLOW.y
+			e.glow_hdr_threshold = 0.85
+			e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+			e.adjustment_enabled = true
+			e.adjustment_saturation = Data.BOTW_SATURATION
+			e.adjustment_contrast = 1.04
 	if not is_instance_valid(botw_grass):
 		botw_grass = BotwGrass.new()
 		botw_grass.name = "BotwGrass"

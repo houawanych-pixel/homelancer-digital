@@ -32,6 +32,8 @@ void fragment() {
 	ALBEDO = c;
 	BACKLIGHT = c * 0.45;
 	ROUGHNESS = 0.85;
+	RIM = 0.3;      // v13.372: the bright edge where light catches the blades
+	RIM_TINT = 0.6;
 }
 """
 
