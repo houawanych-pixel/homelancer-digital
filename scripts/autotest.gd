@@ -9034,6 +9034,30 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_FLEET9MODELS"):   # v13.368 (owner brief: Liberator, Orion, Elyza fleets split, owner lengths)
+		var bad: Array = []
+		var n_ok := 0
+		for f in ["Liberator", "Orion", "Elyza"]:
+			for c in FleetCatalog.CLASSES:
+				var id := FleetCatalog.id_of(f, c)
+				var mk := FleetCatalog.model_key(id)
+				var pth: String = str(ShipFactory.GLB[mk][0]) if ShipFactory.GLB.has(mk) else ""
+				var ps := load(pth) as PackedScene if pth != "" and ResourceLoader.exists(pth) else null
+				if ps == null:
+					bad.append(id + " missing")
+					continue
+				var inst: Node3D = ps.instantiate()
+				var bx := ShipFactory._aabb(inst, Transform3D.IDENTITY)
+				inst.free()
+				var want := float(Data.FLEET9_OWNER_LEN[c])
+				var cap_ok: bool = bool(FleetCatalog.get_entry(id)["is_capital"]) == (c == "Capital")
+				print("[len] %s %.1f m nose-to-tail (span %.1f, height %.1f)" % [id, bx.size.z, bx.size.x, bx.size.y])
+				if absf(bx.size.z - want) < want * 0.01 + 0.5 and ShipFactory.has_real_model(mk) and float(ShipFactory.entry(mk)[2]) == 0.0 and cap_ok: n_ok += 1
+				else: bad.append("%s %s" % [id, str(bx.size)])
+		_check("v13.368: Liberator, Orion and Elyza: %d/27 fleet models in, real, yaw 0, the owner's length nose to tail, capital marked" % n_ok, n_ok == 27, str(bad))
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_ALLFLEETMAP"):   # v13.358 (owner brief "ALL FACTION FLEETS - MAP SPRITES")
 		var names := ["Capital", "Cruiser", "Destroyer", "Resupply", "TroopTransport", "Frigate", "Escort", "Scout", "Bomber"]
 		var facs := ["Savagers", "Solarion", "Orion", "Liberator", "Covenant"]
@@ -9082,7 +9106,7 @@ func _run() -> void:
 				var fs := n.get_node_or_null("FleetSprite") as Sprite3D
 				if n.get_node_or_null("PlaceholderPrism") or n.get_node_or_null("Token"): prisms += 1
 				var kept: bool = str(n.get_meta("fleet_id")) == str(v["id"]) and n.get_node_or_null("Tag") != null and n.has_meta("hit_half")
-				if fac in ["Covenant", "Savagers", "Solarion"]:   # v13.359: these fly their 3D models (the sprite stays on the map)
+				if fac in Data.FLEET9_OWNER_FACTIONS:   # v13.359 (v13.368: every faction with its 9 models): these fly their 3D models (the sprite stays on the map)
 					var fm := n.get_node_or_null("FleetModel") as Node3D
 					var bx := ShipFactory._aabb(fm, Transform3D.IDENTITY) if fm else AABB()
 					var want := float(Data.FLEET9_OWNER_LEN[str(e["class"])])   # v13.360: the owner's lengths, nose to tail

@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.367"
+const VERSION := "v13.368"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2491,7 +2491,7 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 ## v13.360 (owner: "use the owner's lengths in the game for the nine new fleet ships ... nose-to-tail length, not wingspan"):
 ## the Covenant, Savagers and Solarion fleet models fly at these lengths (metres, nose to tail); Unity / Imperium and every
 ## other ship keep SHIP_CLASS_LEN. Places and routes are unchanged.
-const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion"]
+const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza"]   # v13.368: + Liberator, Orion, Elyza
 const FLEET9_OWNER_LEN := {"Capital": 1360.0, "Cruiser": 360.0, "Destroyer": 260.0, "Resupply": 220.0, "TroopTransport": 180.0,
 	"Frigate": 150.0, "Escort": 110.0, "Scout": 45.0, "Bomber": 30.0}
 const FLEET_LAUNCH_MIX := {"battleship": [0.4, 0.35, 0.25], "cruiser": [0.6, 0.4, 0.0], "frigate": [1.0, 0.0, 0.0]}   # v11.68: share of starfighter / Level 2 / Level 3 a carrier launches
