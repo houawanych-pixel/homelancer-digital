@@ -8875,7 +8875,12 @@ func _run() -> void:
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
-		var pid: String = OS.get_environment("HL_BOTW_PLANET") if OS.get_environment("HL_BOTW_PLANET") != "" else Data.BOTW_PLANETS[0]   # (v13.374: any Breath of the Wild world)
+		if Data.BOTW_PLANETS.is_empty() and OS.get_environment("HL_BOTW_PLANET") == "":   # (v13.377: no world has it now)
+			_check("v13.377: the Breath of the Wild land is off in Homelancer (kept for Chronicle Clash)", true, "")
+			for r2 in results: print("[route] ", r2)
+			get_tree().quit()
+			return
+		var pid: String = OS.get_environment("HL_BOTW_PLANET") if OS.get_environment("HL_BOTW_PLANET") != "" else str(Data.BOTW_PLANETS.front())   # (v13.374: any Breath of the Wild world)
 		var ct: Dictionary = CityPlan.city_tiles(pid)
 		var tl: Array = Surface.PLANETS[pid]["tiles"]
 		var t_open := -1   # a green tile with no city: the open land
