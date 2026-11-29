@@ -851,18 +851,40 @@ static func paint_material(strata: float) -> Material:
 	if _paint_shader == null:
 		var code: String = (load("res://assets/terrain/terrain.gdshader") as Shader).code
 		code = code.replace("render_mode diffuse_lambert,", "render_mode diffuse_lambert_wrap,")
-		code = code.replace("uniform float cliff_rock = 0.0;", "uniform float cliff_rock = 0.0;\nuniform float green_land = 0.0;\nuniform vec3 meadow_a = vec3(0.25, 0.40, 0.15);\nuniform vec3 meadow_b = vec3(0.47, 0.56, 0.22);")
+		code = code.replace("uniform float cliff_rock = 0.0;", "uniform float cliff_rock = 0.0;\nuniform float green_land = 0.0;\nuniform vec3 meadow_a = vec3(0.25, 0.40, 0.15);\nuniform vec3 meadow_b = vec3(0.47, 0.56, 0.22);\nuniform sampler2D g_grass : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_forest : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_dirt : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_rock : source_color, filter_linear_mipmap, repeat_enable;\nuniform vec3 g_grass_avg = vec3(0.36, 0.36, 0.063);")
 		code = code.replace("	ALBEDO = col;", """	// v13.366: meadow: soft painted greens drifting across the land on the flat (cliffs keep their stone)
 	float flat_g = (1.0 - smoothstep(0.55, 0.9, slope)) * green_land;
 	float pa = sin(wpos.x * 0.004 + sin(wpos.z * 0.003) * 2.0) * 0.5 + 0.5;
 	float pb = sin(wpos.z * 0.011 - wpos.x * 0.007) * 0.5 + 0.5;
 	vec3 meadow = mix(meadow_a, meadow_b, pa * 0.7 + pb * 0.3) * (0.92 + 0.16 * lum);
 	col = mix(col, meadow, flat_g * 0.92);
+	// v13.371 (owner: "here looks cheap"): painted ground textures on green land: grass with its own painted
+	// detail (kept in the meadow's colours), patches of forest floor and worn dirt, bare rock on the steep faces
+	// (seen from the side, so cliffs don't stretch). Two scales mixed so the tiling never shows.
+	if (green_land > 0.01) {
+		vec2 gu = wpos.xz / 11.0;
+		vec3 tg = mix(texture(g_grass, gu).rgb, texture(g_grass, gu * 0.19 + 0.31).rgb, 0.4) / g_grass_avg;
+		vec3 tf = mix(texture(g_forest, gu * 0.8).rgb, texture(g_forest, gu * 0.17 + 0.57).rgb, 0.35);
+		vec3 td = mix(texture(g_dirt, gu * 0.9).rgb, texture(g_dirt, gu * 0.21 + 0.13).rgb, 0.35);
+		vec2 ru = vec2(wpos.x + wpos.z, wpos.y * 1.3) / 16.0;
+		vec3 tr = mix(texture(g_rock, ru).rgb, texture(g_rock, wpos.xz / 16.0).rgb, 1.0 - slope);
+		float near_g = clamp(1.0 - length(VERTEX) / 2200.0, 0.0, 1.0);
+		vec3 grass = meadow * mix(vec3(1.0), tg, 0.75 * near_g);
+		float fpatch = smoothstep(0.55, 0.8, sin(wpos.x * 0.006 + 1.7) * sin(wpos.z * 0.0052 - 0.6) * 0.5 + 0.5 + 0.25 * sin(wpos.x * 0.021 + wpos.z * 0.017));
+		float dpatch = smoothstep(0.62, 0.86, sin(wpos.x * 0.009 - 0.4) * sin(wpos.z * 0.0077 + 1.2) * 0.5 + 0.5 + 0.2 * sin(wpos.x * 0.033 - wpos.z * 0.027)) + smoothstep(0.55, 0.75, slope) * 0.45;
+		vec3 ground = mix(grass, tf * 0.85, fpatch * 0.55);
+		ground = mix(ground, td, clamp(dpatch, 0.0, 1.0) * 0.8);
+		ground = mix(ground, tr * vec3(0.92, 0.88, 0.8) * mix(vec3(1.0), meadow / 0.4, 0.25), smoothstep(0.72, 0.97, slope));   // rock only on real cliffs; grassy slopes stay green
+		col = mix(col, ground, green_land);
+	}
 	ALBEDO = col;""")
 		_paint_shader = Shader.new()
 		_paint_shader.code = code
 	var pm := (m as ShaderMaterial).duplicate() as ShaderMaterial
 	pm.shader = _paint_shader
+	for k in ["grass", "forest", "dirt", "rock"]:   # v13.371: the painted ground textures (assets/nature/ground)
+		var tp := "res://assets/nature/ground/%s.jpg" % k
+		if ResourceLoader.exists(tp): pm.set_shader_parameter("g_" + k, load(tp))
 	return pm
 
 ## Build everything visible in one tile under a new root node (terrain, water, settlements, landmarks).
