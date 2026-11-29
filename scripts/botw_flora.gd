@@ -12,7 +12,7 @@ class_name BotwFlora
 ## Nothing on water, cliffs or city squares.
 
 const SHADER := """shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, world_vertex_coords;
 uniform vec2 wind = vec2(0.8, 0.6);
 uniform sampler2D leaf_tex : source_color, filter_linear_mipmap, repeat_disable;
 varying float leafy;
@@ -30,8 +30,7 @@ void vertex() {
 	float s = sin(TIME * 1.3 + o.x * 0.07 + o.z * 0.05);
 	vec2 w = wd * (gust * 0.55 + s * 0.2) * h * h;
 	w += vec2(sin(TIME * 5.0 + VERTEX.y * 1.7 + o.x), cos(TIME * 4.3 + VERTEX.x * 1.9 + o.z)) * 0.07 * leafy;
-	mat3 m = mat3(MODEL_MATRIX);
-	VERTEX += inverse(m) * vec3(w.x, 0.0, w.y);
+	VERTEX += vec3(w.x, 0.0, w.y);   // (v13.376: world coordinates: no matrix inverse, which phone browsers got wrong)
 }
 void fragment() {
 	vec4 t = card > 0.5 ? texture(leaf_tex, UV2) : vec4(1.0);
@@ -68,7 +67,8 @@ void vertex() {
 	w += vec2(sin(TIME * 5.0 + VERTEX.y * 3.7 + o.x), cos(TIME * 4.3 + VERTEX.x * 3.9 + o.z)) * 0.025 * leaf * sway;
 	VERTEX.xz += w;
 	// leaves lit as one soft round crown (Breath of the Wild's look), not as many flat cards
-	NORMAL = normalize(mix(NORMAL, normalize(VERTEX - vec3(0.0, tall * 0.62, 0.0)) + vec3(0.0, 0.35, 0.0), 0.75 * leaf));
+	vec3 out_dir = VERTEX - vec3(0.0, tall * 0.62, 0.0);
+	if (leaf > 0.5 && dot(out_dir, out_dir) > 0.0001) NORMAL = normalize(mix(NORMAL, normalize(out_dir) + vec3(0.0, 0.35, 0.0), 0.75));
 }
 void fragment() {
 	vec4 t = texture(tex, UV);
@@ -82,16 +82,17 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }
 """
-static var _assets := {}   # name -> {"mesh": ArrayMesh, "size": Vector3}
+static var _assets := {}   # name -> {"parts": [[Mesh, Transform3D], ...], "size": Vector3}
 static var _asset_shader: Shader
-## One model of the kit as a single mesh (its parts' transforms baked in) with the wind material on each surface.
+## One model of the kit: each of its meshes as it came (v13.376: used directly, not copied into a new mesh: in phone
+## browsers the copy came out wrong and covered the whole view in white), with the wind material on each surface and
+## the part's place in the model kept to apply per instance.
 static func asset(nm: String) -> Dictionary:
 	if _assets.has(nm): return _assets[nm]
 	var path := "res://assets/nature/%s.glb" % nm
 	if not ResourceLoader.exists(path): return {}
 	var inst: Node3D = (load(path) as PackedScene).instantiate()
-	var am := ArrayMesh.new()
-	var mats: Array = []
+	var parts: Array = []
 	var box := AABB()
 	var first := true
 	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
@@ -100,43 +101,31 @@ static func asset(nm: String) -> Dictionary:
 		while nd != null and nd != inst:
 			if nd is Node3D: xf = (nd as Node3D).transform * xf
 			nd = nd.get_parent()
-		for si in mi.mesh.get_surface_count():
-			var arr: Array = mi.mesh.surface_get_arrays(si)
-			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			for i in vs.size(): vs[i] = xf * vs[i]
-			arr[Mesh.ARRAY_VERTEX] = vs
-			if arr[Mesh.ARRAY_NORMAL] != null:
-				var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-				for i in ns.size(): ns[i] = (xf.basis * ns[i]).normalized()
-				arr[Mesh.ARRAY_NORMAL] = ns
-			arr[Mesh.ARRAY_TANGENT] = null
-			var keep: Array = []
-			keep.resize(Mesh.ARRAY_MAX)
-			for q in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]: keep[q] = arr[q]
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, keep)
-			var mt := mi.mesh.surface_get_material(si)
-			mats.append(str(mt.resource_name if mt else "").strip_edges())
-			var b := xf * mi.mesh.get_aabb()
-			box = b if first else box.merge(b)
-			first = false
+		parts.append([mi.mesh.duplicate(), xf])
+		var b := xf * mi.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
 	inst.free()
 	if _asset_shader == null:
 		_asset_shader = Shader.new()
 		_asset_shader.code = ASSET_SHADER
 	var rock := nm.begins_with("rock")
-	for si in am.get_surface_count():
-		var tn: String = str(mats[si]).trim_prefix("tex_")
-		var m := ShaderMaterial.new()
-		m.shader = _asset_shader
-		var tp := "res://assets/nature/tex/%s.png" % tn
-		if ResourceLoader.exists(tp): m.set_shader_parameter("tex", load(tp))
-		m.set_shader_parameter("wind", Data.BOTW_WIND)
-		m.set_shader_parameter("tall", maxf(box.end.y, 0.5))
-		m.set_shader_parameter("leaf", 1.0 if (tn.contains("Leaves") or tn.contains("Flowers")) else 0.0)
-		m.set_shader_parameter("sway", 0.0 if rock else 1.0)
-		m.set_shader_parameter("rim", Data.BOTW_RIM)
-		am.surface_set_material(si, m)
-	_assets[nm] = {"mesh": am, "size": box.size}
+	for pt in parts:
+		var mesh: Mesh = pt[0]
+		for si in mesh.get_surface_count():
+			var mt := mesh.surface_get_material(si)
+			var tn: String = str(mt.resource_name if mt else "").strip_edges().trim_prefix("tex_")
+			var m := ShaderMaterial.new()
+			m.shader = _asset_shader
+			var tp := "res://assets/nature/tex/%s.png" % tn
+			if ResourceLoader.exists(tp): m.set_shader_parameter("tex", load(tp))
+			m.set_shader_parameter("wind", Data.BOTW_WIND)
+			m.set_shader_parameter("tall", maxf(box.end.y, 0.5))
+			m.set_shader_parameter("leaf", 1.0 if (tn.contains("Leaves") or tn.contains("Flowers")) else 0.0)
+			m.set_shader_parameter("sway", 0.0 if rock else 1.0)
+			m.set_shader_parameter("rim", Data.BOTW_RIM)
+			mesh.surface_set_material(si, m)
+	_assets[nm] = {"parts": parts, "size": box.size}
 	return _assets[nm]
 
 ## Pick a model name from a weighted list [[name, weight], ...].
@@ -268,7 +257,7 @@ func _grow(k: Vector2i) -> Node3D:
 		var s := rng.randf_range(0.5, 2.2) if rng.randf() > 0.08 else rng.randf_range(4.0, 8.0)
 		stones.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(0.8, 1.3), s, s)), Vector3(x, h - s * 0.3, z)))
 	var near: float = Data.BOTW_TREE_NEAR
-	if Data.BOTW_KIT:   # v13.370: the artist models near you, the light card trees far away
+	if Data.BOTW_KIT and not OS.has_feature("web"):   # (v13.376: not in browsers: phone browsers whited the whole view with them) v13.370: the artist models near you, the light card trees far away
 		var by := {}   # model name -> transforms
 		var big: float = Data.BOTW_KIT_SCALE
 		for xf: Transform3D in broad: _put(by, _pick(Data.BOTW_KIT_BROAD, rng), xf.scaled_local(Vector3.ONE * big))
@@ -294,7 +283,12 @@ func _grow(k: Vector2i) -> Node3D:
 			var a := asset(nm)
 			if a.is_empty(): continue
 			var small := nm.begins_with("flower") or nm.begins_with("plant")
-			_mm(root, nm, by[nm], a["mesh"], 0.0, Data.BOTW_KIT_NEAR * (0.35 if small else (0.6 if nm.begins_with("bush") else 1.0)), false)
+			var pi := 0
+			for pt in a["parts"]:   # each part of the model, placed where it sits in the model, on every instance
+				var pxf: Transform3D = pt[1]
+				var xfs: Array = (by[nm] as Array).map(func(x: Transform3D): return x * pxf)
+				_mm(root, "%s_%d" % [nm, pi], xfs, pt[0], 0.0, Data.BOTW_KIT_NEAR * (0.35 if small else (0.6 if nm.begins_with("bush") else 1.0)), false)
+				pi += 1
 		_mm(root, "BroadFar", broad, broad_mesh(true), Data.BOTW_KIT_NEAR, 0.0)
 		_mm(root, "FirFar", fir, fir_mesh(true), Data.BOTW_KIT_NEAR, 0.0)
 	else:

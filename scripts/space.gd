@@ -14859,15 +14859,15 @@ func _botw_setup() -> void:
 		e.fog_mode = Environment.FOG_MODE_DEPTH
 		e.fog_depth_begin = Data.BOTW_FOG.x
 		e.fog_depth_end = Data.BOTW_FOG.y
-		e.fog_depth_curve = 0.8
+		e.fog_depth_curve = 1.0   # (v13.376: 0.8 and the sky in the haze whited out the whole view in phone browsers)
 		if Surface.green_land(planet_id, tile) > 0.0: e.fog_light_color = Data.BOTW_HAZE   # (v13.375: other worlds keep their own air colour)
-		e.fog_aerial_perspective = 0.55
+		e.fog_aerial_perspective = 0.0
 		e.fog_sky_affect = 0.0
 		e.ambient_light_energy = 1.0
 		# v13.372 (owner: "here looks cheap", C): Breath of the Wild light on PC: a filmic tone, soft bloom round the
 		# bright sky and sunlit leaves, a little more colour. Phones keep the plain light (they still run smooth).
 		var phone_like := DisplayServer.is_touchscreen_available() or OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile")
-		if Data.BOTW_PC_LIGHT and not phone_like:
+		if Data.BOTW_PC_LIGHT and not phone_like and not OS.has_feature("web"):   # (v13.376: in phone browsers it whited the whole view)
 			e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 			e.tonemap_exposure = Data.BOTW_EXPOSURE
 			e.glow_enabled = true

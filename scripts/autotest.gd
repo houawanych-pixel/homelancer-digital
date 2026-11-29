@@ -8805,7 +8805,7 @@ func _run() -> void:
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
-		var pid := "new_terra"
+		var pid := "techanis_planet" if _flag("HL_HIGHPLAIN") else "new_terra"   # (a world without the new land, to compare)
 		var cap := 0
 		for t in CityPlan.city_tiles(pid): if CityPlan.widen_of(pid, t) > 0: cap = int(t)
 		main._load_surface(pid, cap)
@@ -8819,6 +8819,55 @@ func _run() -> void:
 			var tr = s.tile_root.get_node_or_null("Terrain") if is_instance_valid(s.tile_root) else null
 			print("[high] alt %d: terrain %s visible %s, fog %s depth %.0f..%.0f col %s, density %.4f, atmo %s" % [alt, tr != null, tr.visible if tr else false, e.fog_enabled, e.fog_depth_begin, e.fog_depth_end, e.fog_light_color, e.fog_density, str(s.get("atmo_k"))])
 			await _shot("high_%d" % int(alt), 0.2)
+		if _flag("HL_HIGHBISECT"):   # find what whites the view out: switch things off one at a time
+			s.env.environment.fog_enabled = false
+			s.set_process(false)
+			await _frames(5)
+			await _shot("bis_nofog", 0.2)
+			var flo := s.botw_flora as BotwFlora
+			var code0: String = BotwFlora._asset_shader.code
+			var cA := code0.replace("	if (leaf > 0.5 && dot(out_dir, out_dir) > 0.0001) NORMAL", "	if (false) NORMAL")
+			BotwFlora._asset_shader.code = cA
+			await _frames(8)
+			await _shot("sh_nonormal", 0.2)
+			var cB := cA.replace("	VERTEX.xz += w;", "")
+			BotwFlora._asset_shader.code = cB
+			await _frames(8)
+			await _shot("sh_nosway", 0.2)
+			var cC := cB.replace("	BACKLIGHT = c * 0.45 * leaf;", "").replace("	RIM = rim * leaf;\n	RIM_TINT = 0.6;", "")
+			BotwFlora._asset_shader.code = cC
+			await _frames(8)
+			await _shot("sh_norim", 0.2)
+			var cD := cC.replace("	ALPHA = t.a;\n	ALPHA_SCISSOR_THRESHOLD = 0.5;", "")
+			BotwFlora._asset_shader.code = cD
+			await _frames(8)
+			await _shot("sh_noalpha", 0.2)
+			BotwFlora._asset_shader.code = code0
+			if is_instance_valid(flo._leaves): flo._leaves.visible = false
+			await _frames(5)
+			await _shot("bis_noleaves", 0.2)
+			for f in flo.campfires: if is_instance_valid(f): (f as Node3D).visible = false
+			await _frames(5)
+			await _shot("bis_nofires", 0.2)
+			for k in flo.cells:
+				if not is_instance_valid(flo.cells[k]): continue
+				for c in (flo.cells[k] as Node3D).get_children(): if not str(c.name).ends_with("Far"): (c as Node3D).visible = false
+			await _frames(5)
+			await _shot("bis_nokit", 0.2)
+			for k in flo.cells: if is_instance_valid(flo.cells[k]): (flo.cells[k] as Node3D).visible = false
+			await _frames(5)
+			await _shot("bis_nocells", 0.2)
+			if is_instance_valid(s.botw_grass): s.botw_grass.visible = false
+			await _frames(5)
+			await _shot("bis_nograss", 0.2)
+			for k in s._smooth: if is_instance_valid(s._smooth[k]): (s._smooth[k] as Node3D).visible = false
+			await _frames(5)
+			await _shot("bis_nosmooth", 0.2)
+			var tr: Node3D = s.tile_root.get_node_or_null("Terrain")
+			if tr: (tr as GeometryInstance3D).material_override = Surface.terrain_material(0.1)
+			await _frames(5)
+			await _shot("bis_oldterrain", 0.2)
+			print("[high] bisect done; sky ", s.env.environment.background_mode, " glow ", s.env.environment.glow_enabled, " adj ", s.env.environment.adjustment_enabled, " tonemap ", s.env.environment.tonemap_mode)
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
@@ -8907,7 +8956,7 @@ func _run() -> void:
 			views2.append(["botw_lake_air", Vector3(shore0.x - 150.0, 160.0, shore0.y + 150.0), Vector3(shore0.x + 200.0, 0.0, shore0.y - 100.0)])
 		var tree_at := Vector3.INF   # v13.369: one broadleaf close up, the way the owner saw it
 		for k in fl.cells:
-			var bn := (fl.cells[k] as Node3D).get_node_or_null("normal_tree_2") as MultiMeshInstance3D
+			var bn := (fl.cells[k] as Node3D).get_node_or_null("normal_tree_2_0") as MultiMeshInstance3D
 			if bn == null: continue
 			for i in bn.multimesh.instance_count:
 				var o: Vector3 = bn.multimesh.get_instance_transform(i).origin

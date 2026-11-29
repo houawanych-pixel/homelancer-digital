@@ -857,7 +857,7 @@ static func paint_material(strata: float) -> Material:
 	if _paint_shader == null:
 		var code: String = (load("res://assets/terrain/terrain.gdshader") as Shader).code
 		code = code.replace("render_mode diffuse_lambert,", "render_mode diffuse_lambert_wrap,")
-		code = code.replace("uniform float cliff_rock = 0.0;", "uniform float cliff_rock = 0.0;\nuniform float green_land = 0.0;\nuniform vec3 meadow_a = vec3(0.25, 0.40, 0.15);\nuniform vec3 meadow_b = vec3(0.47, 0.56, 0.22);\nuniform sampler2D g_grass : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_forest : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_dirt : source_color, filter_linear_mipmap, repeat_enable;\nuniform sampler2D g_rock : source_color, filter_linear_mipmap, repeat_enable;\nuniform vec3 g_grass_avg = vec3(0.36, 0.36, 0.063);")
+		code = code.replace("uniform float cliff_rock = 0.0;", "uniform float cliff_rock = 0.0;\nuniform float green_land = 0.0;\nuniform vec3 meadow_a = vec3(0.25, 0.40, 0.15);\nuniform vec3 meadow_b = vec3(0.47, 0.56, 0.22);\nuniform sampler2DArray g_tex : source_color, filter_linear_mipmap, repeat_enable;\nuniform vec3 g_grass_avg = vec3(0.36, 0.36, 0.063);")
 		code = code.replace("	ALBEDO = col;", """	// v13.366: meadow: soft painted greens drifting across the land on the flat (cliffs keep their stone)
 	float flat_g = (1.0 - smoothstep(0.55, 0.9, slope)) * green_land;
 	float pa = sin(wpos.x * 0.004 + sin(wpos.z * 0.003) * 2.0) * 0.5 + 0.5;
@@ -869,11 +869,11 @@ static func paint_material(strata: float) -> Material:
 	// (seen from the side, so cliffs don't stretch). Two scales mixed so the tiling never shows.
 	if (green_land > 0.01) {
 		vec2 gu = wpos.xz / 11.0;
-		vec3 tg = mix(texture(g_grass, gu).rgb, texture(g_grass, gu * 0.19 + 0.31).rgb, 0.4) / g_grass_avg;
-		vec3 tf = mix(texture(g_forest, gu * 0.8).rgb, texture(g_forest, gu * 0.17 + 0.57).rgb, 0.35);
-		vec3 td = mix(texture(g_dirt, gu * 0.9).rgb, texture(g_dirt, gu * 0.21 + 0.13).rgb, 0.35);
+		vec3 tg = mix(texture(g_tex, vec3(gu, 0.0)).rgb, texture(g_tex, vec3(gu * 0.19 + 0.31, 0.0)).rgb, 0.4) / g_grass_avg;
+		vec3 tf = mix(texture(g_tex, vec3(gu * 0.8, 1.0)).rgb, texture(g_tex, vec3(gu * 0.17 + 0.57, 1.0)).rgb, 0.35);
+		vec3 td = mix(texture(g_tex, vec3(gu * 0.9, 2.0)).rgb, texture(g_tex, vec3(gu * 0.21 + 0.13, 2.0)).rgb, 0.35);
 		vec2 ru = vec2(wpos.x + wpos.z, wpos.y * 1.3) / 16.0;
-		vec3 tr = mix(texture(g_rock, ru).rgb, texture(g_rock, wpos.xz / 16.0).rgb, 1.0 - slope);
+		vec3 tr = mix(texture(g_tex, vec3(ru, 3.0)).rgb, texture(g_tex, vec3(wpos.xz / 16.0, 3.0)).rgb, 1.0 - slope);
 		float near_g = clamp(1.0 - length(VERTEX) / 2200.0, 0.0, 1.0);
 		vec3 grass = meadow * mix(vec3(1.0), tg, 0.75 * near_g);
 		float fpatch = smoothstep(0.55, 0.8, sin(wpos.x * 0.006 + 1.7) * sin(wpos.z * 0.0052 - 0.6) * 0.5 + 0.5 + 0.25 * sin(wpos.x * 0.021 + wpos.z * 0.017));
@@ -888,10 +888,30 @@ static func paint_material(strata: float) -> Material:
 		_paint_shader.code = code
 	var pm := (m as ShaderMaterial).duplicate() as ShaderMaterial
 	pm.shader = _paint_shader
-	for k in ["grass", "forest", "dirt", "rock"]:   # v13.371: the painted ground textures (assets/nature/ground)
-		var tp := "res://assets/nature/ground/%s.jpg" % k
-		if ResourceLoader.exists(tp): pm.set_shader_parameter("g_" + k, load(tp))
+	var gt := ground_layers()
+	if gt != null: pm.set_shader_parameter("g_tex", gt)
 	return pm
+
+## v13.376 (owner's picture: New Terra all white on the phone): the four painted ground textures as ONE texture array
+## (layers grass, forest floor, dirt, rock). As four separate textures the ground shader asked for more texture slots
+## than a phone browser (WebGL) gives a shader, so phones didn't draw the ground at all.
+static var _ground_layers: Texture2DArray
+static func ground_layers() -> Texture2DArray:
+	if _ground_layers != null: return _ground_layers
+	var imgs: Array[Image] = []
+	for k in ["grass", "forest", "dirt", "rock"]:
+		var tp := "res://assets/nature/ground/%s.jpg" % k
+		if not ResourceLoader.exists(tp): return null
+		var im: Image = (load(tp) as Texture2D).get_image()
+		if im.is_compressed(): im.decompress()
+		im.clear_mipmaps()
+		im.convert(Image.FORMAT_RGBA8)
+		if im.get_width() != 512 or im.get_height() != 512: im.resize(512, 512)
+		im.generate_mipmaps()
+		imgs.append(im)
+	_ground_layers = Texture2DArray.new()
+	_ground_layers.create_from_images(imgs)
+	return _ground_layers
 
 ## Build everything visible in one tile under a new root node (terrain, water, settlements, landmarks).
 static func build_tile(planet_id: String, tile: int) -> Node3D:
