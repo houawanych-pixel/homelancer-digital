@@ -181,6 +181,13 @@ func setup(sp: Node) -> void:
 func _process(_dt: float) -> void:
 	if space == null or not is_instance_valid(space) or not is_instance_valid(space.player): return
 	var p: Vector3 = space.player.global_position
+	# v13.375 (owner's picture: New Terra all white from 1.2 km up): the haze thins out the higher you fly, so the
+	# land below stays in view; on the ground it is the soft Breath of the Wild haze as before.
+	if is_instance_valid(space.env) and space.env.environment:
+		var e: Environment = space.env.environment
+		var alt := maxf(0.0, p.y - float(space._ground(p.x, p.z)))
+		e.fog_depth_begin = Data.BOTW_FOG.x + alt * Data.BOTW_FOG_ALT.x
+		e.fog_depth_end = Data.BOTW_FOG.y + alt * Data.BOTW_FOG_ALT.y
 	if is_instance_valid(_leaves): _leaves.global_position = p + Vector3(0, 6.0, 0)
 	var tm := Time.get_ticks_msec() * 0.001
 	for f in campfires:   # the fire light flickers

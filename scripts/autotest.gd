@@ -8640,6 +8640,7 @@ func _run() -> void:
 	if _flag("HL_DIGRULES"):   # v13.355 (owner: "only missiles, mines or a nuke change the terrain")
 		var pid := "new_terra"
 		var tt := 5
+		for t in CityPlan.city_tiles(pid): if CityPlan.rect(pid, t).size.x > 0 and (tt == 5 or CityPlan.widen_of(pid, t) > 0): tt = int(t)   # (v13.375: the block ground is only in cities now)
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -8647,6 +8648,9 @@ func _run() -> void:
 		await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.tile == tt, 40.0)
 		var s := _sp()
 		var spot := Vector3(-1800.0, 0.0, 1800.0)
+		if Surface.botw(pid):   # a city block's yard: the middle of the city's first region, a little in from its corner
+			var cr := CityPlan.rect(pid, tt)
+			spot = Vector3(-Surface.EDGE + (cr.position.x + 0.15) * Data.BLOCK_REGION, 0.0, -Surface.EDGE + (cr.position.y + 0.15) * Data.BLOCK_REGION)
 		await _until(func(): s.player.global_position = Vector3(spot.x, Surface.height(pid, tt, spot.x, spot.z) + 60.0, spot.z); s.vel = Vector3.ZERO; return s._block_field_at(spot.x, spot.z) != null, 60.0)
 		var bf: BlockField = s._block_field_at(spot.x, spot.z)
 		var notes := func() -> int: return bf.deltas.filter(func(d): return not str(d[3]).contains(":")).size() if bf != null else -1   # (blasts only: not blocks placed or settling)
@@ -8794,6 +8798,27 @@ func _run() -> void:
 				if absf(float((b["center"] as Vector3).y)) >= float(b["radius"]) * Data.FIELD_OFF_PLANE.x * 0.99: belts_off += 1
 		_check("v13.364: %d systems checked: %d lanes (%d bends round obstacles), none through a field, world or the star (%s), %d main places with no lane; stars %d up / %d down; %d of %d asteroid fields off the plane" % [pick.size(), tot_lanes, tot_bends, str(bad), dropped, ups, downs, belts_off, belts],
 			bad.is_empty() and dropped == 0 and ups > 10 and downs > 10 and belts_off == belts, "")
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
+	if _flag("HL_HIGHVIEW"):   # v13.375 (owner's picture: New Terra all white from 1.2 km up)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var pid := "new_terra"
+		var cap := 0
+		for t in CityPlan.city_tiles(pid): if CityPlan.widen_of(pid, t) > 0: cap = int(t)
+		main._load_surface(pid, cap)
+		await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.tile == cap, 60.0)
+		var s := _sp()
+		for alt in [300.0, 1250.0]:
+			s.player.global_position = Vector3(0.0, Surface.height(pid, cap, 0.0, 0.0) + alt, 0.0)
+			s.vel = Vector3.ZERO
+			await _wait(6.0)
+			var e: Environment = s.env.environment
+			var tr = s.tile_root.get_node_or_null("Terrain") if is_instance_valid(s.tile_root) else null
+			print("[high] alt %d: terrain %s visible %s, fog %s depth %.0f..%.0f col %s, density %.4f, atmo %s" % [alt, tr != null, tr.visible if tr else false, e.fog_enabled, e.fog_depth_begin, e.fog_depth_end, e.fog_light_color, e.fog_density, str(s.get("atmo_k"))])
+			await _shot("high_%d" % int(alt), 0.2)
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return

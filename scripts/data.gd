@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.374"
+const VERSION := "v13.375"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1008,6 +1008,8 @@ const FIRE_SPREAD := {"wood": 0.25, "leaf": 0.5, "leaf2": 0.5, "vine": 0.35, "fr
 # planets the ground is the smooth generated land (no block regions except where a city stands), painted soft, with
 # fields of wind-swept grass round you and haze in the distance. Approved -> every world.
 const BOTW_PLANETS := ["keldrix_planet", "new_terra"]   # v13.374: + New Terra (owner: "bring that Breath of the Wild terrain build to New Terra")
+const BOTW_ALL := false                        # v13.375: every world gets the Breath of the Wild land (false = only BOTW_PLANETS)
+const BOTW_EXCLUDE: Array = []                  # worlds that keep the block land
 const BOTW_GROUND_STEP := 5.0                  # m between the points of the near ground (the tile sheet's are 64 m)
 const BOTW_GRASS_R := 130.0                    # m round you that grass is grown
 const BOTW_GRASS_CELL := 20.0                  # m: grass is grown and dropped in cells this wide
@@ -1017,6 +1019,7 @@ const BOTW_GRASS_TIP := Color(0.78, 0.93, 0.42)
 const BOTW_GRASS_ROOT := Color(0.18, 0.42, 0.14)
 const BOTW_HAZE := Color(0.70, 0.80, 0.90)     # the soft blue haze over far hills
 const BOTW_FOG := Vector2(220.0, 4300.0)       # m: haze starts / is full
+const BOTW_FOG_ALT := Vector2(1.5, 7.0)         # v13.375: per metre of height above the ground the haze starts / is full that much further out
 const BOTW_WIND := Vector2(0.8, 0.6)           # the way the wind gusts roll across the grass
 # v13.367 (owner: "we gotta make the water, the trees, everything ... whatever they got"): the rest of the land
 const BOTW_TREE_R := 1100.0                    # m round you that trees and rocks are grown

@@ -14860,7 +14860,7 @@ func _botw_setup() -> void:
 		e.fog_depth_begin = Data.BOTW_FOG.x
 		e.fog_depth_end = Data.BOTW_FOG.y
 		e.fog_depth_curve = 0.8
-		e.fog_light_color = Data.BOTW_HAZE
+		if Surface.green_land(planet_id, tile) > 0.0: e.fog_light_color = Data.BOTW_HAZE   # (v13.375: other worlds keep their own air colour)
 		e.fog_aerial_perspective = 0.55
 		e.fog_sky_affect = 0.0
 		e.ambient_light_energy = 1.0

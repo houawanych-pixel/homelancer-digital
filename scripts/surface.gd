@@ -190,7 +190,11 @@ static var _ridge := {}
 static var _mesh_cache := {} # "planet|tile" -> ArrayMesh
 
 ## v13.366: a Breath of the Wild test world (smooth painted land, wind grass, haze; no block ground outside its cities)?
-static func botw(planet_id: String) -> bool: return planet_id in Data.BOTW_PLANETS
+## v13.375 (owner: test one, then "roll it out to the whole world"; blocks shelved): every world has the Breath of the
+## Wild land now (Data.BOTW_ALL), except any in Data.BOTW_EXCLUDE; blocks stay only on city squares.
+static func botw(planet_id: String) -> bool:
+	if planet_id in Data.BOTW_PLANETS: return true
+	return Data.BOTW_ALL and not (planet_id in Data.BOTW_EXCLUDE) and PLANETS.has(planet_id) and not is_sun(planet_id)
 ## How green a tile's land is painted (meadow on its flats): 1 green land, a little on hills and coasts, 0 elsewhere.
 static func green_land(planet_id: String, tile: int) -> float:
 	var kind := str(PLANETS[planet_id]["tiles"][tile])
@@ -303,6 +307,7 @@ static func sample(planet_id: String, gx: float, gz: float) -> Array:
 	var h := 0.0
 	var col := Color(0, 0, 0, 0)
 	var al := Vector3.INF
+	var sea_w := 0.0
 	for k in 4:
 		var wx := tx if k % 2 == 1 else 1.0 - tx
 		var wz := tz if k >= 2 else 1.0 - tz
@@ -326,9 +331,10 @@ static func sample(planet_id: String, gx: float, gz: float) -> Array:
 			if crk > 0.0 or duk > 0.0: hb[1] = _biome_col(bd, float(hb[0]))
 		h += hb[0] * wt
 		col += (hb[1] as Color) * wt
+		if bd["sea"] != null and not bd.get("glow", false): sea_w += wt   # (v13.375: lakes only where the land has water)
 	# v13.367 (owner: "we gotta make the water, the trees, everything"): lakes and ponds in the lowlands of a
 	# Breath of the Wild world (the sea level is 0: the land dips under it in soft round basins)
-	if botw(planet_id) and not BlockField.force and not BlockField.regions_test: h = _lakes(u, w, wp, h)
+	if botw(planet_id) and sea_w > 0.0 and not BlockField.force and not BlockField.regions_test: h = lerpf(h, _lakes(u, w, wp, h), sea_w)
 	# flatten the ground under settlements (looked up in the tile that contains this point)
 	var tc := (floori(w / TILE) % g) * g + floori(u / TILE) % g
 	var lx := u - floorf(u / TILE) * TILE - EDGE
