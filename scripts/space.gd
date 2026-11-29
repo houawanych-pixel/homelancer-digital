@@ -8110,8 +8110,9 @@ func _ground_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 		var k := clampf(h.length() / maxf(1.0, sp), 0.0, 2.0)
 		model.rotation.x = lerpf(model.rotation.x, -deg_to_rad(6.0 * k), minf(1.0, dt * 4.0))
 		model.rotation.z = lerpf(model.rotation.z, 0.0, minf(1.0, dt * 4.0))
-		Sections.pose_mech(player_vis, 8.0, dt)
-		if grounded: Sections.stride(player_vis, sin(time * Data.WALKER_STRIDE_RATE * 1.4) * Data.WALKER_STRIDE_DEG * minf(1.0, k))
+		if not Sections.walk_mech(player_vis, dt, h.length() if grounded else 0.0):   # v13.373: real clips on the legs
+			Sections.pose_mech(player_vis, 8.0, dt)
+			if grounded: Sections.stride(player_vis, sin(time * Data.WALKER_STRIDE_RATE * 1.4) * Data.WALKER_STRIDE_DEG * minf(1.0, k))
 
 func _mech_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 	var fwd := -player.global_basis.z
@@ -11720,8 +11721,11 @@ func _unit_fx(e: Dictionary, dt: float, dist: float) -> void:
 		if e.get("walker", false):   # v1.8n: on foot: upright, arms up to fire, legs striding with its speed
 			model.rotation.x = lerpf(model.rotation.x, 0.0, minf(1.0, dt * 2.0))
 			model.rotation.z = lerpf(model.rotation.z, 0.0, minf(1.0, dt * 2.0))
-			Sections.pose_mech(e["vis"], -35.0 if e["aggro"] else 0.0, dt)
-			Sections.stride(e["vis"], sin(time * Data.WALKER_STRIDE_RATE) * Data.WALKER_STRIDE_DEG * clampf(sp / Data.WALKER_SPEED, 0.0, 1.0))
+			if Sections.walk_mech(e["vis"], dt, (e["vel"] as Vector3).length()):   # v13.373: real clips; arms up to fire when it fights
+				if e["aggro"]: Sections.pose_mech(e["vis"], -35.0, dt, 0.0, true)
+			else:
+				Sections.pose_mech(e["vis"], -35.0 if e["aggro"] else 0.0, dt)
+				Sections.stride(e["vis"], sin(time * Data.WALKER_STRIDE_RATE) * Data.WALKER_STRIDE_DEG * clampf(sp / Data.WALKER_SPEED, 0.0, 1.0))
 			return
 		# forward flight posture + arms back with speed; lean into turns
 		var fwd := -n.global_basis.z

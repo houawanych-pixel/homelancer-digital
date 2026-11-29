@@ -138,7 +138,7 @@ static func side_of_hit(v: Dictionary, unit: Node3D, hit: Vector3, radius: float
 
 ## Mech flight posture: arms swing back with speed/boost/warp (degrees), returning smoothly to neutral.
 ## tuck 0..1 folds the mech into a compact block (arms forward over the chest, knees up) for the transformation.
-static func pose_mech(v: Dictionary, back_deg: float, dt: float, tuck := 0.0) -> void:
+static func pose_mech(v: Dictionary, back_deg: float, dt: float, tuck := 0.0, arms_only := false) -> void:
 	if v.is_empty() or not v["mech"]: return
 	if v.get("anim_hold", false): return   # v13.158: a sword move is playing on the body (space.gd _animate_moves)
 	var sk: Skeleton3D = v["skel"]
@@ -149,9 +149,32 @@ static func pose_mech(v: Dictionary, back_deg: float, dt: float, tuck := 0.0) ->
 		v["arm_" + side] = cur
 		var pre := "Left" if side == "l" else "Right"
 		_bend(sk, v[pre + "UpperArm"], cur - tuck * 95.0)                 # tuck: arms fold forward over the chest
+		if arms_only: continue   # (v13.373: the legs are walking a real clip)
 		_bend(sk, v.get(pre + "UpperLeg", -1), -tuck * 85.0)             # knees up
 		_bend(sk, v.get(pre + "LowerLeg", -1), tuck * 110.0)             # shins fold back
-	_bend(sk, v.get("Spine", -1), -tuck * 25.0)                          # hunch
+	if not arms_only: _bend(sk, v.get("Spine", -1), -tuck * 25.0)        # hunch
+
+## v13.373 (owner: "every animation that you manually prompting needs to go"): a mech on its feet walks, runs and
+## stands with real animator-made clips (AnimLib: a heavy walk, the run, the idle), the phase following the ground it
+## covers so the feet don't slide; scaled from the mech's own height. False when its skeleton can't take the clips
+## (then the old stride stays). `speed` in m/s.
+static func walk_mech(v: Dictionary, dt: float, speed: float) -> bool:
+	if v.is_empty() or not v.get("mech", false): return false
+	if v.get("anim_hold", false): return true
+	var sk: Skeleton3D = v.get("skel")
+	if sk == null or not is_instance_valid(sk): return false
+	if not v.has("walk_drv") or v.get("walk_skel") != sk:
+		var drv = AnimLib.Driver.new()
+		v["walk_drv"] = drv if (drv.setup(sk) and AnimLib.has(Data.MECH_WALK_CLIP)) else false
+		v["walk_skel"] = sk
+		v["walk_state"] = {}
+	var d = v["walk_drv"]
+	if not (d is RefCounted): return false
+	var hip_world: float = d.hip_h * sk.global_transform.basis.get_scale().y
+	var human: float = speed * 0.95 / maxf(hip_world, 0.1)   # (as fast as a person with 0.95 m legs would be going)
+	var pose := AnimLib.locomotion(v["walk_state"], dt, human, 0.95, Data.MECH_WALK_CLIP, Data.MECH_RUN_CLIP, Data.MECH_IDLE_CLIP)
+	d.apply(pose, dt, 10.0)
+	return true
 
 ## v1.8n: a walking stride: the legs swing opposite ways by `deg` (0 = standing).
 static func stride(v: Dictionary, deg: float) -> void:

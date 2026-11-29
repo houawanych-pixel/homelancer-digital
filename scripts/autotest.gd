@@ -3904,6 +3904,61 @@ func _run() -> void:
 		_check("a generated battleship deck plan in the game: %d areas, bridge %s, first hall's guards wake %s" % [Boarding.ROOMS.size(), gen, woke], gen and woke)
 		_finish_group()
 		return
+	if _flag("HL_MECHWALK"):   # v13.373 (owner: "every animation that you manually prompting needs to go"): mechs walk real clips
+		main.start_game()
+		await _until(func(): return main.state == "flight", 20.0)
+		await _wait(1.0)
+		var s0 := _sp()
+		var mb: Dictionary = s0._spawn_capital("inv_battleship", "battleship", s0.player.global_position - s0.player.global_basis.z * 2500.0, s0.player.global_position, "Imperium")
+		await _frames(3)
+		GS.form = "mech"
+		main.board_battleship(mb)
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding, 15.0)
+		var s := _sp()
+		await _wait(1.0)
+		var rk := ""
+		for k in Boarding.ROOMS: if rk == "" and k != "lbay" and k != "fhold" and int(Boarding.ROOMS[k]["guards"]) > 0: rk = k
+		var r: Array = Boarding.ROOMS[rk]["r"]
+		var c := Vector3((float(r[0]) + float(r[1])) * 0.5, 0, (float(r[2]) + float(r[3])) * 0.5)
+		var spot := Vector3(c.x, Boarding.floor_at(c) + 6.0, c.z)
+		_tp(spot, spot + Vector3(1, 0, 0))
+		await _wait(3.0)
+		var pv: Dictionary = s.player_vis
+		var me_ok: bool = pv.get("walk_drv") is RefCounted
+		var walkers: Array = s.enemies.filter(func(e): return e.get("walker", false))
+		var wi := 0
+		for e in walkers:   # all of them close by (far ones aren't animated)
+			(e["node"] as Node3D).global_position = s.player.global_position - s.player.global_basis.z * (50.0 + 15.0 * wi) + s.player.global_basis.x * (wi - 1) * 14.0
+			wi += 1
+		await _wait(2.0)
+		var w_fail := 0
+		var w_ok := 0
+		for e in walkers:
+			if e["vis"].get("walk_drv") is bool: w_fail += 1
+			elif e["vis"].get("walk_drv") is RefCounted: w_ok += 1
+		print("[mechwalk] skeletons that can't take the clips: %d" % w_fail)
+		var moved := 0
+		for e in walkers:
+			var v: Dictionary = e["vis"]
+			if not (v.get("walk_drv") is RefCounted): continue
+			var sk: Skeleton3D = v["skel"]
+			var lb: int = (v["walk_drv"] as RefCounted).idx.get("L_Thigh", -1)
+			if lb < 0: continue
+			var q0: Quaternion = sk.get_bone_pose_rotation(lb)
+			(e["node"] as Node3D).global_position = s.player.global_position - s.player.global_basis.z * 60.0
+			e["vel"] = -s.player.global_basis.z * 8.0
+			await _frames(12)
+			if sk.get_bone_pose_rotation(lb).angle_to(q0) > 0.02: moved += 1
+			if moved >= 1: break
+		if not walkers.is_empty():
+			var wn: Node3D = walkers[0]["node"]
+			_tp(wn.global_position + s.player.global_basis.x * 40.0 + Vector3(0, 10, 0), wn.global_position)
+			await _shot("mech_walk", 0.3)
+		print("[mechwalk] player clip driver %s, walkers %d with clips of %d, legs moving %d" % [me_ok, w_ok, walkers.size(), moved])
+		_check("v13.373: mechs on foot walk real clips (player %s, %d/%d enemy walkers, legs moving %d)" % [me_ok, w_ok, walkers.size(), moved], me_ok and w_ok >= 1 and w_ok + w_fail == walkers.size() and moved >= 1, "")
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if OS.get_environment("HL_MELEE") != "":   # v12.15: the mech's laser shield and sword; a ship can't leave the decks
 		main.start_game()
 		await _until(func(): return main.state == "flight", 20.0)
