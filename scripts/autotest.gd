@@ -17504,12 +17504,11 @@ func _job_ai() -> void:
 	var held: bool = GS.bounty.get("state", "") == "captured" and GS.cargo.any(func(c): return c.get("kind", "") == "pilot" and c.get("id", "") == "savagers_06")
 	var back: Dictionary = s.mission_waypoint()
 	var back_ok: bool = not back.is_empty() and back["node"] == s.station and str(back["line"]).find("hand") >= 0
-	var elsewhere: String = Missions.claim_at("somewhere_else")
 	var credits2: int = GS.credits
+	var elsewhere: String = Missions.claim_at("somewhere_else")   # v13.378 (owner): any station you dock at pays
 	var here: String = Missions.claim_at(sid)
-	var alive_paid: bool = elsewhere.find("paid at") >= 0 and GS.bounty.get("state", "") == "captured" or false
-	alive_paid = elsewhere.find("paid at") >= 0 and here.find("paid") >= 0 and GS.credits - credits2 == Data.bounty_reward("savagers_06") and GS.mission.is_empty() and GS.bounty.is_empty() and GS.cargo.is_empty() and "savagers_06" in GS.bounties_done
-	_check("Job AI: a bounty wanted alive (rank %d and up): the pilot bails out, TRACTOR puts them in the hold (YOUR SHIP lists them), the waypoint is the station that gave the job, and only that station pays" % Data.BOUNTY_ALIVE_RANK,
+	var alive_paid: bool = elsewhere.find("paid") >= 0 and here == "" and GS.credits - credits2 == Data.bounty_reward("savagers_06") and GS.mission.is_empty() and GS.bounty.is_empty() and GS.cargo.is_empty() and "savagers_06" in GS.bounties_done
+	_check("Job AI: a bounty wanted alive (rank %d and up): the pilot bails out, TRACTOR puts them in the hold (YOUR SHIP lists them), the waypoint is the station, and any station you dock at pays" % Data.BOUNTY_ALIVE_RANK,
 		pod_ok and held and back_ok and alive_paid, "pod %s held %s back %s paid %s (%s / %s)" % [pod_ok, held, back_ok, alive_paid, elsewhere, here])
 	# ---- v1.8k (owner): bounty targets come back (handed in: breaks out; killed: a new ship), same price
 	var now_s := Time.get_unix_time_from_system()

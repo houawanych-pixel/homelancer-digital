@@ -852,7 +852,9 @@ static func claim_at(station_id: String, where_kind := "station") -> String:
 		GS.changed.emit()
 		return "DELIVERED: %d crates handed over at %s. Paid %d cr." % [int(m["crates"]), Data.SYSTEMS[str(m["dest_sys"])]["station"]["name"], int(m["pay"])]
 	if m.get("kind", "") != "bounty" or GS.bounty.get("state", "") != "captured": return ""
-	if str(m.get("giver", "")) != station_id: return "%s is in your hold. The bounty is paid at %s." % [Data.roster_pilot(str(m["id"])).get("name", "The pilot"), giver_name(m)]
+	# v13.378 (owner: "I completed the mission and when I went to dock, nothing happened ... It should have completed
+	# the mission"): a captured pilot is handed over and paid at any station you dock at, not only the one that gave
+	# the job (the giver still calls to thank you).
 	last_paid = {"giver_sys": str(m["giver_sys"]), "pay": int(m["pay"]), "title": str(m.get("title", ""))}   # v13.267: the giver's congratulations call
 	var said := GS.claim_bounty(where_kind)
 	GS.cargo = GS.cargo.filter(func(c): return not (c.get("kind", "") == "pilot" and c.get("id", "") == m["id"]))
