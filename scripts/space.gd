@@ -3004,6 +3004,23 @@ func fleet_exit_key() -> String:
 	if F.has("exit") and Boarding.ROOMS.has(str(F["exit"]["room"])): return str(F["exit"]["room"])
 	return "sbay"
 
+## v13.380 (owner: "click a room and it should navigate you to that place"): the room you tapped on the ship map becomes
+## your waypoint (the gold marker, the map's gold arrow, lifts first). Tapping the same room again clears it.
+func fleet_pick(key: String) -> String:
+	if not board.has("fleet") or not Boarding.ROOMS.has(key): return ""
+	var fl: Dictionary = board["fleet"]
+	if str(fl.get("pick", {}).get("key", "")) == key:
+		fl.erase("pick")
+		fl["wp_on"] = false
+		if is_instance_valid(fl.get("beacon")): (fl["beacon"] as Node3D).visible = false
+		return "Waypoint cleared."
+	var R: Dictionary = Boarding.ROOMS[key]
+	var r: Array = R["r"]
+	var label := str(R.get("label", key))
+	fl["pick"] = {"key": key, "label": label, "at": Vector3((float(r[0]) + float(r[1])) * 0.5, float(R["y"][0]), (float(r[2]) + float(r[3])) * 0.5)}
+	fleet_waypoint()
+	return "Waypoint: %s." % label.capitalize()
+
 ## v13.130 (owner: "if you don't know where you're going, call Evee: she sets a waypoint ... once you complete that one
 ## you call again and she directs you to the next"): the next step only, until you reach it.
 func fleet_waypoint() -> String:
@@ -3051,6 +3068,10 @@ func _fleet_tick(dt: float) -> void:
 	board["card_msg"] = float(board.get("card_msg", 0.0)) - dt
 	_stealth_tick(dt)   # v13.144
 	var fl: Dictionary = board["fleet"]
+	var pk: Dictionary = fl.get("pick", {})   # v13.380: there: the picked room's waypoint goes
+	if not pk.is_empty() and Boarding.room_at(player.global_position) == str(pk["key"]):
+		fl.erase("pick")
+		message.emit("Arrived: %s." % str(pk["label"]).capitalize())
 	if bool(fl.get("wp_on", false)):   # v13.130: Evee's waypoint goes when you have got there (call her for the next)
 		var st := fleet_route()
 		if st.is_empty() or str(st[0]["label"]) != str(fl.get("wp_label", "")):
@@ -3094,6 +3115,8 @@ func fleet_route() -> Array:
 					break
 		if fl.has("target_at"):
 			out.append({"at": fl["target_at"], "label": str(FLEET_MISSION_TEXT.get(str(fl["kind"]), "TARGET")).to_upper(), "col": Color(1.0, 0.82, 0.25)})
+	var pk: Dictionary = fl.get("pick", {})   # v13.380: a room you tapped on the map goes first
+	if not pk.is_empty(): out.push_front({"at": pk["at"], "label": str(pk["label"]), "col": Color(1.0, 0.82, 0.25), "pick": true})
 	var sb: Array = Boarding.ROOMS[fleet_exit_key()]["r"]
 	out.append({"at": Vector3((float(sb[0]) + float(sb[1])) * 0.5, float(Boarding.ROOMS[fleet_exit_key()]["y"][0]), (float(sb[2]) + float(sb[3])) * 0.5), "label": "WAY OUT", "col": Color(0.4, 1.0, 0.5)})
 	# v13.185 (owner: "she directs you to the floor, and when you go up she directs you to the next point"): the next step

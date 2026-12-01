@@ -3438,13 +3438,30 @@ func _fleet_map3d(inner: Rect2) -> void:
 	var side := minf(inner.size.x, inner.size.y)
 	var r := Rect2(inner.position + (inner.size - Vector2(side, side)) * 0.5, Vector2(side, side))
 	draw_texture_rect(map3d.get_texture(), r, false)
+	_map3d_rect = r
+	# v13.380 (owner: "the letters on the map"): the rooms' names, like the system map; the one you picked in gold
+	var pick: Dictionary = fl.get("pick", {})
+	var spots: Array = map3d.room_spots(fl.get("seen", {}))
+	spots.sort_custom(func(a, b): return str(a["key"]) == str(pick.get("key", "")) and str(b["key"]) != str(pick.get("key", "")))   # (the picked one is written first, always)
+	var taken: Array = []   # names already written: one that would cover another waits for you to zoom in
+	for sp in spots:
+		var at: Vector2 = r.position + (sp["at"] as Vector2) / 720.0 * r.size
+		if not r.has_point(at): continue
+		var box := Rect2(at + Vector2(-float(str(sp["label"]).length()) * 4.6, -15), Vector2(float(str(sp["label"]).length()) * 9.2, 19))
+		var hit := false
+		for tb: Rect2 in taken: hit = hit or tb.intersects(box)
+		if hit: continue
+		taken.append(box)
+		var is_pick: bool = str(pick.get("key", "")) == str(sp["key"])
+		var col := Color(1.0, 0.82, 0.25) if is_pick else (Color(WHITE, 0.9) if bool(sp["seen"]) else Color(CYAN_HI, 0.55))
+		_text(at + Vector2(-60, 0), str(sp["label"]), 10 if not is_pick else 12, col, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	var lx := inner.position.x + 4.0
 	var ly := inner.position.y + 60.0
 	for row in [[ShipMap3D.COL["mech"], "MECH"], [ShipMap3D.COL["pilot"], "PILOT"], [ShipMap3D.COL["lift"], "LIFT"], [Color(ShipMap3D.FOG, 0.5), "NOT SEEN"]]:
 		draw_rect(Rect2(lx, ly, 16, 12), row[0])
 		_text(Vector2(lx + 22, ly + 11), row[1], 11, Color(WHITE, 0.85))
 		ly += 20.0
-	_text(Vector2(inner.position.x + 4.0, inner.end.y - 52.0), "drag: turn  ·  pinch: zoom, move two fingers: pan" if DisplayServer.is_touchscreen_available() else "drag: turn  ·  wheel: zoom  ·  right-drag: pan  ·  Q/E turn  ·  R reset", 11, Color(CYAN_HI, 0.7))
+	_text(Vector2(inner.position.x + 4.0, inner.end.y - 52.0), "tap a room: go there  ·  drag: turn  ·  pinch: zoom, move two fingers: pan" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: turn  ·  wheel: zoom  ·  right-drag: pan  ·  Q/E turn  ·  R reset", 11, Color(CYAN_HI, 0.7))
 	var sy := inner.position.y + 150.0   # the steps, in order (the gold line on the model joins them)
 	_pill("pmap_evee", "ASK EVEE", false, Color(1.0, 0.82, 0.25))
 	_text(Vector2(lx, sy), "EVEE'S WAYPOINT" if not steps.is_empty() else "", 12, Color(1.0, 0.82, 0.25))
@@ -3471,6 +3488,8 @@ var pmap_3d := true                   # v13.129: the fleet map opens as the 3D m
 var pmap_yaw := 0.6
 var pmap_pitch := 0.9
 var map3d: ShipMap3D
+var _map3d_rect := Rect2()            # v13.380: where the 3D map picture was drawn
+var _tap_from := {}                   # touch index (or -1 for the mouse) -> [where it went down, how far it has moved]
 var _map3d_for = null                 # the board it was built for
 func _fleet_map_open() -> bool:
 	return planet_map and space != null and space.boarding and Boarding.INFO.has("plan_map") and str(Boarding.INFO.get("plan_tex", "")) != ""
@@ -3491,6 +3510,16 @@ func _pmap_clamp() -> void:
 	var h := 0.5 / pmap_zoom
 	pmap_c = Vector2(clampf(pmap_c.x, h, 1.0 - h), clampf(pmap_c.y, h, 1.0 - h))
 
+## v13.380 (owner: "you should be able to click a room and it should navigate you to that place"): a tap on a room
+## of the 3D ship map sets it as your waypoint (the gold marker in the ship and on the map; lifts first if it is on
+## another deck). Tap it again to clear it.
+func _map3d_tap(p: Vector2) -> void:
+	if not pmap_3d or map3d == null or not _map3d_rect.has_point(p) or space == null or not space.board.has("fleet"): return
+	var px := (p - _map3d_rect.position) / _map3d_rect.size * 720.0
+	var key := map3d.room_at(px, space.board["fleet"].get("seen", {}))
+	if key == "": return
+	space.message.emit(space.fleet_pick(key))
+
 func _pmap_gesture(e: InputEvent) -> bool:
 	if not _fleet_map_open():
 		_pinch.clear()
@@ -3504,16 +3533,20 @@ func _pmap_gesture(e: InputEvent) -> bool:
 		if e.pressed:
 			if not _pmap_pic.has_point(e.position) or on_btn.call(e.position): return false
 			_pinch[e.index] = e.position
+			_tap_from[e.index] = [e.position, 0.0]
 			if _pinch.size() >= 2: _pinch_lock = true
 			get_viewport().set_input_as_handled()
 			return true
 		if _pinch.has(e.index):
+			if _tap_from.has(e.index) and float(_tap_from[e.index][1]) < 12.0 and _pinch.size() == 1 and not _pinch_lock: _map3d_tap(e.position)   # v13.380
+			_tap_from.erase(e.index)
 			_pinch.erase(e.index)
 			if _pinch.is_empty(): _pinch_lock = false   # (all fingers up: a one-finger drag turns it again)
 			get_viewport().set_input_as_handled()
 			return true
 		return false
 	if e is InputEventScreenDrag and _pinch.has(e.index):
+		if _tap_from.has(e.index): _tap_from[e.index][1] = float(_tap_from[e.index][1]) + (e.relative as Vector2).length()
 		if _pinch.size() >= 2:
 			# v13.170 (owner: "if I pinch and move with the pinch it should pan; it flops around"): two fingers zoom by
 			# their spread AND pan by their middle; they never turn it
@@ -3547,7 +3580,10 @@ func _pmap_gesture(e: InputEvent) -> bool:
 			_pmap_zoom_by(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15, e.position)
 			return true
 		if e.button_index == MOUSE_BUTTON_LEFT:
+			if not e.pressed and _pmap_mouse and _tap_from.has(-1) and float(_tap_from[-1][1]) < 8.0: _map3d_tap(e.position)   # v13.380: a click (not a drag)
 			_pmap_mouse = e.pressed and _pmap_pic.has_point(e.position) and not on_btn.call(e.position)
+			if _pmap_mouse: _tap_from[-1] = [e.position, 0.0]
+			else: _tap_from.erase(-1)
 			return false
 		if e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:   # v13.170 (owner: PC players): right / middle drag pans
 			_pmap_mouse_pan = e.pressed and _pmap_pic.has_point(e.position)
@@ -3569,6 +3605,7 @@ func _pmap_gesture(e: InputEvent) -> bool:
 				pmap_c = Vector2(0.5, 0.5)
 				if map3d != null: map3d.pan = Vector3.ZERO
 				return true
+	if e is InputEventMouseMotion and _pmap_mouse and _tap_from.has(-1): _tap_from[-1][1] = float(_tap_from[-1][1]) + (e.relative as Vector2).length()
 	if e is InputEventMouseMotion and _pmap_mouse and pmap_3d and not DisplayServer.is_touchscreen_available():
 		pmap_yaw -= e.relative.x * 0.01
 		pmap_pitch = clampf(pmap_pitch + e.relative.y * 0.01, 0.15, 1.5)

@@ -3304,6 +3304,50 @@ func _run() -> void:
 		_check("on foot you walk through every door from the hallway into its room (%d)" % tried, blocked.is_empty(), str(blocked))
 		_finish_group()
 		return
+	if _flag("HL_SHIPMAPTAP"):   # v13.380 (owner: "click a room and it should navigate you to that place"; "the letters on the map")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship("imperium_trooptransport", "capture", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
+		await _wait(1.5)
+		var s := _sp()
+		var hb = main.hud
+		hb.pmap_3d = true
+		main.open_map()
+		await _wait(1.0)
+		var fl: Dictionary = s.board["fleet"]
+		var spots: Array = hb.map3d.room_spots(fl.get("seen", {})) if hb.map3d != null else []
+		var here := Boarding.room_at(s.player.global_position)
+		var pick: Dictionary = {}
+		var far := -1.0
+		for sp in spots:
+			if str(sp["key"]) == here: continue
+			var at: Vector2 = hb._map3d_rect.position + (sp["at"] as Vector2) / 720.0 * hb._map3d_rect.size
+			if not hb._map3d_rect.grow(-20).has_point(at): continue
+			var d: float = at.distance_to(hb._map3d_rect.get_center())
+			if d > far:
+				far = d
+				pick = {"key": sp["key"], "label": sp["label"], "at": at}
+		var got := ""
+		var m := func(t: String): got = t
+		s.message.connect(m)
+		if not pick.is_empty(): hb._map3d_tap(pick["at"])
+		await _wait(0.5)
+		var route: Array = s.fleet_route()
+		var set_ok: bool = not pick.is_empty() and str(fl.get("pick", {}).get("key", "")) == str(pick["key"]) and not route.is_empty() and (str(route[0]["label"]) == str(pick["label"]) or route[0].has("deck")) and bool(fl.get("wp_on", false))
+		await _capture("shipmap_tap")
+		_check("v13.380 ship map: the rooms' names are written on the 3D map (%d), tapping a room makes it your waypoint (gold marker, route first step)" % spots.size(),
+			spots.size() >= 4 and set_ok, "spots %d pick %s route0 %s msg '%s'" % [spots.size(), str(pick.get("label", "")), str(route[0]["label"]) if not route.is_empty() else "-", got])
+		# walk in: arriving clears it
+		if not pick.is_empty():
+			var R: Dictionary = Boarding.ROOMS[str(pick["key"])]
+			s.player.global_position = Vector3((float(R["r"][0]) + float(R["r"][1])) * 0.5, float(R["y"][0]) + 6.0, (float(R["r"][2]) + float(R["r"][3])) * 0.5)
+			await _wait(1.0)
+		_check("v13.380 ship map: getting to the picked room clears its waypoint ('Arrived')", not pick.is_empty() and not fl.has("pick"), "pick left %s msg '%s'" % [fl.has("pick"), got])
+		for r in results: print("[route] ", r)
+		get_tree().quit()
+		return
 	if _flag("HL_FLEETBOARD"):   # v13.89 (owner: "use the same gameplay from the regular board missions"): a traced fleet deck in the boarding engine
 		var fids := ["imperium_trooptransport"]
 		if OS.get_environment("HL_FLEETBOARD") not in ["", "1"]: fids = OS.get_environment("HL_FLEETBOARD").split(",")

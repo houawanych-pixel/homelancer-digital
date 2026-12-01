@@ -96,6 +96,8 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world_root.add_child(mi)
 		slabs[k] = mi
+		mi.set_meta("label", str(R.get("label", k)))   # v13.380: the room's name, written on the map
+		mi.set_meta("flow", bool(R.get("flow", false)) or bool(R.get("conn", false)))
 		var kd := str(R.get("kind", "mech"))
 		if not COL.has(kd): kd = "mech"
 		mi.set_meta("col", COL[kd])
@@ -347,3 +349,28 @@ static func _poly_slab(poly, hx: float, hz: float) -> ArrayMesh:
 				var v: Vector2 = pts[tri[i + j]]
 				st.add_vertex(Vector3(v.x, yy, v.y))
 	return st.commit()
+
+## v13.380 (owner: "one map interface like the star system map: the letters, zoom in and out ... click a room and it
+## should navigate you to that place"): where each room on your deck sits on the map picture (720 x 720 px), for
+## its name and for tapping it. Halls and doorways are left out. [{key, label, at: Vector2, seen}]
+func room_spots(seen: Dictionary) -> Array:
+	var out: Array = []
+	if cam == null: return out
+	for k in slabs:
+		var mi: MeshInstance3D = slabs[k]
+		if not mi.visible or bool(mi.get_meta("flow", false)): continue
+		var top := mi.position + Vector3(0, 6, 0)
+		if cam.is_position_behind(top): continue
+		out.append({"key": k, "label": str(mi.get_meta("label", k)), "at": cam.unproject_position(top), "seen": seen.has(k)})
+	return out
+
+## The room nearest a point on the map picture (within `reach` px), or "".
+func room_at(px: Vector2, seen: Dictionary, reach := 48.0) -> String:
+	var best := ""
+	var bd := reach
+	for sp in room_spots(seen):
+		var d: float = (sp["at"] as Vector2).distance_to(px)
+		if d < bd:
+			bd = d
+			best = str(sp["key"])
+	return best
