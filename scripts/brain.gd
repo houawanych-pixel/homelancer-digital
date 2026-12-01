@@ -13,6 +13,20 @@ extends RefCounted
 
 ## fn(id, text, ctx, done: Callable) -> void ; must call done.call(line) once. Invalid = use the rule engine.
 static var responder: Callable = Callable()
+## v13.379: the last few lines of each conversation (for the AI brain): id -> [{role, content}, ...]
+static var talk := {}
+const TALK_KEEP := 8
+
+static func history(id: String) -> Array:
+	return talk.get(id, [])
+
+## A finished exchange: what the pilot said and the answer (kept short, the last TALK_KEEP lines).
+static func remember_said(id: String, pilot: String, line: String) -> void:
+	var h: Array = talk.get(id, [])
+	h.append({"role": "user", "content": pilot})
+	h.append({"role": "assistant", "content": line})
+	while h.size() > TALK_KEEP: h.pop_front()
+	talk[id] = h
 
 # ---------------------------------------------------------------- personas
 ## kind: which reply set they use. temper 0..1 (how fast they anger), greed 0..1, warmth 0..1.

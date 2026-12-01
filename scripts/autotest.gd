@@ -12004,6 +12004,22 @@ func _run() -> void:
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
+	if OS.get_environment("HL_AIBRAIN") != "":   # v13.379: the AI brain hook-up (the relay may not be reachable here)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		var got := [""]
+		var hooked: bool = Brain.responder.is_valid()
+		var msgs: Array = AiBrain.messages("assistant", "How are you, Evee?", {"system": GS.system_id})
+		var sys_ok: bool = str(msgs[0]["content"]).find("Evee") >= 0 and str(msgs[-1]["content"]) == "How are you, Evee?"
+		Brain.ask("assistant", "How are you, Evee?", {"system": GS.system_id}, func(l: String): got[0] = l)
+		await _until(func(): return got[0] != "", Data.AI_BRAIN_TIMEOUT + 4.0)
+		var ab: AiBrain = main.find_children("*", "AiBrain", true, false)[0] if not main.find_children("*", "AiBrain", true, false).is_empty() else null
+		var cl: bool = AiBrain.clean("<think>hmm</think>Hello pilot.") == "[normal]Hello pilot." and AiBrain.clean("[smile]Hi.") == "[smile]Hi."
+		_check("v13.379 AI brain: Evee asks Echo Vision's brain relay (persona, memory, the last lines), cleans the reply, and if the relay can't answer the rule engine does",
+			hooked and sys_ok and cl and got[0].begins_with("["), "hooked %s prompt %s clean %s reply '%s' (model answers %d, last error '%s')" % [hooked, sys_ok, cl, got[0], ab.answered if ab else -1, ab.last_error if ab else "?"])
+		for r in results: print("[route] ", r)
+		get_tree().quit()
+		return
 	if OS.get_environment("HL_AI") != "":   # the Job AI checks only
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

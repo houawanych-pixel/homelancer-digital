@@ -31,6 +31,7 @@ func _ready() -> void:
 	apply_render_scale()   # v1.8e
 	get_viewport().size_changed.connect(apply_render_scale)
 	_input_map()
+	add_child(AiBrain.new())   # v13.379: characters talk through Echo Vision's brain (falls back to the rule engine)
 	ui = CanvasLayer.new()
 	add_child(ui)
 	hud = HudScript.new()

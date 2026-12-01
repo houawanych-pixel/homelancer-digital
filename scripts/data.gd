@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.378"
+const VERSION := "v13.379"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1831,6 +1831,15 @@ const EVEE_WALK_FROM := 0.38    # how big she starts, far off
 const EVEE_WALK_RISE := 0.16    # how far up the floor her feet start (share of the screen)
 const EVEE_STEP_HZ := 1.8       # steps a second
 const EVEE_STEP_BOB := 7.0      # px up and down a step
+## v13.379 (owner: "the AI brain activated ... pull from Echo Vision"): characters answer through Echo Vision's brain
+## relay (myechovision worker/brain-proxy.js, the one Chronicle Clash's village chat uses). It holds the model key;
+## the game sends no key. The relay must list this game's site in its ALLOW setting. Off or unreachable = the rule
+## engine answers.
+const AI_BRAIN_ON := true
+const AI_BRAIN_URL := "https://echo-brain.houawan-ych.workers.dev"
+const AI_BRAIN_MODEL := "openai/gpt-oss-120b"
+const AI_BRAIN_TIMEOUT := 14.0      # seconds before the rule engine answers instead
+const AI_BRAIN_MAX_TOKENS := 500    # (a thinking model: room to think, then one or two short lines)
 const ASST_TOP := 70.0         # v5.7 (owner): her head comes up to just under the menu bar
 const ASST_SCREEN_X := 0.42    # where she stands on arrival (v8.5: left of the right-hand panel)
 const ASST_KEY := Color(0.08, 0.75, 0.1)   # the green to remove
