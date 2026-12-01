@@ -14,6 +14,10 @@ extends RefCounted
 ## are untouched.
 
 const FACTIONS := ["Unity", "Elyza", "Solarion", "Covenant", "Savagers", "Imperium", "Orion", "Liberator"]
+## v13.381 (owner brief "SOLRATH FLEET GLB"): the hostile factions with a 9-class fleet of their own. They fly it in the
+## systems they hold (Data.SYSTEMS enemy_faction); kept apart from FACTIONS (the friendly fleets: dealers, holodecks,
+## boarding jobs).
+const HOSTILE_FACTIONS := ["Solrath"]
 const CLASSES := ["Capital", "Cruiser", "Destroyer", "Resupply", "TroopTransport", "Frigate", "Escort", "Scout", "Bomber"]
 const CLASS_NAME := {"Capital": "Capital Ship", "Cruiser": "Cruiser", "Destroyer": "Destroyer", "Resupply": "Resupply Ship",
 	"TroopTransport": "Troop Transport", "Frigate": "Frigate", "Escort": "Escort", "Scout": "Scout", "Bomber": "Bomber"}
@@ -137,7 +141,20 @@ static func all() -> Dictionary:
 			}
 	return _all
 
-static func get_entry(id: String) -> Dictionary: return all().get(id, {})
+static func get_entry(id: String) -> Dictionary: return all().get(id, hostile_all().get(id, {}))
+
+static var _hostile := {}
+## The hostile fleets' entries (ids like solrath_capital): the same fields, no holodeck, token or stage yet.
+static func hostile_all() -> Dictionary:
+	if not _hostile.is_empty(): return _hostile
+	for f in HOSTILE_FACTIONS:
+		for c in CLASSES:
+			var id := id_of(f, c)
+			_hostile[id] = {"id": id, "name": "%s %s" % [f, CLASS_NAME[c]], "faction": f, "class": c, "role": ROLE[c],
+				"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "HL_%s_Fleet_Sheet.png" % f, "token": "",
+				"stats": PLACEHOLDER_STATS[c], "stats_placeholder": true, "presence": PRESENCE[c], "is_capital": c == "Capital",
+				"map_sprite": "", "hostile": true}
+	return _hostile
 ## v13.140: the ShipFactory key of a fleet ship's 3D model ("unity_capital" -> "unity_fleet_capital"); has_model: its file is here
 static func model_key(id: String) -> String:
 	var p := id.split("_", true, 1)
@@ -145,7 +162,7 @@ static func model_key(id: String) -> String:
 static func has_model(id: String) -> bool: return ShipFactory.GLB.has(model_key(id))
 static func model_ready(id: String) -> bool: return has_model(id) and ShipFactory.has_real_model(model_key(id))
 static func of_faction(faction: String) -> Array:
-	return CLASSES.map(func(c): return all()[id_of(faction, c)])
+	return CLASSES.map(func(c): return get_entry(id_of(faction, c)))
 ## The token-sheet crop box [x0, y0, x1, y1] (sheet pixels) of a ship, from tools/fleet/crop_tokens.py.
 static var _crops := {}
 static func crop(id: String) -> Array:

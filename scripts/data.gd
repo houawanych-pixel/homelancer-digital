@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.380"
+const VERSION := "v13.381"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1595,7 +1595,7 @@ const HOME_FLEETS := {
 	"Arctides home": ENEMY_SPACE_FLEET,
 	"Phenom home": ["phenom_fighter", "phenom_interceptor", "phenom_scout", "phenom_heavy"],
 	"Cybermorph home": ["cybermorph_fighter", "cybermorph_star", "cybermorph_fighter", "cybermorph_fighter"],   # v1.5c
-	"Solrath home": ["solrath_blade_a", "solrath_blade_b", "solrath_batwing", "solrath_spire"],   # v1.5c
+	"Solrath home": ["solrath_blade_a", "solrath_blade_b", "solrath_batwing", "solrath_spire", "solrath_scout", "solrath_bomber", "solrath_escort", "solrath_frigate"],   # v1.5c; v13.381: + the fleet ships you fight
 }
 # ---------------------------------------------------------------- Job AD (v1.4z): the six enemy casts
 # whose people fly the patrols of an enemy home system (by the map's role text). Only factions with a roster AND
@@ -2524,7 +2524,7 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 ## v13.360 (owner: "use the owner's lengths in the game for the nine new fleet ships ... nose-to-tail length, not wingspan"):
 ## the Covenant, Savagers and Solarion fleet models fly at these lengths (metres, nose to tail); Unity / Imperium and every
 ## other ship keep SHIP_CLASS_LEN. Places and routes are unchanged.
-const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza"]   # v13.368: + Liberator, Orion, Elyza
+const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza", "Solrath"]   # v13.368: + Liberator, Orion, Elyza; v13.381: + Solrath (hostile)
 const FLEET9_OWNER_LEN := {"Capital": 1360.0, "Cruiser": 360.0, "Destroyer": 260.0, "Resupply": 220.0, "TroopTransport": 180.0,
 	"Frigate": 150.0, "Escort": 110.0, "Scout": 45.0, "Bomber": 30.0}
 const FLEET_LAUNCH_MIX := {"battleship": [0.4, 0.35, 0.25], "cruiser": [0.6, 0.4, 0.0], "frigate": [1.0, 0.0, 0.0]}   # v11.68: share of starfighter / Level 2 / Level 3 a carrier launches
@@ -3221,6 +3221,11 @@ const ENEMIES := {
 	"solrath_blade_b": {"name": "Solrath Shard", "class": "interceptor", "faction": "Solrath", "model": "solrath_blade_b", "hull": 65.0, "shield": 45.0, "speed": 52.0, "turn": 1.6, "damage": 6.0, "rate": 1.8, "reward": 230},
 	"solrath_batwing": {"name": "Solrath Batwing", "class": "heavy fighter", "faction": "Solrath", "model": "solrath_batwing", "radius": 9.0, "hull": 120.0, "shield": 65.0, "speed": 45.0, "turn": 1.25, "damage": 7.0, "rate": 1.9, "reward": 340, "missiles": true},
 	"solrath_spire": {"name": "Solrath Spire", "class": "gunship", "faction": "Solrath", "model": "solrath_spire", "radius": 10.0, "hull": 150.0, "shield": 80.0, "speed": 41.0, "turn": 1.1, "damage": 8.0, "rate": 2.0, "reward": 420, "missiles": true},
+	# v13.381: the Solrath fleet's small ships, fought for credits and loot in their systems (models from HL_Solrath_Fleet.glb)
+	"solrath_scout": {"name": "Solrath Scout", "class": "scout", "faction": "Solrath", "model": "solrath_scout_ship", "radius": 14.0, "hull": 120.0, "shield": 70.0, "speed": 58.0, "turn": 1.5, "damage": 6.5, "rate": 1.8, "reward": 380, "missiles": true},
+	"solrath_bomber": {"name": "Solrath Bomber", "class": "bomber", "faction": "Solrath", "model": "solrath_bomber_ship", "radius": 11.0, "hull": 160.0, "shield": 80.0, "speed": 44.0, "turn": 1.15, "damage": 9.0, "rate": 2.2, "reward": 460, "missiles": true},
+	"solrath_escort": {"name": "Solrath Escort", "class": "escort", "faction": "Solrath", "model": "solrath_escort_ship", "radius": 34.0, "hull": 900.0, "shield": 400.0, "speed": 40.0, "turn": 0.9, "damage": 10.0, "rate": 2.0, "reward": 1400, "missiles": true},
+	"solrath_frigate": {"name": "Solrath Frigate", "class": "frigate", "faction": "Solrath", "model": "solrath_frigate_ship", "radius": 46.0, "hull": 1500.0, "shield": 600.0, "speed": 34.0, "turn": 0.7, "damage": 11.0, "rate": 2.2, "reward": 2200, "missiles": true},
 	"liberator_cross": {"name": "Liberator Cross Fighter", "class": "light fighter", "faction": "Liberator", "model": "liberator_cross", "hull": 55.0, "shield": 35.0, "speed": 52.0, "turn": 1.6, "damage": 5.0, "rate": 1.6, "reward": 160},
 	# v1.4y: the owner's Kaijurai and Phenom sets (permanent enemies: no roster, no reputation; they fly their home systems' patrols)
 	"kaijurai_dart": {"name": "Kaijurai Dart Fighter", "class": "fighter", "faction": "Kaijurai", "model": "kaijurai_dart", "hull": 70.0, "shield": 40.0, "speed": 49.0, "turn": 1.5, "damage": 6.0, "rate": 1.7, "reward": 210, "missiles": true},

@@ -9237,6 +9237,47 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_SOLRATH"):   # v13.381 (owner brief "SOLRATH FLEET GLB (IMPORT)")
+		var bad: Array = []
+		var n_ok := 0
+		for c in FleetCatalog.CLASSES:
+			var id := FleetCatalog.id_of("Solrath", c)
+			var mk := FleetCatalog.model_key(id)
+			var pth: String = str(ShipFactory.GLB[mk][0]) if ShipFactory.GLB.has(mk) else ""
+			var ps := load(pth) as PackedScene if pth != "" and ResourceLoader.exists(pth) else null
+			if ps == null:
+				bad.append(id + " missing")
+				continue
+			var inst: Node3D = ps.instantiate()
+			var bx := ShipFactory._aabb(inst, Transform3D.IDENTITY)
+			inst.free()
+			var want := float(Data.FLEET9_OWNER_LEN[c])
+			print("[len] %s %.1f m nose-to-tail (span %.1f, height %.1f) %s" % [id, bx.size.z, bx.size.x, bx.size.y, pth])
+			if absf(bx.size.z - want) < want * 0.01 + 0.5 and ShipFactory.has_real_model(mk) and bool(FleetCatalog.get_entry(id).get("is_capital", false)) == (c == "Capital"): n_ok += 1
+			else: bad.append("%s %s" % [id, str(bx.size)])
+		_check("v13.381: Solrath: %d/9 fleet models in, real, the owner's length nose to tail, capital marked" % n_ok, n_ok == 9, str(bad))
+		var fight := ["solrath_scout", "solrath_bomber", "solrath_escort", "solrath_frigate"]
+		var f_ok: bool = fight.all(func(k): return Data.ENEMIES.has(k) and ShipFactory.has_real_model(str(Data.ENEMIES[k]["model"])) and k in Data.HOME_FLEETS["Solrath home"])
+		_check("v13.381: the Solrath scout, bomber, escort and frigate are fought in Solrath space (enemy types, real models, in the home fleet)", f_ok, "")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main._load_system("void_system", "station")
+		await _until(func(): return main.state == "flight" and GS.system_id == "void_system", 30.0)
+		await _wait(3.0)
+		var s := _sp()
+		var vis: Array = s.fleet_visitors.filter(func(v): return str(v["id"]).begins_with("solrath_"))
+		var with_model: int = vis.filter(func(v): return is_instance_valid(v["node"]) and (v["node"] as Node).get_node_or_null("FleetModel") != null).size()
+		_check("v13.381: in the Void System (Solrath's home) the Solrath fleet flies: %d ships, %d with their model" % [vis.size(), with_model], vis.size() == 9 and with_model == 9, "")
+		if not vis.is_empty():   # a look at the capital
+			var cap: Node3D = vis[0]["node"]
+			s.player.global_position = cap.global_position + Vector3(0, 500, 2200)
+			s.player.look_at(cap.global_position)
+			await _wait(1.0)
+			await _shot("solrath_capital", 0.3)
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_FLEET9MODELS"):   # v13.368 (owner brief: Liberator, Orion, Elyza fleets split, owner lengths)
 		var bad: Array = []
 		var n_ok := 0

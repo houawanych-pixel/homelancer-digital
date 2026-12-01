@@ -18290,7 +18290,8 @@ func _spawn_fleet_catalog() -> void:
 	fleet_visitors = []
 	if surface_mode or not is_instance_valid(station): return
 	var fac := str(sys.get("faction", ""))
-	if not fac in FleetCatalog.FACTIONS: return
+	if not fac in FleetCatalog.FACTIONS and str(sys.get("enemy_faction", "")) in FleetCatalog.HOSTILE_FACTIONS: fac = str(sys["enemy_faction"])   # v13.381: a hostile faction's own fleet
+	if not fac in FleetCatalog.FACTIONS and not fac in FleetCatalog.HOSTILE_FACTIONS: return
 	if FleetCatalog.has_model(FleetCatalog.id_of(fac, "Capital")) and not Packs.is_ready("faction_fleet"):   # v13.140: the models come in the fleet pack: re-spawn when it lands
 		Packs.request("faction_fleet")
 		if not Packs.pack_ready.is_connected(_on_fleet_cat_pack): Packs.pack_ready.connect(_on_fleet_cat_pack)

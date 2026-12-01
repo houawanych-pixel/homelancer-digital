@@ -61,6 +61,22 @@ const GLB := {
 	# v13.359 (owner brief "SIX FACTION FLEET GLBs: SPLIT INTO 9 SHIPS EACH"): the Covenant, Savagers and Solarion lineups
 	# (Tripo HL_<Faction>_Fleet.glb, originals kept on the owner's PC, not in the repo): the 9 top-down ships cut off their side views
 	# and banner, turned nose -Z / up +Y (top views checked), light copies (tools/assetkit build.py). Same wiring as Unity / Imperium.
+	# v13.381 (owner brief "SOLRATH FLEET GLB (IMPORT)"): HL_Solrath_Fleet.glb (Tripo, kept on the owner's PC) split into its 9 ships
+	# (the capital came fused to the banner and was cut free), nose -Z / up +Y, light copies, green-screen spill taken out of
+	# the paint. The fleet keys (stand-ins, owner lengths) and the combat keys (Solrath ships you fight in their systems).
+	"solrath_fleet_capital": ["res://assets/ships/fleet/HL_Solrath_Capital.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_cruiser": ["res://assets/ships/fleet/HL_Solrath_Cruiser.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_destroyer": ["res://assets/ships/fleet/HL_Solrath_Destroyer.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_resupply": ["res://assets/ships/fleet/HL_Solrath_Resupply.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_trooptransport": ["res://assets/ships/fleet/HL_Solrath_TroopTransport.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_frigate": ["res://assets/ships/fleet/HL_Solrath_Frigate.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_escort": ["res://assets/ships/fleet/HL_Solrath_Escort.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_scout": ["res://assets/ships/fleet/HL_Solrath_Scout.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_fleet_bomber": ["res://assets/ships/fleet/HL_Solrath_Bomber.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
+	"solrath_frigate_ship": ["res://assets/ships/fleet/HL_Solrath_Frigate.glb", Data.FLEET9_OWNER_LEN["Frigate"], Data.FLEET9_YAW],
+	"solrath_escort_ship": ["res://assets/ships/fleet/HL_Solrath_Escort.glb", Data.FLEET9_OWNER_LEN["Escort"], Data.FLEET9_YAW],
+	"solrath_scout_ship": ["res://assets/ships/fleet/HL_Solrath_Scout.glb", Data.FLEET9_OWNER_LEN["Scout"], Data.FLEET9_YAW],
+	"solrath_bomber_ship": ["res://assets/ships/fleet/HL_Solrath_Bomber.glb", Data.FLEET9_OWNER_LEN["Bomber"], Data.FLEET9_YAW],
 	"covenant_fleet_capital": ["res://assets/ships/fleet/covenant_fleet_capital.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"covenant_fleet_cruiser": ["res://assets/ships/fleet/covenant_fleet_cruiser.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"covenant_fleet_destroyer": ["res://assets/ships/fleet/covenant_fleet_destroyer.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
