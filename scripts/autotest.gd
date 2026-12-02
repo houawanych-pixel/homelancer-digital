@@ -1551,11 +1551,12 @@ func _fighters_l2l3() -> void:
 				(o["node"] as Node3D).free()
 			var l3any := false
 			for f in Data.FACTION_FLEET: if SpaceSystem.is_l3(Data.ENEMIES.get(str(Data.FACTION_FLEET[f].get("fighter_l3", "")), {})): l3any = true
-			bw_ok = d0 >= Data.BOUNTY_POINT_DIST[0] and w1.size() == 15 and q1 == 5 and w2.size() == 5 and not (1 in tiers) and l3any
+			var wl: int = Data.BOUNTY_WAVE_LIVE   # (v13.386: close by, fewer at once)
+			bw_ok = d0 >= Data.BOUNTY_NEAR_DIST[0] and d0 <= Data.BOUNTY_NEAR_DIST[1] and w1.size() == wl and q1 == 20 - wl and w2.size() == mini(wl, 20 - wl) and not (1 in tiers) and l3any
 			bw_txt = "dist %d, first wave %d (levels %s), queued %d, reinforcements %d, L3 armed %s" % [int(d0), w1.size(), tiers, q1, w2.size(), l3any]
 		else: bw_txt = said6
 		Missions.disengage()
-	_check("Bounties: a level 6 hunt starts far out with 20 elites (15 at once, 5 more jump in); Level 3 ships carry super missiles and mines", bw_ok, bw_txt)
+	_check("Bounties: a level 6 hunt starts close by (v13.386) with 20 elites (%d at once, the rest jump in); Level 3 ships carry super missiles and mines" % Data.BOUNTY_WAVE_LIVE, bw_ok, bw_txt)
 	# v11.88 (owner): a Level 2 is twice as strong as a Level 1, a Level 3 three times (hull, shields, damage)
 	var str_ok := true
 	for f in Data.FACTION_FLEET:
@@ -9330,6 +9331,56 @@ func _run() -> void:
 		print("DBG state %s" % main.state)
 		_finish_group()
 		return
+	if _flag("HL_MECHLOOK"):   # v13.386: pictures of the mech flying, landing on New Terra, standing and shooting (before / after)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		_press("form")
+		await _until(func(): return GS.form == "mech" and s.transform_t <= 0.0, 10.0)
+		await _wait(1.0)
+		var look := func(nm: String, side: float, back: float, up: float) -> void:   # (a camera of its own each time: the space can change under it)
+			var sp: Node3D = main.space
+			var p: Node3D = sp.player
+			var cam := Camera3D.new()
+			sp.add_child(cam)
+			cam.far = 20000.0
+			var mdl: Node3D = sp.model
+			var bx := ShipFactory._aabb(mdl, mdl.global_transform)
+			var c := bx.get_center()
+			var k := bx.get_longest_axis_size() / 10.0   # (the numbers below are for a 10 m mech)
+			cam.global_position = c + p.global_basis.x * side * k + p.global_basis.z * back * k + Vector3.UP * up * k
+			cam.look_at(c)
+			cam.current = true
+			await _shot(nm, 0.15)
+			cam.current = false
+			cam.queue_free()
+		s.move = Vector2(0, 1)
+		await _wait(1.5)
+		var r := 1.0
+		await look.call("mech_space_fly_side", 18.0, 6.0, 3.0)
+		await look.call("mech_space_fly_front", 6.0, -18.0, 3.0)
+		s.fire_held = true
+		await _wait(0.5)
+		await look.call("mech_space_fire", 16.0, -8.0, 2.0)
+		s.fire_held = false
+		s.move = Vector2.ZERO
+		var pl: Node3D = s.planet
+		var dir := Surface.direction_from_tile("new_terra", 4)
+		s.player.global_position = pl.global_position + dir * (float(pl.get_meta("radius")) + 50.0)
+		main.enter_atmosphere(pl)
+		await _until(func(): return main.state == "flight" and main.space.surface_mode and main.fx.clouds < 0.05, 80.0)
+		s = _sp()
+		await _wait(0.6)
+		await look.call("mech_nt_arrive", 18.0, 6.0, 3.0)
+		await _wait(3.0)
+		await look.call("mech_nt_hover", 14.0, -10.0, 2.0)
+		s.fire_held = true
+		await _wait(0.5)
+		await look.call("mech_nt_fire", 16.0, -8.0, 2.0)
+		s.fire_held = false
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0
@@ -11929,6 +11980,18 @@ func _run() -> void:
 		return
 	if _flag("HL_PLANETBOUNTY"):   # v13.261 (owner: "a bounty hunter's mission will be on the planet")
 		Missions.planet_bounties = true
+		Missions.board_where = "station"   # v13.386: from a station board it stays in space, close by
+		var far_ok := true
+		var n_space := 0
+		for id in ["savagers_01", "savagers_06", "imperium_06", "imperium_01"]:
+			if Data.roster_pilot(id).is_empty(): continue
+			Missions.accept_bounty(id)
+			n_space += 0 if GS.mission.has("planet") else 1
+			for pt in GS.mission.get("points", []): far_ok = far_ok and float(pt.get("dist", 0.0)) <= Data.BOUNTY_NEAR_DIST[1]
+			Missions.abandon()
+			GS.bounty = {}
+		_check("v13.386: a bounty from a station board stays in space (%d of 4) and close by (within %.1f km: %s)" % [n_space, Data.BOUNTY_NEAR_DIST[1] / 1000.0, far_ok], n_space == 4 and far_ok, "")
+		Missions.board_where = "planet"   # (and from a planet board, on the planet: below)
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)

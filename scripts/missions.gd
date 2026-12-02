@@ -36,6 +36,9 @@ const PLANET_KINDS := ["ground", "land_escort", "intercept", "air_sweep", "facil
 ## 30 reinforcements by difficulty); nothing in space unless it's a planetary invasion, where the last part is
 ## intercepting them in space"): the jobs that run down on a planet
 static var planet_bounties := true   # v13.261 (tests switch them off unless they test them)
+## v13.386 (owner, Dec 2: "if I'm on a space station, bounties should be in space; when I'm on a planet, the bounty should
+## be on the planet. There's no reason I should travel so far"): where the board you took it from is (main.docked_node_kind).
+static var board_where := "station"
 static func on_land(m: Dictionary) -> bool:
 	var k := str(m.get("kind", ""))
 	return k in PLANET_KINDS or (k == "bounty" and m.has("planet") and m.has("tile"))   # v13.261: a bounty gone to ground
@@ -339,11 +342,14 @@ static func _sector(p: Vector3) -> String:   # v12.3: a map square's name, "E5"
 	var c := SystemBuilder.cell_of(p)
 	return "%s%d" % ["ABCDEFGHIJ"[clampi(int(c.x) - 1, 0, 9)], clampi(int(c.y), 1, 10)]
 
-static func _points(rng: RandomNumberGenerator, n: int, far := 0.0) -> Array:
+static func _points(rng: RandomNumberGenerator, n: int, far := 0.0, bounty := false) -> Array:
 	var pts: Array = []
 	var a := rng.randf() * TAU
 	var lo: float = Data.BOUNTY_POINT_DIST[0] + far if far > 0.0 else Data.MISSION_POINT_DIST[0]
 	var hi: float = Data.BOUNTY_POINT_DIST[1] + far if far > 0.0 else Data.MISSION_POINT_DIST[1]
+	if bounty:   # v13.386 (owner: "no reason I should travel so far"): a bounty in space is a short hop from the station, whatever its rank
+		lo = Data.BOUNTY_NEAR_DIST[0]
+		hi = Data.BOUNTY_NEAR_DIST[1]
 	for i in n:
 		pts.append({"dir": a, "dist": rng.randf_range(lo, hi), "y": rng.randf_range(-200.0, 300.0)})
 		a += rng.randf_range(1.6, 2.6)
@@ -415,12 +421,12 @@ static func accept_bounty(id: String) -> String:
 		"title": "Bounty: %s (%s)" % [p["name"], "wanted alive" if alive else "wanted dead"], "giver": GS.last_base, "giver_sys": GS.system_id, "sys": GS.system_id,
 		"brief": "%s has been tracked to the %s system with an escort wing. Fly to the first waypoint and deal with the escort; then the waypoint moves to %s. %s" % [p["name"], Data.SYSTEMS[GS.system_id]["name"], p["name"],
 			"Destroy the ship, TRACTOR the pilot in and bring them back here." if alive else "Destroy the ship: paid on the spot."],
-		"points": _points(rng, 2, Data.BOUNTY_DIST_PER_RANK * float(clampi(int(p.get("rank", 1)), 1, 6))), "stage": 0, "spawned": -1, "escort_hp": 0.0,
+		"points": _points(rng, 2, Data.BOUNTY_DIST_PER_RANK * float(clampi(int(p.get("rank", 1)), 1, 6)), true), "stage": 0, "spawned": -1, "escort_hp": 0.0,
 		"rank": clampi(int(p.get("rank", 1)), 1, 6)}   # v11.97 (owner): further out, waves by level (Data.BOUNTY_WAVES)
 	# v13.261 (owner: "if you take a bounty hunter's mission it'll be on the planet"): some targets have gone to ground
 	# on the system's world: both points are down on its surface, the target's ship with its wing and their mechs
 	var pid := str(Data.SYSTEMS[GS.system_id].get("planet", {}).get("id", ""))
-	if Data.BOUNTY_ON_PLANET and planet_bounties and pid != "" and Surface.has_surface(pid) and not bool(Surface.PLANETS.get(pid, {}).get("sun", false)) and rng.randf() < Data.BOUNTY_PLANET_SHARE:
+	if Data.BOUNTY_ON_PLANET and planet_bounties and board_where == "planet" and pid != "" and Surface.has_surface(pid) and not bool(Surface.PLANETS.get(pid, {}).get("sun", false)):   # v13.386: a planet board's bounty is on that world, a station's in space
 		var g := Surface.grid(pid)
 		var t := rng.randi() % (g * g)
 		for k in g * g:

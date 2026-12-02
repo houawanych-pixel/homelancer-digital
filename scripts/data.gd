@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.385"
+const VERSION := "v13.386"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1336,9 +1336,10 @@ const BOUNTY_HELPERS := 6
 # first point, then at the second (plus the target). Level 2 = elite fighters. Rank 5-6 targets fly a Level 3 ship.
 const BOUNTY_WAVES := {1: [[5, 1], [10, 1]], 2: [[10, 1], [15, 1]], 3: [[10, 1], [10, 2]], 4: [[10, 2], [15, 2]], 5: [[15, 2], [20, 2]], 6: [[20, 2], [30, 2]]}
 const BOUNTY_BOSS_TIER := {1: 2, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3}
+const BOUNTY_NEAR_DIST := [4000.0, 6500.0]   # v13.386 (owner: "no reason I should travel so far"): a space bounty's two waypoints, m from the station
 const BOUNTY_POINT_DIST := [9000.0, 14000.0]   # bounty points lie further out than other jobs' (owner: "too close")
 const BOUNTY_DIST_PER_RANK := 1500.0           # and further still the higher the level
-const BOUNTY_WAVE_LIVE := 15                   # at most this many of a wave at once; the rest jump in as reinforcements
+const BOUNTY_WAVE_LIVE := 8                    # at most this many of a wave at once; the rest jump in as reinforcements (v13.386: 15 -> 8, owner: "a lot of lag" on a bounty)
 const BOUNTY_REINFORCE_AT := 6                 # reinforcements come when fewer than this are left
 # v11.97 (owner): every Level 3 ship fires super missiles and drops mines (they only hit you, never their own side)
 const ENEMY_SUPER_EVERY := [9.0, 15.0]
