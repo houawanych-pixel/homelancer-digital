@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.387"
+const VERSION := "v13.388"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1068,6 +1068,11 @@ const MECH_DODGE_L_CLIP := "ual_dodge_l"
 const MECH_DODGE_R_CLIP := "ual_dodge_r"
 const MECH_AIM_YAW_MAX := 1.2     # rad the torso and arms swing toward a target (~70 degrees)
 const MECH_AIM_PITCH_MAX := 0.9   # rad up / down (~50 degrees)
+const TRANSFORM_WING_FOLD_DEG := 105.0   # v13.388: the transformation: wings fold up and over the body this far
+const TRANSFORM_WING_SWEEP_DEG := 28.0   #   and sweep back this far first
+const TRANSFORM_PITCH_DEG := 80.0        #   the fighter rears nose-up (the mech stands where the nose was); the mech lies forward to become the fighter
+const MECH_FOLD_LEG_CLIP := "ual_air_tuck"   #   the mech's folded legs (CC0 Quaternius)
+const MECH_FOLD_ARM_CLIP := "ual_fold_arms"  #   the mech's arms folded in
 const MECH_AIM_RATE := 7.0        # how fast the aim follows (per s)
 const MECH_ANIM_RATE := 12.0      # how fast the body settles into a clip's pose (per s)
 const MECH_WALK_CLIP := "ual_walk_formal"       # a heavy, upright walk (Quaternius UAL, CC0)

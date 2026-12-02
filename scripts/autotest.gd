@@ -9392,6 +9392,68 @@ func _run() -> void:
 		tgt.queue_free()
 		_finish_group()
 		return
+	if _flag("HL_XFORMFOLD"):   # v13.388 (owner: "real animation transformation, not just barrel roll"): pictures of each stage
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		if GS.form == "mech":
+			s.start_transform()
+			await _until(func(): return GS.form == "ship" and s.transform_t <= 0.0, 10.0)
+		var look := func(nm: String) -> void:
+			var sp: Node3D = main.space
+			var p: Node3D = sp.player
+			var cam := Camera3D.new()
+			sp.add_child(cam)
+			cam.far = 20000.0
+			var L: float = maxf(sp._ship_length(), 8.0)
+			cam.global_position = p.global_position + p.global_basis.x * L * 1.3 - p.global_basis.z * L * 0.9 + p.global_basis.y * L * 0.7
+			cam.look_at(p.global_position)
+			cam.current = true
+			await _shot(nm, 0.12)
+			cam.current = false
+			cam.queue_free()
+		var vis0: Dictionary = s.player_vis
+		var wl: Array = vis0.get("l", [])
+		var w0: Node3D = wl[0] if not wl.is_empty() else null
+		var rest0: Transform3D = w0.transform if w0 != null else Transform3D()
+		Engine.time_scale = 0.2
+		s.start_transform()
+		var mid_fold := 0.0
+		var mid_pitch := 0.0
+		for st in [0.5, 1.0, 1.3, 1.6, 2.1, 2.6]:
+			await _until(func(): return s.transform_t >= st or s.transform_t <= 0.0, 10.0)
+			if st == 1.3 and w0 != null and is_instance_valid(w0):
+				mid_fold = rad_to_deg(rest0.basis.get_rotation_quaternion().angle_to(w0.transform.basis.get_rotation_quaternion()))
+				mid_pitch = rad_to_deg(s.model.rotation.x)
+			await look.call("xform_to_mech_%.1f" % st)
+		await _until(func(): return s.transform_t <= 0.0, 10.0)
+		var mech_ok: bool = GS.form == "mech" and s.player_vis.get("walk_drv") is RefCounted
+		await _wait(0.4)
+		await look.call("xform_mech_done")
+		s.start_transform()
+		var back_fold := 0.0
+		for st in [0.5, 1.0, 1.3, 1.6, 2.1, 2.6]:
+			await _until(func(): return s.transform_t >= st or s.transform_t <= 0.0, 10.0)
+			if st == 1.6:
+				var wl2: Array = s.player_vis.get("l", [])
+				var rr: Dictionary = s.player_vis.get("wing_rest", {})
+				if not wl2.is_empty() and rr.has(wl2[0].get_instance_id()):
+					back_fold = rad_to_deg((rr[wl2[0].get_instance_id()] as Transform3D).basis.get_rotation_quaternion().angle_to((wl2[0] as Node3D).transform.basis.get_rotation_quaternion()))
+			await look.call("xform_to_ship_%.1f" % st)
+		await _until(func(): return s.transform_t <= 0.0, 10.0)
+		Engine.time_scale = 1.0
+		var wl3: Array = s.player_vis.get("l", [])
+		var rr3: Dictionary = s.player_vis.get("wing_rest", {})
+		var flat := 99.0
+		if not wl3.is_empty() and rr3.has(wl3[0].get_instance_id()):
+			flat = rad_to_deg((rr3[wl3[0].get_instance_id()] as Transform3D).basis.get_rotation_quaternion().angle_to((wl3[0] as Node3D).transform.basis.get_rotation_quaternion()))
+		await _wait(0.4)
+		await look.call("xform_ship_done")
+		_check("v13.388: the transformation folds for real: wings %.0f deg folded and nose %.0f deg up before the swap, the mech folded and opening on clips (%s), the fighter's wings %.0f deg folded as it appears and back flat (%.1f deg) when done" % [mid_fold, mid_pitch, mech_ok, back_fold, flat],
+			mid_fold > 60.0 and mid_pitch > 50.0 and mech_ok and back_fold > 40.0 and flat < 1.0 and GS.form == "ship", "")
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0

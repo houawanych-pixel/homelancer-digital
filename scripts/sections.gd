@@ -39,7 +39,8 @@ static func _split_ship(root: Node3D) -> Dictionary:
 	var cx := box.get_center().x
 	var cut := box.size.x * 0.5 * WING_CUT
 	var v := {"mech": false, "l": [], "r": [], "lp": Vector3(cx - box.size.x * 0.36, box.get_center().y, box.get_center().z),
-		"rp": Vector3(cx + box.size.x * 0.36, box.get_center().y, box.get_center().z), "half": box.size.x * 0.5}
+		"rp": Vector3(cx + box.size.x * 0.36, box.get_center().y, box.get_center().z), "half": box.size.x * 0.5,
+		"hl": Vector3(cx - cut, box.get_center().y, box.get_center().z), "hr": Vector3(cx + cut, box.get_center().y, box.get_center().z)}   # v13.388: the wing hinges
 	for pair in mis:
 		var mi: MeshInstance3D = pair[0]
 		var xf: Transform3D = pair[1]
@@ -230,6 +231,46 @@ static func mech_layers(v: Dictionary, dt: float, speed: float, side: float, gro
 	for k in share:
 		pose[k] = Quaternion().slerp(Q, share[k]) * (pose.get(k, Quaternion()) as Quaternion)
 	d.apply(pose, dt, Data.MECH_ANIM_RATE)
+	return true
+
+## v13.388 (owner: "real animation transformation, not just barrel roll ... wings folding inward"): each wing swings
+## on its hinge where the wing meets the body: swept back, then folded up and over the body. k 0 = flight, 1 = folded.
+static func fold_wings(v: Dictionary, model: Node3D, k: float) -> void:
+	if v.is_empty() or v.get("mech", true) or not is_instance_valid(model): return
+	if not v.has("wing_rest"):
+		var rest := {}
+		for side in ["l", "r"]:
+			for w in v[side]:
+				if is_instance_valid(w): rest[w.get_instance_id()] = (w as Node3D).transform
+		v["wing_rest"] = rest
+	var rest: Dictionary = v["wing_rest"]
+	var inv := model.global_transform.affine_inverse()
+	for side in ["l", "r"]:
+		var sg := -1.0 if side == "l" else 1.0
+		var h: Vector3 = v.get("h" + side, Vector3.ZERO)
+		var R := Basis(Vector3(0, 0, 1), sg * deg_to_rad(Data.TRANSFORM_WING_FOLD_DEG) * k) * Basis(Vector3.UP, -sg * deg_to_rad(Data.TRANSFORM_WING_SWEEP_DEG) * k)
+		var H := Transform3D(Basis(), h) * Transform3D(R, Vector3.ZERO) * Transform3D(Basis(), -h)
+		for w in v[side]:
+			if not is_instance_valid(w) or not rest.has(w.get_instance_id()): continue
+			var P: Transform3D = inv * (w.get_parent() as Node3D).global_transform
+			(w as Node3D).transform = P.affine_inverse() * H * P * (rest[w.get_instance_id()] as Transform3D)
+
+## v13.388: the mech folds for the change: legs tucked (the CC0 tuck clip), arms folded in across the chest (the CC0
+## fold-arms clip). k 0 = its flying pose with the rifle up, 1 = folded tight.
+static func mech_fold(v: Dictionary, dt: float, k: float) -> bool:
+	if v.is_empty() or not v.get("mech", false): return false
+	if not mech_layers(v, 0.0, 0.0, 0.0, false, Vector2.ZERO, false): return false   # (sets up the driver)
+	var d = v["walk_drv"]
+	if not AnimLib.has(Data.MECH_FOLD_LEG_CLIP) or not AnimLib.has(Data.MECH_FOLD_ARM_CLIP): return false
+	var open := AnimLib.sample(Data.MECH_AIR_CLIP, 0.0)
+	var hold := AnimLib.sample(Data.MECH_GUN_HOLD_CLIP, 0.0)
+	for b in ["Waist", "Spine01", "Spine02", "Head", "L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
+		if hold.has(b): open[b] = hold[b]
+	var shut := AnimLib.sample(Data.MECH_FOLD_LEG_CLIP, AnimLib.length(Data.MECH_FOLD_LEG_CLIP) * 0.5)
+	var arms := AnimLib.sample(Data.MECH_FOLD_ARM_CLIP, AnimLib.length(Data.MECH_FOLD_ARM_CLIP) * 0.7)
+	for b in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm", "Head"]:
+		if arms.has(b): shut[b] = arms[b]
+	d.apply(AnimLib.mix(open, shut, clampf(k, 0.0, 1.0)), dt, 40.0)
 	return true
 
 ## v1.8n: a walking stride: the legs swing opposite ways by `deg` (0 = standing).

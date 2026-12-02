@@ -7948,11 +7948,16 @@ func start_transform() -> String:
 
 ## 3 s: the current form tucks/compresses (0-1.4 s), an energy flash covers the swap (1.4 s), the new form
 ## unfolds and locks (1.4-2.8 s), final lock at 3 s — timed to the clack / chunk / lock / thoom of the sound.
+## v13.388 (owner: "real animation transformation, not just barrel roll ... wings folding inward, arms folding inwards
+## and outwards before the GLB switches"): fighter -> mech: the wings sweep back and fold up over the body while the
+## nose rears up; the mech appears standing where the nose pointed, folded (legs tucked, arms crossed), and opens out
+## to the rifle. Mech -> fighter: the mech folds and lies forward, head first; the fighter appears with its wings
+## folded and swings them out to lock.
 func _update_transform(dt: float) -> void:
 	if transform_t <= 0.0: return
 	transform_t += dt
 	var t := transform_t
-	var fold := clampf(t / 1.4, 0.0, 1.0) if t < 1.4 else clampf(1.0 - (t - 1.4) / 1.4, 0.0, 1.0)
+	var fold := smoothstep(0.0, 1.3, t) if t < 1.4 else 1.0 - smoothstep(1.45, 2.75, t)
 	if t >= 1.4 and not _swapped:
 		_swapped = true
 		GS.form = transform_to
@@ -7960,18 +7965,23 @@ func _update_transform(dt: float) -> void:
 		_spark(player.global_position, Color(0.75, 0.85, 1.0), 22.0, 0.35)
 		_spark(player.global_position, Color(1, 1, 1), 12.0, 0.2)
 	if is_instance_valid(model):
+		var lean := deg_to_rad(Data.TRANSFORM_PITCH_DEG) * fold
 		if GS.form == "mech":
-			model.scale = Vector3.ONE * lerpf(1.0, 0.7, fold)
-			Sections.pose_mech(player_vis, 10.0, 1.0, fold)
+			model.scale = Vector3.ONE * lerpf(1.0, 0.8, fold)
+			model.rotation = Vector3(-lean if not _swapped else 0.0, 0.0, 0.0)   # (folding into a fighter: it lies forward)
+			if not Sections.mech_fold(player_vis, dt, fold):
+				Sections.pose_mech(player_vis, 10.0, 1.0, fold)
 		else:
-			model.scale = Vector3(1.0, lerpf(1.0, 0.8, fold), lerpf(1.0, 0.55, fold))
-			model.rotation.z += dt * 9.0 * fold   # wings roll as they fold
+			model.scale = Vector3.ONE * lerpf(1.0, 0.88, fold)
+			model.rotation = Vector3(lean if not _swapped else 0.0, 0.0, 0.0)   # (into a mech: the nose rears up)
+			Sections.fold_wings(player_vis, model, fold)
 	if t >= TRANSFORM_TIME:
 		last_transform_s = t
 		transform_t = 0.0
 		if is_instance_valid(model):
 			model.scale = Vector3.ONE
-			model.rotation.z = 0.0
+			model.rotation = Vector3.ZERO
+			if GS.form != "mech": Sections.fold_wings(player_vis, model, 0.0)
 		_spark(player.global_position, Color(0.8, 0.9, 1.0), 9.0, 0.25)
 		message.emit("Transformation complete: %s form." % GS.form.to_upper())
 
