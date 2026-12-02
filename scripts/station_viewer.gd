@@ -218,7 +218,7 @@ func show_station(i: int) -> void:
 	var path := "res://assets/stations3d/%s.glb" % key
 	var pk := key
 	if key.begins_with(FLEET_PREFIX):
-		path = str(ShipFactory.GLB[FleetCatalog.model_key(key.trim_prefix(FLEET_PREFIX))][0])
+		path = str(ShipFactory.entry(FleetCatalog.model_key(key.trim_prefix(FLEET_PREFIX)))[0])
 		pk = "faction_fleet"
 	if not ResourceLoader.exists(path) and Packs.PACKS.has(pk):
 		_loading = true

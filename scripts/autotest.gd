@@ -9266,6 +9266,62 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
+		var bad: Array = []
+		var n_ok := 0
+		var n_all := 0
+		for f: String in Data.HOSTILE_FLEET_FILES:
+			for c in FleetCatalog.CLASSES:
+				n_all += 1
+				var id := FleetCatalog.id_of(f, c)
+				var mk := FleetCatalog.model_key(id)
+				var pth: String = str(ShipFactory.entry(mk)[0]) if not ShipFactory.entry(mk).is_empty() else ""
+				var ps := load(pth) as PackedScene if pth != "" and ResourceLoader.exists(pth) else null
+				if ps == null:
+					bad.append(id + " missing")
+					continue
+				var inst: Node3D = ps.instantiate()
+				var bx := ShipFactory._aabb(inst, Transform3D.IDENTITY)
+				inst.free()
+				var want := float(Data.FLEET9_OWNER_LEN[c])
+				var own: Array = ShipFactory.entry("%s_%s_ship" % [f.to_lower(), c.to_lower()])
+				if absf(bx.size.z - want) < want * 0.01 + 0.5 and absf(float(own[1]) - want) < 0.01 and FleetCatalog.has_model(id) and bool(FleetCatalog.get_entry(id).get("hostile", false)): n_ok += 1
+				else: bad.append("%s %s" % [id, str(bx.size)])
+		_check("v13.383: batch 2: %d/%d hostile fleet models in, the owner's length nose to tail, in the catalog" % [n_ok, n_all], n_ok == n_all, str(bad))
+		var fight_bad: Array = []
+		for f: String in Data.HOSTILE_FLEET_FILES:
+			for k in ["scout", "bomber", "escort", "frigate"]:
+				var ek := "%s_%s" % [f.to_lower(), k]
+				if not (Data.ENEMIES.has(ek) and ShipFactory.has_real_model(str(Data.ENEMIES[ek]["model"]))): fight_bad.append(ek)
+		var homes_ok := true
+		for role in Data.HOME_FLEETS:
+			for ek in Data.HOME_FLEETS[role]: homes_ok = homes_ok and Data.ENEMIES.has(ek)
+		var no_ph: bool = ["Nexus", "Unknown", "Exile", "Celeste", "Zard", "Voidborn", "Nether", "Yezer"].all(func(g): return not str(Data.HOME_FLEETS[g + " home"]).contains("ph_"))
+		_check("v13.383: every batch-2 faction's scout, bomber, escort and frigate are enemy types with real models; the home fleets name only real enemy types, the stand-ins gone", fight_bad.is_empty() and homes_ok and no_ph, str(fight_bad))
+		var packs_ok: bool = Data.HOSTILE_FLEET_FILES.keys().all(func(g): return Packs.PACKS.has(FleetCatalog.pack_of(g)) and ResourceLoader.exists(str(Packs.PACKS[FleetCatalog.pack_of(g)]["probe"])))
+		_check("v13.383: a download pack per hostile faction (its probe file is there)", packs_ok, "")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		for sid in ["kronos", "cynthara"]:   # Arctides' and Gadversee's homes
+			main._load_system(sid, "station")
+			await _until(func(): return main.state == "flight" and GS.system_id == sid, 30.0)
+			await _wait(3.0)
+			var s := _sp()
+			var fac := FleetCatalog.holder(Data.SYSTEMS[sid])
+			var vis: Array = s.fleet_visitors.filter(func(v): return str(v["id"]).begins_with(fac.to_lower() + "_"))
+			var with_model: int = vis.filter(func(v): return is_instance_valid(v["node"]) and (v["node"] as Node).get_node_or_null("FleetModel") != null).size()
+			var foes: bool = str(Data.SYSTEMS[sid]["enemy_ships"]).contains(fac.to_lower() + "_scout")
+			_check("v13.383: in %s (%s's home) its own fleet flies: %d ships, %d with their model; its scouts and bombers patrol" % [sid, fac, vis.size(), with_model], vis.size() == 9 and with_model == 9 and foes, "")
+			if not vis.is_empty():
+				var cap: Node3D = vis[0]["node"]
+				s.player.global_position = cap.global_position + Vector3(0, 500, 2200)
+				s.player.look_at(cap.global_position)
+				await _wait(1.0)
+				await _shot("%s_capital" % fac.to_lower(), 0.3)
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_SOLRATH"):   # v13.381 (owner brief "SOLRATH FLEET GLB (IMPORT)")
 		var bad: Array = []
 		var n_ok := 0

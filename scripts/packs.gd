@@ -443,6 +443,28 @@ const PACKS := {
 	"pilot": {"folders": ["res://assets/pilot"], "probe": "res://assets/pilot/hl_hova.glb"},   # v12.34: the owner's pilot (on foot in the station escape) and his rifle (the mech's gun)
 	"kaijurai_fleet": {"folders": ["res://assets/ships/kaijurai"], "probe": "res://assets/ships/kaijurai/kaijurai_fang.glb"},   # v6.2: the second Kaijurai set
 	"faction_fleet": {"folders": ["res://assets/ships/fleet"], "probe": "res://assets/ships/fleet/elyza_battleship.glb"},
+	# v13.383: each batch-2 hostile faction's 9 fleet ships, a pack each (fetched in that faction's systems)
+	"hostile_arctides": {"folders": ["res://assets/ships/hostile"], "match": "HL_Arctides_", "probe": "res://assets/ships/hostile/HL_Arctides_Capital.glb"},
+	"hostile_celeste": {"folders": ["res://assets/ships/hostile"], "match": "HL_CelestineChoir_", "probe": "res://assets/ships/hostile/HL_CelestineChoir_Capital.glb"},
+	"hostile_cybermorph": {"folders": ["res://assets/ships/hostile"], "match": "HL_Cybermorph_", "probe": "res://assets/ships/hostile/HL_Cybermorph_Capital.glb"},
+	"hostile_exile": {"folders": ["res://assets/ships/hostile"], "match": "HL_ExiledFleet_", "probe": "res://assets/ships/hostile/HL_ExiledFleet_Capital.glb"},
+	"hostile_gadversee": {"folders": ["res://assets/ships/hostile"], "match": "HL_Gadversee_", "probe": "res://assets/ships/hostile/HL_Gadversee_Capital.glb"},
+	"hostile_kaijurai": {"folders": ["res://assets/ships/hostile"], "match": "HL_Kaijurai_", "probe": "res://assets/ships/hostile/HL_Kaijurai_Capital.glb"},
+	"hostile_nether": {"folders": ["res://assets/ships/hostile"], "match": "HL_NetherCourt_", "probe": "res://assets/ships/hostile/HL_NetherCourt_Capital.glb"},
+	"hostile_nexus": {"folders": ["res://assets/ships/hostile"], "match": "HL_NexusCollective_", "probe": "res://assets/ships/hostile/HL_NexusCollective_Capital.glb"},
+	"hostile_unknown": {"folders": ["res://assets/ships/hostile"], "match": "HL_Unknown_", "probe": "res://assets/ships/hostile/HL_Unknown_Capital.glb"},
+	"hostile_voidborn": {"folders": ["res://assets/ships/hostile"], "match": "HL_Voidborn_", "probe": "res://assets/ships/hostile/HL_Voidborn_Capital.glb"},
+	"hostile_yezer": {"folders": ["res://assets/ships/hostile"], "match": "HL_YezerDominion_", "probe": "res://assets/ships/hostile/HL_YezerDominion_Capital.glb"},
+	"hostile_zard": {"folders": ["res://assets/ships/hostile"], "match": "HL_ZardBrood_", "probe": "res://assets/ships/hostile/HL_ZardBrood_Capital.glb"},
+	"hostile_corsairpirates": {"folders": ["res://assets/ships/hostile"], "match": "HL_CorsairPirates_", "probe": "res://assets/ships/hostile/HL_CorsairPirates_Capital.glb"},
+	"hostile_creators": {"folders": ["res://assets/ships/hostile"], "match": "HL_Creators_", "probe": "res://assets/ships/hostile/HL_Creators_Capital.glb"},
+	"hostile_drifttamers": {"folders": ["res://assets/ships/hostile"], "match": "HL_DriftTamers_", "probe": "res://assets/ships/hostile/HL_DriftTamers_Capital.glb"},
+	"hostile_enforcersyndicate": {"folders": ["res://assets/ships/hostile"], "match": "HL_EnforcerSyndicate_", "probe": "res://assets/ships/hostile/HL_EnforcerSyndicate_Capital.glb"},
+	"hostile_heartwardens": {"folders": ["res://assets/ships/hostile"], "match": "HL_HeartWardens_", "probe": "res://assets/ships/hostile/HL_HeartWardens_Capital.glb"},
+	"hostile_hollowrequiem": {"folders": ["res://assets/ships/hostile"], "match": "HL_HollowRequiem_", "probe": "res://assets/ships/hostile/HL_HollowRequiem_Capital.glb"},
+	"hostile_hollowfang": {"folders": ["res://assets/ships/hostile"], "match": "HL_Hollowfang_", "probe": "res://assets/ships/hostile/HL_Hollowfang_Capital.glb"},
+	"hostile_ironhalo": {"folders": ["res://assets/ships/hostile"], "match": "HL_IronHalo_", "probe": "res://assets/ships/hostile/HL_IronHalo_Capital.glb"},
+	"hostile_roguedrones": {"folders": ["res://assets/ships/hostile"], "match": "HL_RogueDrones_", "probe": "res://assets/ships/hostile/HL_RogueDrones_Capital.glb"},
 	"towers": {"folders": ["res://assets/facilities"], "match": "tower_", "probe": "res://assets/facilities/tower_nt_1_map.jpg"},   # v13.315: the city towers' floors
 	"facilities_l1": {"folders": ["res://assets/facilities"], "match": "facility_d1_", "probe": "res://assets/facilities/facility_d1_a_map.jpg"},   # v13.244: the planet facilities' floors, one pack per level (only the level you go into is fetched)
 	"facilities_l2": {"folders": ["res://assets/facilities"], "match": "facility_d2_", "probe": "res://assets/facilities/facility_d2_a_map.jpg"},

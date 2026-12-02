@@ -318,6 +318,21 @@ static func entry(key: String) -> Array:
 			for id in AssetRegistry.ITEMS:
 				if str(AssetRegistry.ITEMS[id].get("kind", "")) == "ship_l3" and str(id).to_lower().contains(str(L3_STANDIN[l3][0])): return [str(AssetRegistry.ITEMS[id]["path"]), 16.0, 0.0]
 	if GLB.has(key): return GLB[key]
+	return hostile_fleet(key)
+
+## v13.383 (owner brief "FLEET GLBs BATCH 2"): a hostile fleet ship's key -> [path, length, yaw] (Data.HOSTILE_FLEET_FILES):
+## "<faction>_fleet_<class>" (the stand-in fit length) or "<faction>_<class>_ship" (the owner's length for that class).
+static func hostile_fleet(key: String) -> Array:
+	for f: String in Data.HOSTILE_FLEET_FILES:
+		var lf := f.to_lower() + "_"
+		if not key.begins_with(lf): continue
+		var rest := key.substr(lf.length())
+		var fit := rest.begins_with("fleet_")
+		var cl := rest.substr(6) if fit else rest.trim_suffix("_ship")
+		if not fit and not rest.ends_with("_ship"): continue
+		for c: String in FleetCatalog.CLASSES:
+			if c.to_lower() == cl:
+				return ["res://assets/ships/hostile/HL_%s_%s.glb" % [Data.HOSTILE_FLEET_FILES[f], c], Data.FLEET9_FIT_LEN if fit else float(Data.FLEET9_OWNER_LEN[c]), Data.FLEET9_YAW]
 	return []
 
 ## v12.68: the uncharted zones' beasts and drones, and the L3 ships' stand-ins (until the Tripo models): built here.

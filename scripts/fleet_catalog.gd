@@ -17,7 +17,7 @@ const FACTIONS := ["Unity", "Elyza", "Solarion", "Covenant", "Savagers", "Imperi
 ## v13.381 (owner brief "SOLRATH FLEET GLB"): the hostile factions with a 9-class fleet of their own. They fly it in the
 ## systems they hold (Data.SYSTEMS enemy_faction); kept apart from FACTIONS (the friendly fleets: dealers, holodecks,
 ## boarding jobs).
-const HOSTILE_FACTIONS := ["Solrath"]
+static var HOSTILE_FACTIONS: Array = ["Solrath"] + Data.HOSTILE_FLEET_FILES.keys()   # v13.383: + batch 2
 const CLASSES := ["Capital", "Cruiser", "Destroyer", "Resupply", "TroopTransport", "Frigate", "Escort", "Scout", "Bomber"]
 const CLASS_NAME := {"Capital": "Capital Ship", "Cruiser": "Cruiser", "Destroyer": "Destroyer", "Resupply": "Resupply Ship",
 	"TroopTransport": "Troop Transport", "Frigate": "Frigate", "Escort": "Escort", "Scout": "Scout", "Bomber": "Bomber"}
@@ -150,7 +150,7 @@ static func hostile_all() -> Dictionary:
 	for f in HOSTILE_FACTIONS:
 		for c in CLASSES:
 			var id := id_of(f, c)
-			_hostile[id] = {"id": id, "name": "%s %s" % [f, CLASS_NAME[c]], "faction": f, "class": c, "role": ROLE[c],
+			_hostile[id] = {"id": id, "name": "%s %s" % [Data.HOSTILE_NAME.get(f, f), CLASS_NAME[c]], "faction": f, "class": c, "role": ROLE[c],
 				"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "HL_%s_Fleet_Sheet.png" % f, "token": "",
 				"stats": PLACEHOLDER_STATS[c], "stats_placeholder": true, "presence": PRESENCE[c], "is_capital": c == "Capital",
 				"map_sprite": "", "hostile": true}
@@ -159,7 +159,7 @@ static func hostile_all() -> Dictionary:
 static func model_key(id: String) -> String:
 	var p := id.split("_", true, 1)
 	return "%s_fleet_%s" % [p[0], p[1]] if p.size() == 2 else id
-static func has_model(id: String) -> bool: return ShipFactory.GLB.has(model_key(id))
+static func has_model(id: String) -> bool: return ShipFactory.GLB.has(model_key(id)) or not ShipFactory.hostile_fleet(model_key(id)).is_empty()
 static func model_ready(id: String) -> bool: return has_model(id) and ShipFactory.has_real_model(model_key(id))
 static func of_faction(faction: String) -> Array:
 	return CLASSES.map(func(c): return get_entry(id_of(faction, c)))
@@ -185,3 +185,14 @@ static func systems_of(faction: String) -> Array:
 static func dealer_entries(faction: String) -> Array:
 	if not faction in FACTIONS: return []
 	return of_faction(faction)
+
+## v13.383: the download pack a faction's fleet models come in (the friendly fleets and Solrath: faction_fleet; each
+## batch-2 hostile faction: its own, so a phone fetches only the fleet of the system it is in).
+static func pack_of(faction: String) -> String:
+	return "hostile_" + faction.to_lower() if Data.HOSTILE_FLEET_FILES.has(faction) else "faction_fleet"
+
+## v13.383: the hostile faction that holds a system (its enemy_faction, held_by, or the role "Arctides home" / "Zard colony"), or "".
+static func holder(sys: Dictionary) -> String:
+	for f in [str(sys.get("enemy_faction", "")), str(sys.get("held_by", "")), str(sys.get("role", "")).get_slice(" ", 0)]:
+		if f in HOSTILE_FACTIONS: return f
+	return ""

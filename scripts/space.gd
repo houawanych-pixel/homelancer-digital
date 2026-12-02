@@ -188,6 +188,8 @@ func _setup(id: String, arrival: String, staged: bool) -> void:
 	_prof("start")
 	Packs.request("kaijurai_fleet")   # v6.2: the enemy-space ships, fetched in the background
 	Packs.request("faction_fleet")   # v11.32: the factions' battleships and starfighters
+	var hold := FleetCatalog.holder(sys)
+	if Data.HOSTILE_FLEET_FILES.has(hold): Packs.request(FleetCatalog.pack_of(hold))   # v13.383: this system's hostile fleet (its fighters and big ships)
 	Packs.request("faction_fighters")   # v11.68: their Level 2 and Level 3 fighters
 	Packs.request("cargo_ships")   # v11.68: the lane freighters
 	_build_environment()
@@ -18290,10 +18292,10 @@ func _spawn_fleet_catalog() -> void:
 	fleet_visitors = []
 	if surface_mode or not is_instance_valid(station): return
 	var fac := str(sys.get("faction", ""))
-	if not fac in FleetCatalog.FACTIONS and str(sys.get("enemy_faction", "")) in FleetCatalog.HOSTILE_FACTIONS: fac = str(sys["enemy_faction"])   # v13.381: a hostile faction's own fleet
+	if not fac in FleetCatalog.FACTIONS and FleetCatalog.holder(sys) != "": fac = FleetCatalog.holder(sys)   # v13.381: a hostile faction's own fleet (v13.383: any batch-2 holder)
 	if not fac in FleetCatalog.FACTIONS and not fac in FleetCatalog.HOSTILE_FACTIONS: return
-	if FleetCatalog.has_model(FleetCatalog.id_of(fac, "Capital")) and not Packs.is_ready("faction_fleet"):   # v13.140: the models come in the fleet pack: re-spawn when it lands
-		Packs.request("faction_fleet")
+	if FleetCatalog.has_model(FleetCatalog.id_of(fac, "Capital")) and not Packs.is_ready(FleetCatalog.pack_of(fac)):   # v13.140: the models come in the fleet pack: re-spawn when it lands (v13.383: the faction's own pack)
+		Packs.request(FleetCatalog.pack_of(fac))
 		if not Packs.pack_ready.is_connected(_on_fleet_cat_pack): Packs.pack_ready.connect(_on_fleet_cat_pack)
 	var c0: Vector3 = station.global_position
 	var a0 := float(absi(hash(sys_id + "_fleetcat")) % 628) / 100.0
@@ -18401,7 +18403,7 @@ static func _fleet_standin(e: Dictionary) -> Node3D:
 	return n
 
 func _on_fleet_cat_pack(pk: String) -> void:
-	if pk != "faction_fleet" or not is_inside_tree(): return
+	if not (pk == "faction_fleet" or pk.begins_with("hostile_")) or not is_inside_tree(): return
 	Packs.pack_ready.disconnect(_on_fleet_cat_pack)
 	if not fleet_visitors.is_empty(): _spawn_fleet_catalog()
 
