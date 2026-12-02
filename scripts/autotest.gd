@@ -857,6 +857,8 @@ func _on_hail(_from: String, _line: String, hostile: bool) -> void:
 
 func _dock_at(n: Node3D) -> bool:
 	var s := _sp()
+	if not s.lane.is_empty(): s.lane_abort()   # v13.384: GO TO can have put the ship on a trade lane, which carried it off again after the jump to the dock
+	s.autopilot = null
 	var dp: Vector3 = s.dock_point(n)
 	var out := (dp - n.global_position).normalized()
 	_tp(dp + out * 200.0, dp)
@@ -9301,6 +9303,32 @@ func _run() -> void:
 		main.navmap.visible = false
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
+		return
+	if _flag("HL_DOCKROUTE"):   # v13.384: the route's planet leg alone (the docking there failed on GitHub)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		_check("dock at the station", await _dock_at(s.station), "")
+		GS.add_credits(4000)
+		main.hub.show_screen("ships")
+		await _wait(0.3)
+		var sb: Button = main.hub.find_child("Ship_lancer", true, false)
+		if sb and not sb.disabled: sb.pressed.emit()
+		await _wait(0.4)
+		_check("launch", await _launch(), "")
+		s = _sp()
+		s.target = s.planet
+		GS.mission = {}
+		GS.bounty = {}
+		s.nav_dest = null
+		_press("goto")
+		var t0 := Time.get_ticks_msec()
+		await _until(func(): return s.dock_candidate() == s.planet or s.autopilot == null, float(OS.get_environment("HL_DOCKROUTE_WAIT")) if OS.get_environment("HL_DOCKROUTE_WAIT") != "" else 320.0)
+		print("DBG after goto %d ms: dist %d autopilot %s warp %s controls %s state %s" % [Time.get_ticks_msec() - t0, int(s.distance_to(s.planet)), str(s.autopilot), str(s.warp_state), str(s.controls), main.state])
+		_check("Planet docking", await _dock_at(s.planet), s.planet.name)
+		print("DBG state %s" % main.state)
+		_finish_group()
 		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
