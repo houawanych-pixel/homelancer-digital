@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.388"
+const VERSION := "v13.389"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1613,8 +1613,8 @@ const HOME_FLEETS := {
 	"Gadversee home": ["gadversee_scout", "gadversee_scout", "gadversee_bomber", "gadversee_bomber", "gadversee_escort", "gadversee_frigate"],   # v13.383: its own ships (were Kaijurai stand-ins);   # v6.2: no ships of their own yet: Kaijurai stand in (owner)
 	"Arctides home": ["arctides_scout", "arctides_scout", "arctides_bomber", "arctides_bomber", "arctides_escort", "arctides_frigate"],   # v13.383: its own ships (were Kaijurai stand-ins);
 	"Phenom home": ["phenom_fighter", "phenom_interceptor", "phenom_scout", "phenom_heavy"],
-	"Cybermorph home": ["cybermorph_fighter", "cybermorph_star", "cybermorph_fighter", "cybermorph_fighter", "cybermorph_scout", "cybermorph_bomber", "cybermorph_escort", "cybermorph_frigate"],   # v13.383: + the fleet ships;   # v1.5c
-	"Solrath home": ["solrath_blade_a", "solrath_blade_b", "solrath_batwing", "solrath_spire", "solrath_scout", "solrath_bomber", "solrath_escort", "solrath_frigate"],   # v1.5c; v13.381: + the fleet ships you fight
+	"Cybermorph home": ["cybermorph_scout", "cybermorph_scout", "cybermorph_bomber", "cybermorph_bomber", "cybermorph_escort", "cybermorph_frigate"],   # v13.389 (owner): the scouts are its fighters (the older fighter set retired from patrols)   # v13.383: + the fleet ships;   # v1.5c
+	"Solrath home": ["solrath_scout", "solrath_scout", "solrath_bomber", "solrath_bomber", "solrath_escort", "solrath_frigate"],   # v13.389 (owner): the scouts are its fighters (blades, batwing and spire retired from patrols)   # v1.5c; v13.381: + the fleet ships you fight
 }
 # ---------------------------------------------------------------- Job AD (v1.4z): the six enemy casts
 # whose people fly the patrols of an enemy home system (by the map's role text). Only factions with a roster AND
@@ -2548,6 +2548,8 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 ## the owner's Tripo lineups (kept on his PC, not in the repo), nose -Z, light copies at the owner's lengths.
 ## The factions holding systems fly them there; HOSTILE_UNPLACED hold none yet (the galaxy layout waits for the owner).
 const HOSTILE_FLEET_FILES := {"Arctides": "Arctides", "Celeste": "CelestineChoir", "Cybermorph": "Cybermorph", "Exile": "ExiledFleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "NetherCourt", "Nexus": "NexusCollective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "YezerDominion", "Zard": "ZardBrood", "CorsairPirates": "CorsairPirates", "Creators": "Creators", "DriftTamers": "DriftTamers", "EnforcerSyndicate": "EnforcerSyndicate", "HeartWardens": "HeartWardens", "HollowRequiem": "HollowRequiem", "Hollowfang": "Hollowfang", "IronHalo": "IronHalo", "RogueDrones": "RogueDrones"}
+const HOSTILE_DROP_CLASSES := ["Cruiser", "Resupply"]   # v13.389 (owner: "drop the enemy cruiser and the enemy resupply"): the enemy fleets fly 7 classes, not 9
+const HOSTILE_FIGHTER_SCOUTS := true   # v13.389 (owner: "the fighters for the enemy should become the scouts"): an enemy faction's pilots fly its scout
 const HOSTILE_UNPLACED := ["CorsairPirates", "Creators", "DriftTamers", "EnforcerSyndicate", "HeartWardens", "HollowRequiem", "Hollowfang", "IronHalo", "RogueDrones"]
 const HOSTILE_NAME := {"Arctides": "Arctides", "Celeste": "Celestine Choir", "Cybermorph": "Cybermorph", "Exile": "Exiled Fleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "Nether Court", "Nexus": "Nexus Collective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "Yezer Dominion", "Zard": "Zard Brood", "CorsairPirates": "Corsair Pirate", "Creators": "Creators", "DriftTamers": "Drift Tamer", "EnforcerSyndicate": "Enforcer Syndicate", "HeartWardens": "Heart Warden", "HollowRequiem": "Hollow Requiem", "Hollowfang": "Hollowfang", "IronHalo": "Iron Halo", "RogueDrones": "Rogue Drone"}
 const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza", "Solrath",
@@ -3011,6 +3013,11 @@ const BUOYS_PER_CLOUD := 12         # v10.4 (owner: beacons in the clouds to sho
 const BUOY_REACH := 0.92             # the line starts / ends this share of the cloud's radius out from its middle
 const BUOY_GLOW := 380.0             # the halo of a buoy light (m); far off it never shrinks below a small dot (shader)
 const BUOY_SIZE := 45.0              # the owner's beacon model under each buoy light (m wide)
+const BUOY_LOW_GLB := "res://assets/structures/light_beacon_buoy_low.glb"   # v13.389 (owner: "fix the lag"): the far copy (1,500 triangles, colours baked in)
+const BUOY_NEAR := 4000.0            # v13.389: buoys closer than this (m) are the full model
+const LANE_RING_NEAR := 9000.0       # v13.389: lane rings closer than this (m) are the full ring; the rest a light copy
+const LANE_RING_FAR_SEGS := 8        # v13.389: pieces round the light ring
+const LOD_SWAP_EVERY := 0.4          # v13.389: s between near / far checks
 const BUOY_PULSE_RATE := 0.5         # how fast the pulse runs along the line toward the way out
 const BUOY_LIGHT_RANGE := 900.0      # next to a buoy its light thins the haze ...
 const BUOY_HAZE := 0.6               # ... by up to this share of the big beacon's effect

@@ -65,9 +65,7 @@ const GLB := {
 	# (the capital came fused to the banner and was cut free), nose -Z / up +Y, light copies, green-screen spill taken out of
 	# the paint. The fleet keys (stand-ins, owner lengths) and the combat keys (Solrath ships you fight in their systems).
 	"solrath_fleet_capital": ["res://assets/ships/fleet/HL_Solrath_Capital.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
-	"solrath_fleet_cruiser": ["res://assets/ships/fleet/HL_Solrath_Cruiser.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"solrath_fleet_destroyer": ["res://assets/ships/fleet/HL_Solrath_Destroyer.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
-	"solrath_fleet_resupply": ["res://assets/ships/fleet/HL_Solrath_Resupply.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"solrath_fleet_trooptransport": ["res://assets/ships/fleet/HL_Solrath_TroopTransport.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"solrath_fleet_frigate": ["res://assets/ships/fleet/HL_Solrath_Frigate.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
 	"solrath_fleet_escort": ["res://assets/ships/fleet/HL_Solrath_Escort.glb", Data.FLEET9_FIT_LEN, Data.FLEET9_YAW],
@@ -331,7 +329,7 @@ static func hostile_fleet(key: String) -> Array:
 		var cl := rest.substr(6) if fit else rest.trim_suffix("_ship")
 		if not fit and not rest.ends_with("_ship"): continue
 		for c: String in FleetCatalog.CLASSES:
-			if c.to_lower() == cl:
+			if c.to_lower() == cl and not c in Data.HOSTILE_DROP_CLASSES:   # (v13.389: no enemy cruiser or resupply)
 				return ["res://assets/ships/hostile/HL_%s_%s.glb" % [Data.HOSTILE_FLEET_FILES[f], c], Data.FLEET9_FIT_LEN if fit else float(Data.FLEET9_OWNER_LEN[c]), Data.FLEET9_YAW]
 	return []
 

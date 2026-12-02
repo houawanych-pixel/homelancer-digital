@@ -6853,22 +6853,75 @@ func _buoy_models() -> void:
 	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
 	sc.free()
 	if mesh == null: return
+	var low: Mesh = mesh   # v13.389 (owner: "fix the lag"): far off, a 1,500-triangle copy (the full 30,000 only near you)
+	if ResourceLoader.exists(Data.BUOY_LOW_GLB):
+		var lsc := (load(Data.BUOY_LOW_GLB) as PackedScene).instantiate()
+		var lf := lsc.find_children("*", "MeshInstance3D", true, false)
+		if not lf.is_empty(): low = (lf[0] as MeshInstance3D).mesh
+		lsc.free()
 	for ci in nebulae.size():
 		var c: Vector3 = nebulae[ci]["center"]
 		var mine := buoys.filter(func(b): return int(b["cloud"]) == ci)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = mine.size()
+		var xs: Array = []
 		for k in mine.size():
 			var lamp_up := Vector3(0, Data.BEACON_LAMP_Y * Data.BUOY_SIZE, 0)
-			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, float(k) * 0.9).scaled(Vector3.ONE * Data.BUOY_SIZE), (mine[k]["pos"] as Vector3) - c - lamp_up))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "BuoyModels%d" % ci
-		mmi.multimesh = mm
-		mmi.position = c
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_buoy_holder.add_child(mmi)
+			xs.append(Transform3D(Basis(Vector3.UP, float(k) * 0.9).scaled(Vector3.ONE * Data.BUOY_SIZE), (mine[k]["pos"] as Vector3) - c - lamp_up))
+		var hold := Node3D.new()
+		hold.name = "BuoyModels%d" % ci
+		hold.position = c
+		_buoy_holder.add_child(hold)
+		_lod_set(hold, low, mesh, xs, Data.BUOY_NEAR, "Buoys")
+
+## v13.389 (owner: "fix the lag"): a repeated prop (lane rings, cloud buoys) drawn as two batches: everything in a
+## light copy, and the few within near_d of you swapped for the full model (checked a few times a second). Before,
+## every ring and buoy in the system was drawn in full: 3.5 million triangles a frame with no enemy in sight.
+var _lod_sets: Array = []
+var _lodset_t := 0.0
+func _lod_set(parent: Node3D, far_mesh: Mesh, near_mesh: Mesh, xfs: Array, near_d: float, nm: String) -> void:
+	var fm := MultiMesh.new()
+	fm.transform_format = MultiMesh.TRANSFORM_3D
+	fm.mesh = far_mesh
+	fm.instance_count = xfs.size()
+	for i in xfs.size(): fm.set_instance_transform(i, xfs[i])
+	var far := MultiMeshInstance3D.new()
+	far.name = nm + "Far"
+	far.multimesh = fm
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(far)
+	var nmm := MultiMesh.new()
+	nmm.transform_format = MultiMesh.TRANSFORM_3D
+	nmm.mesh = near_mesh
+	nmm.instance_count = 0
+	var near := MultiMeshInstance3D.new()
+	near.name = nm + "Near"
+	near.multimesh = nmm
+	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(near)
+	_lod_sets.append({"far": far, "near": near, "xfs": xfs, "d": near_d, "cur": []})
+	_lodset_t = 0.0
+
+func _update_lod_sets(dt: float) -> void:
+	_lodset_t -= dt
+	if _lodset_t > 0.0 or _lod_sets.is_empty() or not is_instance_valid(player): return
+	_lodset_t = Data.LOD_SWAP_EVERY
+	var cam := get_viewport().get_camera_3d()
+	var eye: Vector3 = cam.global_position if cam != null else player.global_position
+	for st: Dictionary in _lod_sets:
+		var far: MultiMeshInstance3D = st["far"]
+		if not is_instance_valid(far): continue
+		var p := far.global_transform.affine_inverse() * eye
+		var xfs: Array = st["xfs"]
+		var d2: float = float(st["d"]) * float(st["d"])
+		var now: Array = []
+		for i in xfs.size():
+			if ((xfs[i] as Transform3D).origin - p).length_squared() < d2: now.append(i)
+		if now == st["cur"]: continue
+		for i in st["cur"]: far.multimesh.set_instance_transform(i, xfs[i])
+		for i in now: far.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), (xfs[i] as Transform3D).origin))
+		var nm: MultiMesh = (st["near"] as MultiMeshInstance3D).multimesh
+		nm.instance_count = now.size()
+		for k in now.size(): nm.set_instance_transform(k, xfs[now[k]])
+		st["cur"] = now
 
 static var _buoy_tex: ImageTexture
 static func _buoy_glow_tex() -> ImageTexture:
@@ -8242,7 +8295,10 @@ func _spawn_group(center: Vector3, count: int) -> Array:
 		var fleet: Array = sys.get("enemy_ships", []) if soldier.is_empty() and not _guard_spawn else []
 		if not fleet.is_empty(): kind = fleet[(_fleet_serial + i) % fleet.size()]
 		var sfac := str(soldier.get("faction", "")) if not soldier.is_empty() else (own if _guard_spawn else "")
-		if sfac != "" and fleet.is_empty():   # v11.87: the faction's own Level 1 / 2 / 3 fighter
+		var scout_k := "%s_scout" % sfac.to_lower()
+		if Data.HOSTILE_FIGHTER_SCOUTS and sfac in FleetCatalog.HOSTILE_FACTIONS and sfac != "Kaijurai" and Data.ENEMIES.has(scout_k) and fleet.is_empty():
+			kind = scout_k   # v13.389 (owner): an enemy faction's pilots fly its scout as their fighter (the Kaijurai keep their beasts)
+		elif sfac != "" and fleet.is_empty():   # v11.87: the faction's own Level 1 / 2 / 3 fighter
 			var tier := 2 if (int(soldier.get("slot", 1)) >= 2 or bool(soldier.get("named_unique", false)) or Factions.hunted(sfac)) else 1
 			kind = tier_fighter(sfac, tier, kind)
 			tier_log.append([sfac, tier, kind])
@@ -8901,6 +8957,7 @@ func _process(dt: float) -> void:
 	_update_nav()   # v1.5i
 	_update_beacon()
 	_update_buoys()   # v10.4
+	_update_lod_sets(dt)   # v13.389
 	_update_nebulae(dt)   # v1.9s
 	_update_atmo_dome()   # v1.9z
 	_update_enemies(dt)
@@ -10337,7 +10394,7 @@ void fragment() {
 ## (lips, a waist, a groove and a crest) spun round the lane's axis, smooth all the way round. The block on the left is
 ## one turned pod (a nacelle) sitting on the crest. The glow is turned too: the inner waist half green (+Z), half red
 ## (-Z), and a lit ring on each face. Unit radius across local Z (the lane runs along -Z); the same 3 surfaces.
-func _lane_ring_mesh() -> ArrayMesh:
+func _lane_ring_mesh(segs: int = Data.LANE_RING_SEGS, pod_segs: int = Data.LANE_POD_SEGS) -> ArrayMesh:
 	var metal := SurfaceTool.new()
 	metal.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var green := SurfaceTool.new()
@@ -10345,13 +10402,13 @@ func _lane_ring_mesh() -> ArrayMesh:
 	var red := SurfaceTool.new()
 	red.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ring := _smooth_profile(Data.LANE_RING_PROFILE, Data.LANE_RING_SMOOTH, true)
-	_lathe(metal, ring, Vector2.ZERO, Data.LANE_RING_SEGS, true, Vector2(1.07, 0.0))
-	_lathe(green, PackedVector2Array([Vector2(0.848, 0.0), Vector2(0.856, 0.13)]), Vector2.ZERO, Data.LANE_RING_SEGS, false, Vector2(1.2, 0.06))
-	_lathe(red, PackedVector2Array([Vector2(0.856, -0.13), Vector2(0.848, 0.0)]), Vector2.ZERO, Data.LANE_RING_SEGS, false, Vector2(1.2, -0.06))
-	_lathe(green, PackedVector2Array([Vector2(1.08, 0.318), Vector2(0.99, 0.312)]), Vector2.ZERO, Data.LANE_RING_SEGS, false, Vector2(1.03, 0.0))
-	_lathe(red, PackedVector2Array([Vector2(0.99, -0.312), Vector2(1.08, -0.318)]), Vector2.ZERO, Data.LANE_RING_SEGS, false, Vector2(1.03, 0.0))
+	_lathe(metal, ring, Vector2.ZERO, segs, true, Vector2(1.07, 0.0))
+	_lathe(green, PackedVector2Array([Vector2(0.848, 0.0), Vector2(0.856, 0.13)]), Vector2.ZERO, segs, false, Vector2(1.2, 0.06))
+	_lathe(red, PackedVector2Array([Vector2(0.856, -0.13), Vector2(0.848, 0.0)]), Vector2.ZERO, segs, false, Vector2(1.2, -0.06))
+	_lathe(green, PackedVector2Array([Vector2(1.08, 0.318), Vector2(0.99, 0.312)]), Vector2.ZERO, segs, false, Vector2(1.03, 0.0))
+	_lathe(red, PackedVector2Array([Vector2(0.99, -0.312), Vector2(1.08, -0.318)]), Vector2.ZERO, segs, false, Vector2(1.03, 0.0))
 	var pod := _smooth_profile(Data.LANE_POD_PROFILE, Data.LANE_RING_SMOOTH, false)   # the nacelle on the left (-X)
-	_lathe(metal, pod, Vector2(-Data.LANE_POD_AT, 0.0), Data.LANE_POD_SEGS, false, Vector2(-1.0, 0.0))
+	_lathe(metal, pod, Vector2(-Data.LANE_POD_AT, 0.0), pod_segs, false, Vector2(-1.0, 0.0))
 	var mesh: ArrayMesh = metal.commit()
 	green.commit(mesh)
 	red.commit(mesh)
@@ -10737,6 +10794,8 @@ func _build_lanes() -> void:
 	_lane_mm.multimesh = mm
 	_lane_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lane_mm)
+	_lane_mm.visible = false   # v13.389: drawn through the near / far pair below (this one keeps the list)
+	_lod_set(self, _lane_ring_mesh(Data.LANE_RING_FAR_SEGS, 4), mm.mesh, xfs, Data.LANE_RING_NEAR, "LaneRings")
 	# the energy tunnel that rides on the ship (hidden until a lane is in use)
 	lane_tunnel = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()

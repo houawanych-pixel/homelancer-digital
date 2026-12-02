@@ -9454,12 +9454,149 @@ func _run() -> void:
 			mid_fold > 60.0 and mid_pitch > 50.0 and mech_ok and back_fold > 40.0 and flat < 1.0 and GS.form == "ship", "")
 		_finish_group()
 		return
+	if _flag("HL_FLEETPERF"):   # v13.389 (owner: "fix the lag if it means bringing down the enemy count"): frame time against enemy count
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		GS.god_mode = true
+		var kinds := ["cybermorph_scout", "cybermorph_bomber", "nexus_scout", "zard_bomber"]
+		var got: Array = []
+		var res := []
+		for n in [0, 4, 8, 12, 16]:
+			while got.size() < n:
+				var i := got.size()
+				var pp: Vector3 = s.player.global_position - s.player.global_basis.z * (180.0 + 40.0 * (i % 4)) + s.player.global_basis.x * (-90.0 + 60.0 * (i / 4)) + Vector3.UP * (20.0 * (i % 3))
+				var e: Dictionary = s.spawn_unit(kinds[i % kinds.size()], pp, pp)
+				e["provoked"] = true
+				got.append(e)
+			await _wait(0.5)
+			var r := await _probe("%d enemy fighters" % n, 90)
+			r["prims"] = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			print("[speed]     triangles drawn %d" % r["prims"])
+			res.append(r)
+		var ok: bool = res.size() == 5 and res[4]["avg"] < 1000.0
+		_check("v13.389: frame time with 0/4/8/12/16 enemy fighters: %s ms (triangles %s)" % [str(res.map(func(r): return snappedf(r["avg"], 0.1))), str(res.map(func(r): return int(r["prims"])))], ok, "")
+		_finish_group()
+		return
+	if _flag("HL_TRICOUNT"):
+		_draws = {}   # v13.389: what draws the triangles in a system (by the space's top-level node and by model file)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(2.0)
+		var s := _sp()
+		var by_top := {}
+		var by_file := {}
+		var cnt_top := {}
+		var stack: Array = [s]
+		while not stack.is_empty():
+			var nd: Node = stack.pop_back()
+			for c in nd.get_children(): stack.append(c)
+			var tri := 0
+			if nd is MeshInstance3D and (nd as MeshInstance3D).is_visible_in_tree() and (nd as MeshInstance3D).mesh != null:
+				var m: Mesh = (nd as MeshInstance3D).mesh
+				for si in m.get_surface_count():
+					var a := m.surface_get_arrays(si)
+					var ix = a[Mesh.ARRAY_INDEX]
+					tri += (ix.size() / 3) if ix != null and ix.size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			elif nd is MultiMeshInstance3D and (nd as MultiMeshInstance3D).is_visible_in_tree() and (nd as MultiMeshInstance3D).multimesh != null:
+				var mm: MultiMesh = (nd as MultiMeshInstance3D).multimesh
+				if mm.mesh != null:
+					for si in mm.mesh.get_surface_count():
+						var a := mm.mesh.surface_get_arrays(si)
+						var ix = a[Mesh.ARRAY_INDEX]
+						tri += ((ix.size() / 3) if ix != null and ix.size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3) * mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+			if tri == 0: continue
+			var top: Node = nd
+			var surf: int = (nd as MeshInstance3D).mesh.get_surface_count() if nd is MeshInstance3D else 1
+			var tq: Node = nd
+			while tq.get_parent() != s and tq.get_parent() != null: tq = tq.get_parent()
+			var dk := str(tq.name).rstrip("0123456789@")
+			_draws[dk] = int(_draws.get(dk, 0)) + surf
+			while top.get_parent() != s and top.get_parent() != null: top = top.get_parent()
+			var tk := str(top.name).rstrip("0123456789@")
+			by_top[tk] = int(by_top.get(tk, 0)) + tri
+			var f := ""
+			var up: Node = nd
+			while up != null and up != s:
+				if up.scene_file_path != "": f = up.scene_file_path.get_file()
+				up = up.get_parent()
+			if f == "": f = "(built) " + tk
+			by_file[f] = int(by_file.get(f, 0)) + tri
+		var ks := by_top.keys()
+		ks.sort_custom(func(a, b): return by_top[a] > by_top[b])
+		for k in ks.slice(0, 25): print("[tri] top %-40s %9d" % [k, by_top[k]])
+		var fs := by_file.keys()
+		fs.sort_custom(func(a, b): return by_file[a] > by_file[b])
+		for k in fs.slice(0, 30): print("[tri] file %-50s %9d" % [k, by_file[k]])
+		var dks := _draws.keys()
+		dks.sort_custom(func(a, b): return _draws[a] > _draws[b])
+		for k in dks.slice(0, 25): print("[tri] draws %-40s %5d" % [k, _draws[k]])
+		print("[tri] drawn ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " system ", s.sys_id, " scene total ", by_top.values().reduce(func(a, b): return a + b, 0))
+		var st2: Array = [get_tree().root]
+		while not st2.is_empty():
+			var nd: Node = st2.pop_back()
+			for c in nd.get_children(): st2.append(c)
+			if nd is SubViewport:
+				var vp := nd as SubViewport
+				print("[tri] subviewport %s size %s update %d own_world %s cam %s" % [vp.get_path(), vp.size, vp.render_target_update_mode, vp.own_world_3d, vp.get_camera_3d().get_path() if vp.get_camera_3d() != null else "none"])
+			if nd is Camera3D and (nd as Camera3D).current: print("[tri] current camera ", nd.get_path(), " far ", (nd as Camera3D).far)
+		var n_mi := 0
+		var out_tri := 0
+		var st3: Array = [get_tree().root]
+		while not st3.is_empty():
+			var nd: Node = st3.pop_back()
+			if nd == s: continue
+			for c in nd.get_children(): st3.append(c)
+			if nd is MeshInstance3D and (nd as MeshInstance3D).is_visible_in_tree() and (nd as MeshInstance3D).mesh != null:
+				n_mi += 1
+				var m: Mesh = (nd as MeshInstance3D).mesh
+				for si in m.get_surface_count():
+					var a := m.surface_get_arrays(si)
+					var ix = a[Mesh.ARRAY_INDEX]
+					out_tri += (ix.size() / 3) if ix != null and ix.size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		print("[tri] outside the space: %d meshes, %d triangles" % [n_mi, out_tri])
+		var parts := {}
+		var st4: Array = [s]
+		while not st4.is_empty():
+			var nd: Node = st4.pop_back()
+			for c in nd.get_children(): st4.append(c)
+			var tri := 0
+			if nd is GPUParticles3D and (nd as GPUParticles3D).is_visible_in_tree() and (nd as GPUParticles3D).emitting:
+				var gp := nd as GPUParticles3D
+				for di in gp.draw_passes:
+					var dm := gp.get_draw_pass_mesh(di)
+					if dm != null:
+						for si in dm.get_surface_count():
+							var ix = dm.surface_get_arrays(si)[Mesh.ARRAY_INDEX]
+							tri += ((ix.size() / 3) if ix != null and ix.size() > 0 else (dm.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3) * gp.amount
+			elif nd is CPUParticles3D and (nd as CPUParticles3D).is_visible_in_tree() and (nd as CPUParticles3D).emitting and (nd as CPUParticles3D).mesh != null:
+				var cp := nd as CPUParticles3D
+				for si in cp.mesh.get_surface_count():
+					var ix = cp.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX]
+					tri += ((ix.size() / 3) if ix != null and ix.size() > 0 else (cp.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3) * cp.amount
+			elif nd is MultiMeshInstance3D and (nd as MultiMeshInstance3D).is_visible_in_tree() and (nd as MultiMeshInstance3D).multimesh != null and (nd as MultiMeshInstance3D).multimesh.mesh != null:
+				var mm := (nd as MultiMeshInstance3D).multimesh
+				var vis := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+				for si in mm.mesh.get_surface_count():
+					var ix = mm.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX]
+					tri += ((ix.size() / 3) if ix != null and ix.size() > 0 else (mm.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3) * vis
+			if tri > 0:
+				var k := "%s %s" % [nd.get_class(), str(nd.get_path()).trim_prefix(str(s.get_path()))]
+				if nd is MultiMeshInstance3D and tri > 500000: print("[tri] big mm at ", (nd as Node3D).global_position, " mesh aabb ", (nd as MultiMeshInstance3D).multimesh.mesh.get_aabb(), " mat ", (nd as MultiMeshInstance3D).material_override, " smat ", (nd as MultiMeshInstance3D).multimesh.mesh.surface_get_material(0), " metas ", nd.get_meta_list(), " groups ", nd.get_groups())
+				if nd is MultiMeshInstance3D: k += " [%s x%d %s]" % [(nd as MultiMeshInstance3D).multimesh.mesh.get_class(), (nd as MultiMeshInstance3D).multimesh.instance_count, (nd as MultiMeshInstance3D).multimesh.mesh.resource_path.get_file()]
+				parts[k] = tri
+		var pk := parts.keys()
+		pk.sort_custom(func(a, b): return parts[a] > parts[b])
+		for k in pk.slice(0, 20): print("[tri] fx %-80s %9d" % [k, parts[k]])
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0
 		var n_all := 0
 		for f: String in Data.HOSTILE_FLEET_FILES:
-			for c in FleetCatalog.CLASSES:
+			for c in FleetCatalog.classes_of(f):   # (v13.389: no enemy cruiser or resupply)
 				n_all += 1
 				var id := FleetCatalog.id_of(f, c)
 				var mk := FleetCatalog.model_key(id)
@@ -9488,6 +9625,15 @@ func _run() -> void:
 		_check("v13.383: every batch-2 faction's scout, bomber, escort and frigate are enemy types with real models; the home fleets name only real enemy types, the stand-ins gone", fight_bad.is_empty() and homes_ok and no_ph, str(fight_bad))
 		var packs_ok: bool = Data.HOSTILE_FLEET_FILES.keys().all(func(g): return Packs.PACKS.has(FleetCatalog.pack_of(g)) and ResourceLoader.exists(str(Packs.PACKS[FleetCatalog.pack_of(g)]["probe"])))
 		_check("v13.383: a download pack per hostile faction (its probe file is there)", packs_ok, "")
+		var drop_ok := true
+		for f in FleetCatalog.HOSTILE_FACTIONS:
+			for c in Data.HOSTILE_DROP_CLASSES:
+				if not FleetCatalog.get_entry(FleetCatalog.id_of(f, c)).is_empty() or not ShipFactory.entry(FleetCatalog.model_key(FleetCatalog.id_of(f, c))).is_empty(): drop_ok = false
+			if FleetCatalog.of_faction(f).size() != 7: drop_ok = false
+		var homes_scouts := true
+		for h in ["Cybermorph home", "Solrath home"]:
+			for k in Data.HOME_FLEETS[h]: if not (str(k).ends_with("_scout") or str(k).ends_with("_bomber") or str(k).ends_with("_escort") or str(k).ends_with("_frigate")): homes_scouts = false
+		_check("v13.389: the enemy fleets have no cruiser or resupply (7 classes each, the models gone); Cybermorph and Solrath patrols fly scouts as fighters", drop_ok and homes_scouts, "")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -9500,7 +9646,7 @@ func _run() -> void:
 			var vis: Array = s.fleet_visitors.filter(func(v): return str(v["id"]).begins_with(fac.to_lower() + "_"))
 			var with_model: int = vis.filter(func(v): return is_instance_valid(v["node"]) and (v["node"] as Node).get_node_or_null("FleetModel") != null).size()
 			var foes: bool = str(Data.SYSTEMS[sid]["enemy_ships"]).contains(fac.to_lower() + "_scout")
-			_check("v13.383: in %s (%s's home) its own fleet flies: %d ships, %d with their model; its scouts and bombers patrol" % [sid, fac, vis.size(), with_model], vis.size() == 9 and with_model == 9 and foes, "")
+			_check("v13.383: in %s (%s's home) its own fleet flies: %d ships, %d with their model; its scouts and bombers patrol" % [sid, fac, vis.size(), with_model], vis.size() == FleetCatalog.classes_of(fac).size() and with_model == vis.size() and foes, "")
 			if not vis.is_empty():
 				var cap: Node3D = vis[0]["node"]
 				s.player.global_position = cap.global_position + Vector3(0, 500, 2200)
@@ -9513,7 +9659,7 @@ func _run() -> void:
 	if _flag("HL_SOLRATH"):   # v13.381 (owner brief "SOLRATH FLEET GLB (IMPORT)")
 		var bad: Array = []
 		var n_ok := 0
-		for c in FleetCatalog.CLASSES:
+		for c in FleetCatalog.classes_of("Solrath"):   # (v13.389: no enemy cruiser or resupply)
 			var id := FleetCatalog.id_of("Solrath", c)
 			var mk := FleetCatalog.model_key(id)
 			var pth: String = str(ShipFactory.GLB[mk][0]) if ShipFactory.GLB.has(mk) else ""
@@ -9528,7 +9674,7 @@ func _run() -> void:
 			print("[len] %s %.1f m nose-to-tail (span %.1f, height %.1f) %s" % [id, bx.size.z, bx.size.x, bx.size.y, pth])
 			if absf(bx.size.z - want) < want * 0.01 + 0.5 and ShipFactory.has_real_model(mk) and bool(FleetCatalog.get_entry(id).get("is_capital", false)) == (c == "Capital"): n_ok += 1
 			else: bad.append("%s %s" % [id, str(bx.size)])
-		_check("v13.381: Solrath: %d/9 fleet models in, real, the owner's length nose to tail, capital marked" % n_ok, n_ok == 9, str(bad))
+		_check("v13.381: Solrath: %d/7 fleet models in, real, the owner's length nose to tail, capital marked (v13.389: no cruiser or resupply)" % n_ok, n_ok == FleetCatalog.classes_of("Solrath").size(), str(bad))
 		var fight := ["solrath_scout", "solrath_bomber", "solrath_escort", "solrath_frigate"]
 		var f_ok: bool = fight.all(func(k): return Data.ENEMIES.has(k) and ShipFactory.has_real_model(str(Data.ENEMIES[k]["model"])) and k in Data.HOME_FLEETS["Solrath home"])
 		_check("v13.381: the Solrath scout, bomber, escort and frigate are fought in Solrath space (enemy types, real models, in the home fleet)", f_ok, "")
@@ -9541,7 +9687,7 @@ func _run() -> void:
 		var s := _sp()
 		var vis: Array = s.fleet_visitors.filter(func(v): return str(v["id"]).begins_with("solrath_"))
 		var with_model: int = vis.filter(func(v): return is_instance_valid(v["node"]) and (v["node"] as Node).get_node_or_null("FleetModel") != null).size()
-		_check("v13.381: in the Void System (Solrath's home) the Solrath fleet flies: %d ships, %d with their model" % [vis.size(), with_model], vis.size() == 9 and with_model == 9, "")
+		_check("v13.381: in the Void System (Solrath's home) the Solrath fleet flies: %d ships, %d with their model" % [vis.size(), with_model], vis.size() == FleetCatalog.classes_of("Solrath").size() and with_model == vis.size(), "")   # (v13.389: 7 classes)
 		if not vis.is_empty():   # a look at the capital
 			var cap: Node3D = vis[0]["node"]
 			s.player.global_position = cap.global_position + Vector3(0, 500, 2200)
@@ -18900,6 +19046,7 @@ func _asteroid_mining(s: SpaceSystem) -> void:
 		big_blocks and wear and t1 and t2 and t3 and gone and mined and blown and out_gone, "big %s wear %s 2 %s 4 %s 4 %s destroyed %s mined %s (gems %d) missile %s bound %s" % [big_blocks, wear, t1, t2, t3, gone, mined, gems.size(), blown, out_gone])
 
 ## v1.8e: average and worst script time per frame (process + physics) in the busy scenes.
+var _draws := {}
 func _probe(label: String, frames := 120) -> Dictionary:
 	var tot := 0.0
 	var worst := 0.0

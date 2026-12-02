@@ -115,6 +115,10 @@ const DERIVED_DECKS := [
 const PRESENCE := {"Capital": "patrol", "Cruiser": "patrol", "Destroyer": "patrol", "Frigate": "screen", "Escort": "screen",
 	"Resupply": "docked", "TroopTransport": "docked", "Scout": "traffic", "Bomber": "traffic"}
 
+## v13.389: the classes a faction's fleet has (the enemy fleets drop Data.HOSTILE_DROP_CLASSES).
+static func classes_of(faction: String) -> Array:
+	if faction in HOSTILE_FACTIONS: return CLASSES.filter(func(c): return not c in Data.HOSTILE_DROP_CLASSES)
+	return CLASSES
 static func id_of(faction: String, cls: String) -> String: return "%s_%s" % [faction.to_lower(), cls.to_lower()]
 
 static var _all := {}
@@ -148,7 +152,7 @@ static var _hostile := {}
 static func hostile_all() -> Dictionary:
 	if not _hostile.is_empty(): return _hostile
 	for f in HOSTILE_FACTIONS:
-		for c in CLASSES:
+		for c in classes_of(f):
 			var id := id_of(f, c)
 			_hostile[id] = {"id": id, "name": "%s %s" % [Data.HOSTILE_NAME.get(f, f), CLASS_NAME[c]], "faction": f, "class": c, "role": ROLE[c],
 				"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "HL_%s_Fleet_Sheet.png" % f, "token": "",
@@ -162,7 +166,7 @@ static func model_key(id: String) -> String:
 static func has_model(id: String) -> bool: return ShipFactory.GLB.has(model_key(id)) or not ShipFactory.hostile_fleet(model_key(id)).is_empty()
 static func model_ready(id: String) -> bool: return has_model(id) and ShipFactory.has_real_model(model_key(id))
 static func of_faction(faction: String) -> Array:
-	return CLASSES.map(func(c): return get_entry(id_of(faction, c)))
+	return classes_of(faction).map(func(c): return get_entry(id_of(faction, c)))
 ## The token-sheet crop box [x0, y0, x1, y1] (sheet pixels) of a ship, from tools/fleet/crop_tokens.py.
 static var _crops := {}
 static func crop(id: String) -> Array:
