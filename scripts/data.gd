@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.383"
+const VERSION := "v13.384"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1434,6 +1434,7 @@ const PATROL_SCAN_COOLDOWN := 120.0      # s before another patrol scan
 const REP_CONTRABAND := 4.0       # standing lost with the faction whose patrol / customs catches you
 const REP_SCAN_RUN := 2.0         # standing lost for running from a patrol scan ...
 const SCAN_RUN_HOSTILE := true    # ... and that patrol turns on you (guns and its hangar's fighters)
+const CAPITAL_FILM_BLASTS := 24   # v13.384: blasts running over a downed capital's hull before its rays and reactor go
 const CAPITAL_BLASTS := 9          # v13.327: a capital ship going down: big blasts chained across its hull
 const CAPITAL_BOOM_CLASSES := ["battleship", "cruiser", "frigate", "destroyer", "kaiju cruiser", "kaiju destroyer", "hive station"]
 const CAPITAL_LOOT := 8            # ... and this many extra loot drops (each 1-2 crates or valuables)
@@ -2767,6 +2768,8 @@ const BUNKER_WIDTH := 120.0     # v11.96: m: a bunker entrance (a facility witho
 ## v12.88 (owner: "those garages, those are facilities on the planet terrain"): what a facility's main building can be,
 ## [file in assets/bases3d, width x BUNKER_WIDTH]: the bunker tower or one of the three Tripo garages (HL_MECH_* files
 ## that were not mechs: tools/tripo_import.py, then shipkit repack to ~20-34k tris and 1024 px textures).
+const FACILITY_ONE_ASSET := "HL_Asset_BunkerPillar"   # v13.384: every planet facility is this one building (no gun-battery wings); "" = the old compound
+const FACILITY_ONE_W := 170.0   # m across, the same at every facility
 const FACILITY_MAIN := [["HL_Asset_BunkerPillar", 1.0], ["HL_FAC_Garage_ArticulatedLegs", 1.5], ["HL_FAC_Garage_HeavyRectangular", 1.7], ["HL_FAC_Garage_WarframeBlock", 1.4]]
 const DOOR_FILM_IN := 2.2       # v13.333 (owner: "a camera cutscene to hide the loading"): s the camera sweeps in to a door before it closes
 const DOOR_FILM_OUT := 2.6      # s it pulls back out to your ship when you come out
@@ -2896,6 +2899,13 @@ const SHELL_GROW_PLAYER := 0.7     # v13.362: off your own ship or mech (its shi
 const BOUNTY_ON_PLANET := true    # v13.261 (owner): some bounty targets have gone to ground on the system's world
 const BOUNTY_PLANET_SHARE := 0.5   # the share of bounties that are down on the planet
 const BOUNTY_PLANET_MECHS := [2, 3]
+## v13.384 (owner, Dec 2: "battling two battleships, one after the next ... they should be apart and higher in the air,
+## above the city"; "too many red targets at once ... lag"): an invasion's battleships over a world sit side by side this
+## far apart (m, centre to centre) and this high over the ground at the point; each keeps at most this many of its
+## fighters out at once, and a wave on a world has at most BOUNTY_PLANET_LIVE fighters in the air (the rest come later).
+const PLANET_BS_GAP := 3600.0
+const PLANET_BS_ALT := 1800.0
+const PLANET_CARRIER_OUT := 2
 const BOUNTY_PLANET_LIVE := 6    # v13.267 (owner: "very laggy"): fighters of a planet bounty's wave in the air at once (the rest come as reinforcements)   # their mechs on the ground at the first / last point
 const CREW_ROUTINES := true        # v13.262 (owner: "the Sims engine"): crew walk between work spots on their deck
 const CREW_GENERIC := 4           # crew at work on a deck whose faction has no crew pictures yet (its own people in gear)

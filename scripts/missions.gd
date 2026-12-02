@@ -727,9 +727,10 @@ static func tick(space: SpaceSystem, dt: float) -> void:
 				var wv2: Array = m["waves"][mini(stage, (m["waves"] as Array).size() - 1)]
 				count = int(wv2[0])
 				tier = int(wv2[1])
-				m["queue"] = maxi(0, count - Data.BOUNTY_WAVE_LIVE)
+				var cap2: int = Data.BOUNTY_PLANET_LIVE if on_land(m) else Data.BOUNTY_WAVE_LIVE   # v13.384 (owner: lag on New Terra): fewer at once on a world
+				m["queue"] = maxi(0, count - cap2)
 				m["qtier"] = tier
-				count = mini(count, Data.BOUNTY_WAVE_LIVE)
+				count = mini(count, cap2)
 			if kind == "bounty" and m.has("rank"):   # v11.97 (owner): the wave for this level and point
 				var wv: Array = Data.BOUNTY_WAVES[int(m["rank"])][mini(stage, 1)]
 				count = int(wv[0]) + (1 if last else 0)
@@ -748,8 +749,10 @@ static func tick(space: SpaceSystem, dt: float) -> void:
 				for fp in foot: space._soldierify(fp, str(m["faction"]))
 				m["need"] = int(m["need"]) + foot.size()
 			if kind == "planet_invasion":   # GOLD: their battleships, already in the atmosphere (the ones not yet destroyed)
-				for bi in int(m.get("left", 1)) - int(m.get("bs_down", 0)):
-					var bs: Dictionary = space.spawn_planet_capital(at + Vector3(bi * 500.0 - 250.0, 400.0, 300.0), str(m["faction"]), stage)
+				var nbs: int = int(m.get("left", 1)) - int(m.get("bs_down", 0))
+				for bi in nbs:   # v13.384 (owner: "apart and higher, above the city"): side by side, well clear of each other and the towers
+					var bx: float = (float(bi) - float(nbs - 1) * 0.5) * Data.PLANET_BS_GAP
+					var bs: Dictionary = space.spawn_planet_capital(Vector3(at.x + bx, space._ground(at.x + bx, at.z + 900.0) + Data.PLANET_BS_ALT, at.z + 900.0), str(m["faction"]), stage)
 					if not bs.is_empty(): m["need"] = int(m["need"]) + 1
 			m["killed"] = 0
 			m["spawned"] = stage

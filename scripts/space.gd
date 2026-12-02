@@ -1375,7 +1375,7 @@ func _tile_wild_capital(force := false) -> Dictionary:
 	var a := rng.randf() * TAU
 	var x := clampf(player.global_position.x + cos(a) * 2600.0, -Surface.EDGE + 600.0, Surface.EDGE - 600.0)
 	var z := clampf(player.global_position.z + sin(a) * 2600.0, -Surface.EDGE + 600.0, Surface.EDGE - 600.0)
-	var e := spawn_planet_capital(Vector3(x, _ground(x, z) + 650.0, z), fac, -8)
+	var e := spawn_planet_capital(Vector3(x, _ground(x, z) + Data.PLANET_BS_ALT, z), fac, -8)   # v13.384: high over the city
 	if e.is_empty(): return e
 	e["wild"] = true
 	for f in spawn_mission_group(Vector3(x, _ground(x, z) + 450.0, z), fac, 6, Data.PATROL_MAX_SLOT, "", -8):
@@ -7235,6 +7235,9 @@ func _npc_hit(e: Dictionary, dmg: float) -> void:
 		clash_log.append("down %s" % n.name)
 		message.emit("%s is destroyed!" % n.name)
 	n.set_meta("kind", "wreck")
+	if e["def"].get("capital", false):   # v13.384: shot down by your side: the same finale
+		_capital_film(n)
+		return
 	var tw := n.create_tween()
 	tw.tween_property(n, "scale", Vector3.ONE * 0.05, 0.6 if e["def"].get("capital", false) else 0.35).set_ease(Tween.EASE_IN)
 	tw.tween_callback(n.queue_free)
@@ -10958,6 +10961,7 @@ func _blast(at: Vector3, spec: Array, kind := "") -> void:
 		blast_pending.append({"t": float(spec[4]) * (k + 1), "at": at + Vector3(_rng.randfn(0, 1), _rng.randfn(0, 1), _rng.randfn(0, 1)) * size * 0.14, "size": size * _rng.randf_range(0.3, 0.55)})
 
 func _update_blasts(dt: float) -> void:
+	if not cap_films.is_empty(): _tick_capital_films(dt)   # v13.384
 	for i in range(blast_pending.size() - 1, -1, -1):
 		var q: Dictionary = blast_pending[i]
 		q["t"] -= dt
@@ -11494,6 +11498,9 @@ func _destroy_unit(e: Dictionary) -> void:
 	Missions.on_kill(self, e)   # v1.5f: a bounty wanted dead is paid here
 	if target == n: target = null
 	n.set_meta("kind", "wreck")
+	if str(e["def"].get("class", "")) in Data.CAPITAL_BOOM_CLASSES and not e.has("part_role"):   # v13.384: the hull stays while it goes up
+		_capital_film(n)
+		return
 	if _breakup(e):   # v11.67 (owner, Freelancer: "really good explosions for the fighters"): the ship breaks into burning pieces
 		n.visible = false
 		n.queue_free()
@@ -11675,6 +11682,8 @@ func _update_enemies(dt: float) -> void:
 		if walker and _sea_at(n.global_position.x + e["vel"].x * dt * 8.0, n.global_position.z + e["vel"].z * dt * 8.0) and not _sea_at(n.global_position.x, n.global_position.z): e["vel"] = Vector3.ZERO   # it does not walk into the sea
 		n.global_position += e["vel"] * dt
 		if walker and surface_mode: n.global_position.y = _ground(n.global_position.x, n.global_position.z) + Data.WALKER_STAND * float(e.get("stand_k", 1.0))   # (v1.9i: a boss stands taller)
+		if surface_mode and e.get("planet_invader", false):   # v13.384 (owner: "they're way too low ... above the city"): it holds its height over the ground
+			n.global_position.y = maxf(n.global_position.y, _ground(n.global_position.x, n.global_position.z) + Data.PLANET_BS_ALT * 0.85)
 		var sees := not boarding or board_los(n)   # v13.169: inside, nobody locks on or fires at you through a wall
 		if d.get("missiles", false) and e["aggro"] and sees and controls and warp_state != "on" and dist < Data.ENEMY_MISSILE_RANGE:
 			if not e.has("mcd"): e["mcd"] = _rng.randf_range(Data.ENEMY_MISSILE_EVERY[0], Data.ENEMY_MISSILE_EVERY[1]) * 0.5
@@ -13237,7 +13246,8 @@ func _film_fx(mesh: Mesh, col: Color, kind: int, width := 0.14) -> MeshInstance3
 	return mi
 
 var film_fx_seen := {}   # (tests) which parts of the finale played: rays, flash, rings
-func _film_finale(F: Dictionary, t: float, at: Vector3, r: float) -> void:
+func _film_finale(F: Dictionary, t: float, at: Vector3, r: float, rel := false) -> void:
+	var t0 := 0.0 if rel else t   # (v13.384: the blast queue counts down from now; the escape film keeps its own timing)
 	var t_rays := Data.ESCAPE_FILM_RAYS_AT
 	var t_boom := Data.ESCAPE_FILM_BOOM_AT
 	# the light rays and the glow inside, growing until the reactor goes
@@ -13297,7 +13307,7 @@ func _film_finale(F: Dictionary, t: float, at: Vector3, r: float) -> void:
 			var sp3 := _rng.randf_range(0.7, 1.0)
 			for st3 in 4:   # (each one a fireball travelling out: four blasts further and further along its line)
 				var f3 := float(st3) / 3.0
-				blast_pending.append({"t": t + 0.1 + f3 * 1.3 / sp3, "at": at + dir3 * r * lerpf(0.8, 5.5, f3) * sp3, "size": r * lerpf(0.5, 0.25, f3), "full": st3 == 0, "fire": true})
+				blast_pending.append({"t": t0 + 0.1 + f3 * 1.3 / sp3, "at": at + dir3 * r * lerpf(0.8, 5.5, f3) * sp3, "size": r * lerpf(0.5, 0.25, f3), "full": st3 == 0, "fire": true})
 		# ... and the ring of fire racing out flat (in the shock ring's own plane)
 		var tilt0 := _film_ring_basis(at)
 		var na := Data.ESCAPE_FILM_FIRE_RING
@@ -13306,7 +13316,7 @@ func _film_finale(F: Dictionary, t: float, at: Vector3, r: float) -> void:
 			for a4 in na:
 				var ang := TAU * (float(a4) + 0.5 * float(st4 % 2)) / float(na)
 				var pos4 := at + tilt0 * Vector3(cos(ang), 0.0, sin(ang)) * r * lerpf(1.3, Data.ESCAPE_FILM_RING_R * 0.85, f4)
-				blast_pending.append({"t": t + 0.2 + f4 * Data.ESCAPE_FILM_RING_S * 0.55, "at": pos4, "size": r * lerpf(0.55, 0.3, f4), "full": a4 % 4 == 0 and st4 < 3, "fire": true})
+				blast_pending.append({"t": t0 + 0.2 + f4 * Data.ESCAPE_FILM_RING_S * 0.55, "at": pos4, "size": r * lerpf(0.55, 0.3, f4), "full": a4 % 4 == 0 and st4 < 3, "fire": true})
 		hit_shake = 1.4
 		Sfx.play("explosion", 3.0, 0.45)
 		Sfx.play("explosion", 0.0, 0.7)
@@ -13332,7 +13342,7 @@ func _film_finale(F: Dictionary, t: float, at: Vector3, r: float) -> void:
 		film_fx_seen["rings"] = true
 		for k2 in 6:   # the last fires bursting round the fireball
 			var o := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.4, 0.4), _rng.randf_range(-1, 1)).normalized() * r * _rng.randf_range(0.6, 1.4)
-			blast_pending.append({"t": t + 0.15 + 0.12 * k2, "at": at + o, "size": r * 0.6})
+			blast_pending.append({"t": t0 + 0.15 + 0.12 * k2, "at": at + o, "size": r * 0.6})
 	if bool(F.get("boom", false)):
 		var e := t - float(F["t_boom"])
 		var flash0 = F.get("flash")
@@ -13975,18 +13985,48 @@ func fire_slot(i: int) -> bool:
 ## as well as multiple drops"): a capital ship (battleship, cruiser, fleet ship) goes up like the mission battleship:
 ## a chain of big blasts across the hull, the fire burst, the screen flash and shake, then a spread of loot.
 var capital_booms := 0   # (tests)
+## v13.384 (owner, Dec 2: "the explosion wasn't good ... the light rays coming out ... you should still see the ship there
+## while all the explosions are happening; only when the explosions and particles dissipate does the main ship disappear"):
+## a capital ship shot down in a fight goes up like the boarding escape's Death Star finale, without taking the camera:
+## blasts chain over the hull (the ship still there), the light rays break out and the glow swells, then the reactor:
+## flash, fire flung out, the fire ring and shock rings. The hull is hidden only in the final blast and freed when the
+## effects have faded.
+var cap_films: Array = []   # {ship, t, at, r}
+var cap_films_done := 0     # (checks)
+func _capital_film(n: Node3D) -> void:
+	var at := n.global_position
+	var r := clampf(maxf(float(n.get_meta("radius", 60.0)), ShipFactory._aabb(n, Transform3D.IDENTITY).get_longest_axis_size() * n.scale.x * 0.5), 40.0, 900.0)
+	var nb := Data.CAPITAL_FILM_BLASTS
+	for k in nb:   # the chain of blasts over the hull, faster and bigger toward the end
+		var f := float(k) / float(nb - 1)
+		var o := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * r * 0.55
+		blast_pending.append({"t": 0.2 + (Data.ESCAPE_FILM_RAYS_AT - 0.4) * pow(f, 0.8), "at": at + o, "size": r * lerpf(0.25, 0.6, f), "full": k % 3 == 0})
+	cap_films.append({"ship": n, "t": 0.0, "at": at, "r": r})
+
+func _tick_capital_films(dt: float) -> void:
+	for i in range(cap_films.size() - 1, -1, -1):
+		var F: Dictionary = cap_films[i]
+		F["t"] = float(F["t"]) + dt
+		var t := float(F["t"])
+		var sh = F.get("ship")
+		if is_instance_valid(sh) and not bool(F.get("boom", false)):   # (the burning hull drifts and lists a little)
+			(sh as Node3D).global_position.y -= dt * float(F["r"]) * 0.02
+			(sh as Node3D).rotate_object_local(Vector3(0, 0, 1), dt * 0.03)
+		_film_finale(F, t, F["at"], float(F["r"]), true)
+		if t >= Data.ESCAPE_FILM_S:
+			for kk in ["glow", "flash"]: if is_instance_valid(F.get(kk, null)): (F[kk] as Node).queue_free()
+			for arr in [F.get("rays", []), F.get("rings", [])]:
+				for nn in arr: if is_instance_valid(nn): (nn as Node).queue_free()
+			if is_instance_valid(sh): (sh as Node).queue_free()
+			cap_films.remove_at(i)
+			cap_films_done += 1
+
 func _capital_down(at: Vector3, radius: float, reward: int) -> void:
 	capital_booms += 1
 	var r := clampf(radius, 40.0, 400.0)
-	for k in Data.CAPITAL_BLASTS:
-		blast_pending.append({"t": 0.22 * k, "at": at + Vector3(_rng.randfn(0, 1), _rng.randfn(0, 0.4), _rng.randfn(0, 1)) * r * 0.8, "size": r * _rng.randf_range(0.6, 1.0), "full": true})
-	for k in Data.CAPITAL_BLASTS:   # (and white-hot pops between them)
-		blast_pending.append({"t": 0.11 + 0.22 * k, "at": at + Vector3(_rng.randfn(0, 1), _rng.randfn(0, 0.4), _rng.randfn(0, 1)) * r * 0.7, "size": r * _rng.randf_range(0.8, 1.3), "fire": true})
-	_explode(at, maxf(radius, 60.0))
-	_blast(at, [r * 1.4, 30, 24, 6, 0.18], "capital")   # the core goes up: one huge fireball
-	_burst_fx(at, r * 4.0, 2.0)
-	hit_shake = 1.0
-	screen_flash = maxf(screen_flash, 0.9)
+	# v13.384: the blasts, rays and the reactor are the capital film's now (_capital_film): the first hits only here
+	_explode(at, maxf(radius * 0.4, 40.0))
+	hit_shake = 0.5
 	for i in Data.CAPITAL_LOOT:
 		var p := at + Vector3(_rng.randfn(0, 1), _rng.randfn(0, 0.3), _rng.randfn(0, 1)) * r * 0.5
 		_drop_loot(p, maxi(200, reward / 3), false)
@@ -17884,6 +17924,8 @@ func spawn_planet_capital(at: Vector3, faction: String, stage: int) -> Dictionar
 	if e.is_empty(): return e
 	e["mission"] = stage
 	e["planet_invader"] = true   # v12.58: board it to destroy it (its shield down, dock)
+	for c in carriers:   # v13.384 (owner: "too many red targets ... lag"): over a world it sends out only a few fighters at a time
+		if c["ent"] == e: c["out"] = mini(int(c["out"]), Data.PLANET_CARRIER_OUT)
 	return e
 
 func _spawn_capital(kind: String, role: String, p: Vector3, home: Vector3, faction: String) -> Dictionary:

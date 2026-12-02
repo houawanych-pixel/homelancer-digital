@@ -208,9 +208,10 @@ static func has_surface(planet_id: String) -> bool:
 	return PLANETS.has(planet_id)
 
 static func grid(planet_id: String) -> int:
-	return int(PLANETS[planet_id]["grid"])
+	return maxi(1, int(PLANETS.get(planet_id, {}).get("grid", 1)))   # v13.384: an unknown world is one square (was an error every frame, gigabytes of log)
 
 static func biome(planet_id: String, tile: int) -> Dictionary:
+	if not PLANETS.has(planet_id): return BIOMES.values()[0]   # v13.384 (same)
 	return BIOMES[PLANETS[planet_id]["tiles"][tile]]
 
 static func tile_name(planet_id: String, tile: int) -> String:
@@ -511,6 +512,8 @@ static func compound(site: Dictionary) -> Array:
 	var mains: Array = Data.FACILITY_MAIN
 	var main: Array = mains[rng.randi() % mains.size()]
 	var mw: float = W * float(main[1])
+	if Data.FACILITY_ONE_ASSET != "":   # v13.384 (owner, Dec 2: "just keep one, not the longer pieces attached ... one asset, proper size: some are smaller, some bigger"): one building, one size
+		return [[Data.FACILITY_ONE_ASSET, Vector2.ZERO, Data.FACILITY_ONE_W, turn, Vector3.ONE]]
 	var out: Array = [[str(main[0]), Vector2.ZERO, mw, turn, Vector3.ONE]]
 	var lw := W * Data.BUNKER_WALK_W
 	for k in 2:

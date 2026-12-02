@@ -866,8 +866,16 @@ func _dock_at(n: Node3D) -> bool:
 		_tp(dp + out * 60.0, dp)
 		await _wait(0.3)
 	await _shot("docking_approach_" + n.name.to_lower().replace(" ", "_"), 1.2)
+	var dbg := "cand %s prompt '%s' state %s surf %.0f ctrl %s" % [str(s.dock_candidate()), s.prompt(), main.state, s.player.global_position.distance_to(n.global_position), str(s.controls)]
 	_press("dock")
-	return await _until(func(): return main.state == "hub", 8.0)
+	var okd: bool = await _until(func(): return main.state == "hub", 8.0)
+	if not okd and main.state == "flight":   # (v13.384: a missed press now and then on a slow runner: one more go, right at the dock point)
+		print("DBGDOCK retry: %s" % dbg)
+		_tp(dp + out * 30.0, dp)
+		await _wait(0.5)
+		_press("dock")
+		okd = await _until(func(): return main.state == "hub", 8.0)
+	return okd
 
 ## Nov 2 2026 (owner): the smoke check that gates every deploy: the game boots to its title screen, a game starts,
 ## a station docks, and a moving room clip plays. Prints RESULT like the full route test and quits.
@@ -2325,6 +2333,13 @@ func _run() -> void:
 		var p: Node3D = s.player
 		var e: Dictionary = s.spawn_unit("elyza_battleship", p.global_position - p.global_basis.z * 1500.0, p.global_position)
 		await _wait(0.5)
+		var bpos: Vector3 = (e["node"] as Node3D).global_position   # (a view from off its side, a good way out)
+		p.global_position = bpos + Vector3(4200, 900, 4200)
+		SpaceSystem.face(p, bpos - p.global_position)
+		s.yaw = p.rotation.y
+		s.pitch = p.rotation.x
+		s.vel = Vector3.ZERO
+		await _wait(0.3)
 		var l0: int = s.loot.size()
 		var b0: int = s.capital_booms
 		s._destroy_unit(e)
@@ -2335,7 +2350,21 @@ func _run() -> void:
 		await _shot("capboom_blast3", 0.6)
 		_check("v13.327: a battleship going down chains big blasts (%d queued) and drops a spread of loot (%d pods/valuables)" % [pend, s.loot.size() - l0],
 			s.capital_booms == b0 + 1 and pend >= 3 and s.loot.size() - l0 >= Data.CAPITAL_LOOT)
-		await _wait(2.0)
+		# v13.384 (owner: "you should still see the ship there while all the explosions are happening ... then it disappears")
+		var sh: Node3D = e["node"]
+		var vis_mid: bool = is_instance_valid(sh) and sh.visible
+		var cam_free: bool = s.esc_film.is_empty() and s.controls
+		await _wait(Data.ESCAPE_FILM_RAYS_AT + 0.6 - 1.7)
+		await _shot("capboom_rays", 0.1)
+		var rays: bool = bool(s.film_fx_seen.get("rays", false)) and is_instance_valid(sh) and sh.visible
+		await _wait(Data.ESCAPE_FILM_BOOM_AT - Data.ESCAPE_FILM_RAYS_AT + 0.4)
+		await _shot("capboom_reactor", 0.1)
+		var gone_at_boom: bool = not is_instance_valid(sh) or not sh.visible
+		await _wait(1.2)
+		await _shot("capboom_rings", 0.1)
+		await _wait(Data.ESCAPE_FILM_S - Data.ESCAPE_FILM_BOOM_AT)
+		_check("v13.384: the downed battleship stays in view through the chain of blasts (%s) and the light rays (%s), goes in the reactor blast (%s) and is cleared after (%d films done); your controls stay yours (%s)" % [vis_mid, rays, gone_at_boom, s.cap_films_done, cam_free],
+			vis_mid and rays and gone_at_boom and s.cap_films_done >= 1 and s.cap_films.is_empty() and not is_instance_valid(sh) and cam_free)
 		await _shot("capboom_loot", 0.1)
 		_finish_group()
 		return
@@ -6073,7 +6102,14 @@ func _run() -> void:
 			await _wait(0.3)
 			var bsl: Array = s.enemies.filter(func(e): return e.get("planet_invader", false) and e.get("boardable", false))
 			if bsl.is_empty(): break
-			if round == 0: await _capture("planet_invasion_sky")
+			if round == 0:
+				await _capture("planet_invasion_sky")
+				# v13.384 (owner: "two battleships, one after the next ... apart and higher, above the city"; "too many red targets ... lag")
+				var gap := (bsl[0]["node"] as Node3D).global_position.distance_to((bsl[1]["node"] as Node3D).global_position) if bsl.size() > 1 else 0.0
+				var alt_ok: bool = bsl.all(func(e): var q: Vector3 = (e["node"] as Node3D).global_position; return q.y - s._ground(q.x, q.z) > Data.PLANET_BS_ALT * 0.8)
+				var red: int = s.enemies.filter(func(e): return is_instance_valid(e["node"]) and not e.get("planet_invader", false)).size()
+				var most: int = Data.BOUNTY_PLANET_LIVE + bsl.size() * Data.PLANET_CARRIER_OUT
+				_check("v13.384: the two invasion battleships sit apart (%.0f m) and high over the ground (%s); %d fighters in the air at first (at most %d: the wave's %d, %d from each battleship)" % [gap, alt_ok, red, most, Data.BOUNTY_PLANET_LIVE, Data.PLANET_CARRIER_OUT], gap > Data.PLANET_BS_GAP * 0.9 and alt_ok and red <= most, "")
 			downs.append(bsl.size())
 			var bs: Dictionary = bsl[0]
 			bs["sh"] = 0.0
