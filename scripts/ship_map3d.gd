@@ -29,6 +29,9 @@ var plan_mi: MeshInstance3D
 var _plan_shown := ""
 var plan_decks := {}     # deck name -> its plan picture (the next deck's plan when you go up or down)
 var _route_t := 0.0
+var foot := Rect2()      # v13.382: the ship's footprint (x, z) for the lettered grid
+const GRID_N := 10
+var fit_r := 0.0          # v13.382: the radius the camera must show whole (0: the ship's own)
 
 func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dictionary = {}, decks: Dictionary = {}) -> void:
 	plan_decks = decks
@@ -152,6 +155,7 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 	world_root.add_child(route_root)
 	center = (lo + hi) * 0.5
 	radius = maxf(200.0, (hi - lo).length() * 0.5)
+	foot = Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)
 	you.scale = Vector3.ONE * clampf(radius / 1500.0, 0.35, 1.2)   # v13.141 (owner: "arrow marker too big")
 	goal.scale = Vector3.ONE * clampf(radius / 1500.0, 0.35, 1.2)
 	for dn in door_nodes: (dn[0] as MeshInstance3D).scale = Vector3.ONE * clampf(radius / 900.0, 0.6, 3.0)
@@ -241,7 +245,7 @@ func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal
 		goal.visible = true
 		goal.position = (goal_at as Vector3) + Vector3(0, 40, 0)
 	else: goal.visible = false
-	var dist := radius * 2.6 / maxf(0.5, zoom)
+	var dist := maxf(radius * 2.6, fit_r / sin(deg_to_rad(cam.fov * 0.5)) * 1.02) / maxf(0.5, zoom)   # v13.382: the full-screen map fits the lettered grid
 	var look := center.lerp(ppos, clampf((zoom - 1.0) / 2.0, 0.0, 1.0)) + pan   # zoomed in, it closes on you (v13.170: plus the two-finger pan)
 	look.y = deck_y
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -374,3 +378,24 @@ func room_at(px: Vector2, seen: Dictionary, reach := 48.0) -> String:
 			bd = d
 			best = str(sp["key"])
 	return best
+
+## v13.382 (owner: "it should have all the letters so you can pinpoint exactly where you're at on the grid"): the
+## map's grid is a square over the ship, A-J across (x) and 1-10 down (z), like the system map.
+func grid_square() -> Rect2:
+	var side := maxf(foot.size.x, foot.size.y) * 1.06
+	return Rect2(foot.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))
+
+## The square's name at a world point ("C4"), or "" off the grid.
+func grid_cell(p: Vector3) -> String:
+	var g := grid_square()
+	if g.size.x <= 0.0: return ""
+	var c := int(floor((p.x - g.position.x) / g.size.x * GRID_N))
+	var r := int(floor((p.z - g.position.y) / g.size.y * GRID_N))
+	if c < 0 or r < 0 or c >= GRID_N or r >= GRID_N: return ""
+	return "ABCDEFGHIJ"[c] + str(r + 1)
+
+## A world point at deck height on the map picture (720 px), or null behind the camera.
+func on_pic(x: float, z: float, y: float):
+	var w := Vector3(x, y, z)
+	if cam == null or cam.is_position_behind(w): return null
+	return cam.unproject_position(w)

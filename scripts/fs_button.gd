@@ -42,6 +42,8 @@ func slot() -> Rect2:
 		return Rect2(S.x * 0.5 - WIDTH * 0.5, MARGIN, WIDTH, SIZE)
 	if m != null and str(m.get("state")) == "map" and m.get("navmap") != null and (m.navmap as CanvasItem).visible:   # v12.61 (owner): on the map, up top, left of the mission block
 		return m.navmap.fs_rect()
+	if m != null and str(m.get("state")) == "flight" and m.get("hud") != null and (m.hud as CanvasItem).visible and m.hud.has_method("fmap_full") and m.hud.fmap_full():   # v13.382: the ship map's top bar, like the system map
+		return m.hud.fmap_fs_rect()
 	if m != null and str(m.get("state")) == "flight" and m.get("hud") != null and (m.hud as CanvasItem).visible:
 		var key := "fs_exit_slot" if on else "fs_slot"   # v11.58 (owner): FULL SCREEN in the top bar; EXIT FULL at the right end of the bottom row
 		var r: Rect2 = m.hud.get(key) if m.hud.get(key) != null else Rect2()

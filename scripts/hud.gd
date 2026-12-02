@@ -804,6 +804,13 @@ func _layout() -> void:
 			buttons.clear()
 			buttons.merge(keep)
 			buttons["pmap_close"] = Rect2(mr.end.x - 106, mr.end.y - 50, 96, 42)   # v12.0 (owner: FULL SCREEN covered CLOSE): bottom right
+			if space.boarding and fmap_full():   # v13.382: the system map's buttons, and COMMS to call Evee
+				var g := _fmap_geo(mr)
+				buttons.erase("pmap_close")
+				for id in g["btn"]: buttons[id] = g["btn"][id]
+				var rows: Array = _fmap_rooms()
+				for i in mini(rows.size(), int(g["rows"])): buttons["pmap_room%d" % i] = Rect2(g["list"].position + Vector2(6, 64 + i * 42), Vector2(g["list"].size.x - 12, 38))
+				return
 			if space.boarding and _fleet_map_open():
 				buttons["pmap_view"] = Rect2(mr.end.x - 176, mr.position.y + 70, 160, 42)   # v13.129: 3D / PLAN
 				if pmap_3d: buttons["pmap_evee"] = Rect2(mr.end.x - 176, mr.position.y + 118, 160, 42)   # v13.130: Evee marks the next step
@@ -1591,6 +1598,10 @@ func _corner(id: String, label: String, icon: String, col: Color, active := fals
 
 ## v1.8y (owner): the planet map: the sectors (with their land), every base (tap one = fly there), you, and the job.
 func planet_map_rect() -> Rect2:
+	if fmap_full():   # v13.382 (owner: "one universal look"): the ship map fills the screen like the system map (a call keeps its window on the right)
+		var right := S.x - 12.0
+		if not slots["r"].is_empty(): right = side_rect("r").position.x - 8.0
+		return Rect2(12, 12, right - 12.0, S.y - 24.0)
 	var side := minf(S.y - 40.0, S.x * 0.62)
 	return Rect2(S.x * 0.5 - side * 0.5, S.y * 0.5 - side * 0.5, side, side)
 
@@ -3431,12 +3442,18 @@ func _fleet_map3d(inner: Rect2) -> void:
 	var goal = null
 	var bc = fl.get("beacon")
 	if bc != null and is_instance_valid(bc): goal = (bc as Node3D).global_position - Vector3(0, 15, 0)
+	map3d.fit_r = map3d.grid_square().size.x * 0.56 if fmap_full() else 0.0
 	map3d.refresh(fl.get("seen", {}), Boarding.deck_y(pp), pp, -space.player.global_basis.z, goal, pmap_yaw, pmap_pitch, pmap_zoom, space.escape_pilot)
 	var steps: Array = space.fleet_route() if bool(fl.get("wp_on", false)) else []   # v13.130: only Evee's next step
 	if not steps.is_empty(): steps = [steps[0]]
 	map3d.set_route(pp, steps)
 	var side := minf(inner.size.x, inner.size.y)
 	var r := Rect2(inner.position + (inner.size - Vector2(side, side)) * 0.5, Vector2(side, side))
+	var want := Vector2i(720, 720)
+	if fmap_full():   # v13.382: the full-screen map uses the whole space (the picture takes its shape)
+		r = inner
+		want = Vector2i(clampi(int(720.0 * inner.size.x / maxf(1.0, inner.size.y)), 360, 1600), 720)
+	if map3d.size != want: map3d.size = want
 	draw_texture_rect(map3d.get_texture(), r, false)
 	_map3d_rect = r
 	# v13.380 (owner: "the letters on the map"): the rooms' names, like the system map; the one you picked in gold
@@ -3445,7 +3462,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 	spots.sort_custom(func(a, b): return str(a["key"]) == str(pick.get("key", "")) and str(b["key"]) != str(pick.get("key", "")))   # (the picked one is written first, always)
 	var taken: Array = []   # names already written: one that would cover another waits for you to zoom in
 	for sp in spots:
-		var at: Vector2 = r.position + (sp["at"] as Vector2) / 720.0 * r.size
+		var at: Vector2 = r.position + (sp["at"] as Vector2) / Vector2(map3d.size) * r.size
 		if not r.has_point(at): continue
 		var box := Rect2(at + Vector2(-float(str(sp["label"]).length()) * 4.6, -15), Vector2(float(str(sp["label"]).length()) * 9.2, 19))
 		var hit := false
@@ -3455,6 +3472,9 @@ func _fleet_map3d(inner: Rect2) -> void:
 		var is_pick: bool = str(pick.get("key", "")) == str(sp["key"])
 		var col := Color(1.0, 0.82, 0.25) if is_pick else (Color(WHITE, 0.9) if bool(sp["seen"]) else Color(CYAN_HI, 0.55))
 		_text(at + Vector2(-60, 0), str(sp["label"]), 10 if not is_pick else 12, col, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	if fmap_full():   # v13.382: the full-screen map has its own legend, list and bars
+		_text(Vector2(inner.position.x, inner.end.y - 6.0), "tap a room: go there  ·  drag: turn  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: turn  ·  wheel: zoom  ·  right-drag: pan", 11, Color(CYAN_HI, 0.6), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+		return
 	var lx := inner.position.x + 4.0
 	var ly := inner.position.y + 60.0
 	for row in [[ShipMap3D.COL["mech"], "MECH"], [ShipMap3D.COL["pilot"], "PILOT"], [ShipMap3D.COL["lift"], "LIFT"], [Color(ShipMap3D.FOG, 0.5), "NOT SEEN"]]:
@@ -3485,7 +3505,7 @@ var _pmap_mouse := false
 var _pmap_mouse_pan := false
 var _pinch_lock := false              # v13.170: two fingers went down: the one left over doesn't turn the map
 var pmap_3d := true                   # v13.129: the fleet map opens as the 3D model (PLAN: the deck picture)
-var pmap_yaw := 0.6
+var pmap_yaw := 0.0   # v13.382: north (the bow) up, like the system map (was 0.6)
 var pmap_pitch := 0.9
 var map3d: ShipMap3D
 var _map3d_rect := Rect2()            # v13.380: where the 3D map picture was drawn
@@ -3515,7 +3535,7 @@ func _pmap_clamp() -> void:
 ## another deck). Tap it again to clear it.
 func _map3d_tap(p: Vector2) -> void:
 	if not pmap_3d or map3d == null or not _map3d_rect.has_point(p) or space == null or not space.board.has("fleet"): return
-	var px := (p - _map3d_rect.position) / _map3d_rect.size * 720.0
+	var px := (p - _map3d_rect.position) / _map3d_rect.size * Vector2(map3d.size)
 	var key := map3d.room_at(px, space.board["fleet"].get("seen", {}))
 	if key == "": return
 	space.message.emit(space.fleet_pick(key))
@@ -3604,6 +3624,7 @@ func _pmap_gesture(e: InputEvent) -> bool:
 				pmap_zoom = 1.0
 				pmap_c = Vector2(0.5, 0.5)
 				if map3d != null: map3d.pan = Vector3.ZERO
+				pmap_yaw = 0.0
 				return true
 	if e is InputEventMouseMotion and _pmap_mouse and _tap_from.has(-1): _tap_from[-1][1] = float(_tap_from[-1][1]) + (e.relative as Vector2).length()
 	if e is InputEventMouseMotion and _pmap_mouse and pmap_3d and not DisplayServer.is_touchscreen_available():
@@ -3692,6 +3713,9 @@ func _fleet_map(mr: Rect2) -> void:
 	if _plan_tex_path != path:
 		_plan_tex_path = path
 		_plan_tex = load(path) if ResourceLoader.exists(path) else null
+	if fmap_full():
+		_fleet_map_full(mr, deck)
+		return
 	draw_rect(mr.grow(-2), Color(0.01, 0.035, 0.09))
 	_box(mr, Color(0.01, 0.04, 0.1, 1.0), Color(CYAN, 0.8), 12, 2)
 	_text(mr.position + Vector2(18, 34), str(space.board.get("ship", "SHIP")).to_upper(), 22, WHITE)
@@ -3743,3 +3767,158 @@ func _fleet_map(mr: Rect2) -> void:
 		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9 if has else 0.15))
 		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9), false, 1.5)
 		_text(cr.position + Vector2(0, 16), ShipInterior.KEY_NAME[k], 10, Color(0.05, 0.05, 0.05) if has else Color(ShipInterior.KEY_COL[k], 0.8), HORIZONTAL_ALIGNMENT_CENTER, 60)
+
+# ------------------------------------------------------------------ v13.382: the ship map, the system map's look
+## Owner (Dec 1 2026): "it needs to have the overall interface ... the letters so you can pinpoint exactly where
+## you're at on the grid ... the only thing different: the comms right there where you can call Evee, because she's
+## the one that tells you where to go." The 3D ship map fills the screen like the system map: the title and your
+## square up top with COMMS · CALL EVEE, PLAN and CLOSE; the room list (GPS: tap a room to go) on the left; the
+## lettered A-J / 1-10 grid in gold on the deck; OVERHEAD and -, +, FIT along the bottom.
+var _fmap_list: Array = []    # the room keys of the list, in the order drawn
+
+func fmap_full() -> bool:
+	return pmap_3d and _fleet_map_open() and space.board.has("fleet")
+
+func _fmap_geo(mr: Rect2) -> Dictionary:
+	var bh := 50.0
+	var top := mr.position.y + 10.0
+	var b := {}
+	b["pmap_close"] = Rect2(mr.end.x - 10 - 130, top, 130, bh)
+	b["pmap_view"] = Rect2(b["pmap_close"].position.x - 10 - 120, top, 120, bh)
+	b["pmap_call"] = Rect2(b["pmap_view"].position.x - 10 - 230, top, 230, bh)
+	var lw := minf(320.0, mr.size.x * 0.28)
+	var head := Rect2(mr.position.x + 10, top + bh + 12, lw, 44)
+	var by := mr.end.y - 56.0
+	var lst := Rect2(head.position.x, head.end.y + 4, lw, by - 10 - head.end.y - 4)
+	b["pmap_tilt"] = Rect2(mr.position.x + 10, by, 150, 46)
+	b["pmap_fit"] = Rect2(mr.end.x - 10 - 46, by, 46, 46)
+	b["pmap_zin"] = Rect2(b["pmap_fit"].position.x - 8 - 46, by, 46, 46)
+	b["pmap_zout"] = Rect2(b["pmap_zin"].position.x - 8 - 46, by, 46, 46)
+	var area := Rect2(lst.end.x + 10, head.position.y, mr.end.x - 10 - lst.end.x - 10, by - 8 - head.position.y)
+	var pic := area
+	var fs := Rect2(b["pmap_call"].position.x - 10 - 176, top + 3, 176, 44)   # the FULL SCREEN button's place (fs_button.gd)
+	return {"fs": fs, "btn": b, "head": head, "list": lst, "pic": pic, "rows": maxi(0, int((lst.size.y - 64 - 90) / 42.0))}
+
+## The rooms of the deck you are on (not the halls), nearest first: [key, label, cell, metres].
+func _fmap_rooms() -> Array:
+	var pp: Vector3 = space.player.global_position
+	var dk := Boarding.deck_name(Boarding.deck_y(pp))
+	var out: Array = []
+	for k in Boarding.ROOMS:
+		var R: Dictionary = Boarding.ROOMS[k]
+		if bool(R.get("hex", false)) or bool(R.get("flow", false)) or bool(R.get("conn", false)): continue
+		if Boarding.deck_name(float(R["y"][0])) != dk: continue
+		var r: Array = R["r"]
+		var c := Vector3((float(r[0]) + float(r[1])) * 0.5, pp.y, (float(r[2]) + float(r[3])) * 0.5)
+		var lab := str(k)
+		if map3d != null and map3d.slabs.has(k): lab = str((map3d.slabs[k] as Node).get_meta("label", k))
+		out.append([str(k), lab, map3d.grid_cell(c) if map3d != null else "", c.distance_to(pp)])
+	out.sort_custom(func(a, b): return float(a[3]) < float(b[3]))
+	_fmap_list = out.map(func(o): return o[0])
+	return out
+
+func _fleet_map_full(mr: Rect2, deck: String) -> void:
+	var g := _fmap_geo(mr)
+	var fl: Dictionary = space.board.get("fleet", {})
+	var pp: Vector3 = space.player.global_position
+	draw_rect(mr, Color(0.01, 0.03, 0.07))
+	draw_rect(mr, Color(CYAN, 0.5), false, 2.0)
+	var pic: Rect2 = g["pic"]
+	_pmap_pic = pic
+	_fleet_map3d(pic)   # the model, room names, your marker, Evee's line (and the map's own legend / cards are moved off: see below)
+	if map3d == null: return
+	# the lettered grid on the deck
+	var sq: Rect2 = map3d.grid_square()
+	var dy := Boarding.deck_y(pp)
+	var n: int = ShipMap3D.GRID_N
+	var w := sq.size.x / n
+	var to := func(x: float, z: float):
+		var q = map3d.on_pic(x, z, dy)
+		return null if q == null else pic.position + (q as Vector2) / Vector2(map3d.size) * pic.size
+	var lines := PackedVector2Array()
+	for i in range(0, n + 1):
+		var v := i * w
+		var a = to.call(sq.position.x + v, sq.position.y)
+		var b = to.call(sq.position.x + v, sq.end.y)
+		var c = to.call(sq.position.x, sq.position.y + v)
+		var d = to.call(sq.end.x, sq.position.y + v)
+		if a != null and b != null: lines.append_array([a, b])
+		if c != null and d != null: lines.append_array([c, d])
+	if lines.size() >= 2: draw_multiline(lines, Color(CYAN, 0.32), 1.4)
+	var cn: Array = [to.call(sq.position.x, sq.position.y), to.call(sq.end.x, sq.position.y), to.call(sq.end.x, sq.end.y), to.call(sq.position.x, sq.end.y)]
+	if not cn.has(null):
+		var border := PackedVector2Array([cn[0], cn[1], cn[2], cn[3], cn[0]])
+		draw_polyline(border, Color(CYAN, 0.3), 7.0)
+		draw_polyline(border, Color(CYAN.lightened(0.35), 0.9), 2.2)
+	# your square lit, and a ring where you stand
+	var yc := int(floor((pp.x - sq.position.x) / w))
+	var yr := int(floor((pp.z - sq.position.y) / w))
+	if yc >= 0 and yr >= 0 and yc < n and yr < n:
+		var q: Array = [to.call(sq.position.x + yc * w, sq.position.y + yr * w), to.call(sq.position.x + (yc + 1) * w, sq.position.y + yr * w), to.call(sq.position.x + (yc + 1) * w, sq.position.y + (yr + 1) * w), to.call(sq.position.x + yc * w, sq.position.y + (yr + 1) * w)]
+		if not q.has(null):
+			draw_colored_polygon(PackedVector2Array(q), Color(CYAN_HI, 0.22))
+			draw_polyline(PackedVector2Array(q + [q[0]]), Color(WHITE, 0.9), 2.0)
+	var yo = to.call(pp.x, pp.z)
+	if yo != null:
+		draw_arc(yo, 11.0 + 2.0 * sin(t * 5.0), 0, TAU, 24, Color(WHITE, 0.95), 2.5)
+		_text((yo as Vector2) + Vector2(-30, -16), "YOU", 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60)
+	var gold := Color(1.0, 0.82, 0.25, 0.95)
+	var cen: Vector2 = pic.get_center()
+	for i in n:
+		var mid := (i + 0.5) * w
+		for at in [to.call(sq.position.x + mid, sq.position.y), to.call(sq.position.x + mid, sq.end.y)]:
+			if at != null and pic.grow(-6).has_point(at): _text((at as Vector2) + ((at as Vector2) - cen).normalized() * 14.0 + Vector2(-20, 6), "ABCDEFGHIJ"[i], 16, gold, HORIZONTAL_ALIGNMENT_CENTER, 40)
+		for at in [to.call(sq.position.x, sq.position.y + mid), to.call(sq.end.x, sq.position.y + mid)]:
+			if at != null and pic.grow(-6).has_point(at): _text((at as Vector2) + ((at as Vector2) - cen).normalized() * 16.0 + Vector2(-20, 6), str(i + 1), 16, gold, HORIZONTAL_ALIGNMENT_CENTER, 40)
+	# the top bar: the ship, the deck and your square
+	var cell: String = map3d.grid_cell(pp)
+	var tw: float = g["fs"].position.x - mr.position.x - 28.0
+	_text(mr.position + Vector2(18, 32), str(space.board.get("ship", "SHIP")).to_upper(), 19, WHITE, HORIZONTAL_ALIGNMENT_LEFT, tw)
+	_text(mr.position + Vector2(18, 56), deck + (("  ·  YOU ARE IN " + cell) if cell != "" else ""), 15, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_LEFT, tw)
+	_pill("pmap_call", "COMMS · CALL EVEE", on_call_evee(), Color(1.0, 0.82, 0.25), "she tells you where to go")
+	_pill("pmap_view", "PLAN", false, CYAN)
+	_pill("pmap_close", "CLOSE", false, CYAN)
+	# the room list (GPS)
+	var head: Rect2 = g["head"]
+	draw_rect(head, Color(0.02, 0.06, 0.1, 0.9))
+	draw_rect(head, Color(CYAN, 0.6), false, 2)
+	var rows: Array = _fmap_rooms()
+	_text(head.position + Vector2(12, 29), "▾ ROOMS  ·  %d" % rows.size(), 17, CYAN, HORIZONTAL_ALIGNMENT_LEFT, head.size.x - 24)
+	var lst: Rect2 = g["list"]
+	draw_rect(lst, Color(0.01, 0.04, 0.09, 0.88))
+	draw_rect(lst, Color(CYAN, 0.35), false, 2)
+	var pick: Dictionary = fl.get("pick", {})
+	var going := str(pick.get("label", "")) if not pick.is_empty() else (str(fl.get("wp_label", "")) if bool(fl.get("wp_on", false)) else "")
+	var gr := Rect2(lst.position + Vector2(6, 6), Vector2(lst.size.x - 12, 50))
+	draw_rect(gr, Color(1.0, 0.82, 0.25, 0.16 if going != "" else 0.05))
+	_text(gr.position + Vector2(8, 20), ("GOING TO: " + going) if going != "" else "NO WAYPOINT", 14, WHITE if going != "" else Color(WHITE, 0.6), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 16)
+	_text(gr.position + Vector2(8, 41), "GPS  ·  TAP A ROOM TO GO" if going == "" or not pick.is_empty() else "Evee's waypoint  ·  tap a room to go", 11, Color(CYAN_HI, 0.8), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 16)
+	for i in mini(rows.size(), int(g["rows"])):
+		var rr: Rect2 = buttons.get("pmap_room%d" % i, Rect2())
+		if rr.size.x <= 0.0: continue
+		var on: bool = str(pick.get("key", "")) == str(rows[i][0])
+		draw_rect(rr, Color(1.0, 0.82, 0.25, 0.3) if on else Color(CYAN, 0.08 if not held.has("pmap_room%d" % i) else 0.3))
+		_text(rr.position + Vector2(8, 17), str(rows[i][1]).to_upper(), 13, Color(1.0, 0.85, 0.3) if on else WHITE, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70)
+		_text(rr.position + Vector2(8, 33), "%d m" % int(rows[i][3]), 11, Color(CYAN_HI, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 100)
+		_text(rr.position + Vector2(rr.size.x - 60, 25), str(rows[i][2]), 16, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_RIGHT, 52)
+	var ly := lst.end.y - 84.0   # the legend, at the foot of the list
+	for row in [[ShipMap3D.COL["mech"], "MECH"], [ShipMap3D.COL["pilot"], "PILOT"], [ShipMap3D.COL["lift"], "LIFT"], [Color(ShipMap3D.FOG, 0.5), "NOT SEEN"]]:
+		draw_rect(Rect2(lst.position.x + 10, ly, 14, 11), row[0])
+		_text(Vector2(lst.position.x + 30, ly + 10), row[1], 11, Color(WHITE, 0.85))
+		ly += 19.0
+	# the bottom bar: OVERHEAD, the cards you carry, the hint, -, +, FIT
+	_pill("pmap_tilt", "OVERHEAD" if pmap_pitch < 1.3 else "ANGLED", false, CYAN)
+	for id in ["pmap_zout", "pmap_zin", "pmap_fit"]: _pill(id, {"pmap_zout": "−", "pmap_zin": "+", "pmap_fit": "FIT"}[id], false, CYAN)
+	var cx: float = g["btn"]["pmap_tilt"].end.x + 12.0
+	for k in range(1, maxi(4, (fl.get("cards", []) as Array).size())):
+		var has: bool = (fl.get("cards", []) as Array).size() > k and bool(fl["cards"][k])
+		var cr := Rect2(Vector2(cx + (k - 1) * 66, g["btn"]["pmap_tilt"].position.y + 12), Vector2(60, 22))
+		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9 if has else 0.15))
+		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9), false, 1.5)
+		_text(cr.position + Vector2(0, 16), ShipInterior.KEY_NAME[k], 10, Color(0.05, 0.05, 0.05) if has else Color(ShipInterior.KEY_COL[k], 0.8), HORIZONTAL_ALIGNMENT_CENTER, 60)
+
+func on_call_evee() -> bool:
+	return str(slots["r"].get("from", "")).begins_with(str(Data.CHARACTERS["assistant"]["name"]))
+
+func fmap_fs_rect() -> Rect2:
+	return _fmap_geo(planet_map_rect())["fs"] if fmap_full() else Rect2()

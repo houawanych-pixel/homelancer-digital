@@ -819,6 +819,10 @@ func _on_hud(id: String) -> void:
 	if space.cloaked and not (id in ["hold", "cloak", "kill", "engine_kill", "view", "radar", "fullscreen", "scan", "scan_close", "hangup", "side_l", "side_r", "call_pick"]):   # v10.6 (owner): cloaked, every tool is locked: you only fly and look around
 		hud.flash_message("Cloaked: everything is locked. You can only fly. Tap CLOAK to drop it.")
 		return
+	if id.begins_with("pmap_room"):   # v13.382: a room in the ship map's list: go there (tap it again to clear)
+		var ri := int(id.substr(9))
+		if ri < hud._fmap_list.size(): hud.flash_message(space.fleet_pick(str(hud._fmap_list[ri])))
+		return
 	if id == "hold":   # v13.295 (owner): the cargo hold window
 		open_hold()
 		return
@@ -1031,6 +1035,16 @@ func _on_hud(id: String) -> void:
 			hud.map_deck = ""
 		"pmap_deck0", "pmap_deck1", "pmap_deck2": hud.map_deck = str(hud.deck_list()[int(id.right(1))])   # v12.19
 		"pmap_view": hud.pmap_3d = not hud.pmap_3d
+		"pmap_call":   # v13.382 (owner: "the comms right there where you can call Evee, because she's the one that tells you where to go")
+			if hud.on_call_evee(): hud.close_comms()
+			else: call_character("assistant")
+		"pmap_zin": hud.pmap_zoom = clampf(hud.pmap_zoom * 1.25, 0.6, Data.PLAN_MAP_ZOOM_MAX)
+		"pmap_zout": hud.pmap_zoom = clampf(hud.pmap_zoom / 1.25, 0.6, Data.PLAN_MAP_ZOOM_MAX)
+		"pmap_fit":
+			hud.pmap_zoom = 1.0
+			hud.pmap_yaw = 0.0
+			if hud.map3d != null: hud.map3d.pan = Vector3.ZERO
+		"pmap_tilt": hud.pmap_pitch = 1.45 if hud.pmap_pitch < 1.3 else 0.9
 		"pmap_evee":   # v13.130 (owner): Evee sets the next waypoint (the gold line and the light column to it)
 			var said: String = space.fleet_waypoint()
 			hud.flash_message(said if said != "" else "Evee: \"Nothing left to mark, pilot.\"")   # v13.129: the fleet ship map: 3D model / the deck plan picture

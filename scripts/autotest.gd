@@ -3308,6 +3308,11 @@ func _run() -> void:
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
+		main.navmap.open(_sp())   # v13.382: the system map, to compare the ship map's look with
+		await _wait(0.8)
+		await _capture("system_map_look")
+		main.navmap.visible = false
+		await _wait(0.3)
 		main.board_fleet_ship("imperium_trooptransport", "capture", {})
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
 		await _wait(1.5)
@@ -3323,7 +3328,7 @@ func _run() -> void:
 		var far := -1.0
 		for sp in spots:
 			if str(sp["key"]) == here: continue
-			var at: Vector2 = hb._map3d_rect.position + (sp["at"] as Vector2) / 720.0 * hb._map3d_rect.size
+			var at: Vector2 = hb._map3d_rect.position + (sp["at"] as Vector2) / Vector2(hb.map3d.size) * hb._map3d_rect.size
 			if not hb._map3d_rect.grow(-20).has_point(at): continue
 			var d: float = at.distance_to(hb._map3d_rect.get_center())
 			if d > far:
@@ -3345,6 +3350,30 @@ func _run() -> void:
 			s.player.global_position = Vector3((float(R["r"][0]) + float(R["r"][1])) * 0.5, float(R["y"][0]) + 6.0, (float(R["r"][2]) + float(R["r"][3])) * 0.5)
 			await _wait(1.0)
 		_check("v13.380 ship map: getting to the picked room clears its waypoint ('Arrived')", not pick.is_empty() and not fl.has("pick"), "pick left %s msg '%s'" % [fl.has("pick"), got])
+		# v13.382 (owner: "one universal look ... the letters ... comms where you can call Evee")
+		await _wait(0.5)
+		var full: bool = hb.fmap_full() and hb.planet_map_rect().size.x > hb.S.x * 0.9
+		var cell: String = hb.map3d.grid_cell(s.player.global_position)
+		var bt_ok: bool = full and ["pmap_call", "pmap_view", "pmap_close", "pmap_tilt", "pmap_zin", "pmap_zout", "pmap_fit", "pmap_room0"].all(func(b): return hb.buttons.has(b))
+		_check("v13.382 ship map: full screen like the system map, A-J / 1-10 grid with your square (%s), the system map's buttons and the room list" % cell,
+			bt_ok and cell.length() >= 2 and "ABCDEFGHIJ".contains(cell[0]), "full %s cell '%s' buttons %s" % [full, cell, str(hb.buttons.keys().filter(func(b): return str(b).begins_with("pmap")))])
+		var first: String = str(hb._fmap_list[0]) if not hb._fmap_list.is_empty() else ""
+		main._on_hud("pmap_room0")
+		await _wait(0.3)
+		var listed: bool = first != "" and str(fl.get("pick", {}).get("key", "")) == first
+		if not listed and first != "":   # (the nearest room may be the one you are in: the next one)
+			main._on_hud("pmap_room1")
+			await _wait(0.3)
+			listed = str(fl.get("pick", {}).get("key", "")) == str(hb._fmap_list[1])
+		_check("v13.382 ship map: tapping a room in the list makes it your waypoint", listed, "first %s pick %s" % [first, str(fl.get("pick", {}))])
+		main._on_hud("pmap_call")
+		await _wait(0.6)
+		var called: bool = hb.on_call_evee() and main.on_call == "assistant" and hb.planet_map and hb.fmap_full() and hb.planet_map_rect().end.x <= hb.side_rect("r").position.x
+		await _capture("shipmap_universal")
+		_check("v13.382 ship map: COMMS · CALL EVEE calls her (her window beside the map, the map stays open)", called, "on %s call %s map %s" % [hb.on_call_evee(), main.on_call, hb.planet_map])
+		main._on_hud("pmap_tilt")
+		await _wait(0.4)
+		await _capture("shipmap_overhead")
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
