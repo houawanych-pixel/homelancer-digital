@@ -9379,6 +9379,17 @@ func _run() -> void:
 		await _wait(0.5)
 		await look.call("mech_nt_fire", 16.0, -8.0, 2.0)
 		s.fire_held = false
+		# v13.387: a target off to the right and a little up: the torso and the rifle swing to it
+		var tgt := Node3D.new()
+		s.add_child(tgt)
+		tgt.global_position = s.player.global_position + (-s.player.global_basis.z + s.player.global_basis.x * 0.9 + Vector3.UP * 0.35).normalized() * 300.0
+		s.target = tgt
+		await _wait(1.5)
+		var ac: Vector2 = s.player_vis.get("aim_cur", Vector2.ZERO)
+		await look.call("mech_nt_aim_right", 2.0, -18.0, 3.0)
+		_check("v13.387: the mech flies on real clips (legs airborne, both hands on the rifle) and swings its torso and rifle to a target right and up (yaw %.0f deg, pitch %.0f deg)" % [rad_to_deg(ac.x), rad_to_deg(ac.y)], s.player_vis.get("walk_drv") is RefCounted and ac.x < -0.4 and ac.y > 0.1, "")
+		s.target = null
+		tgt.queue_free()
 		_finish_group()
 		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")

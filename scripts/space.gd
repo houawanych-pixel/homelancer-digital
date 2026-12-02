@@ -8138,9 +8138,24 @@ func _ground_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 		var k := clampf(h.length() / maxf(1.0, sp), 0.0, 2.0)
 		model.rotation.x = lerpf(model.rotation.x, -deg_to_rad(6.0 * k), minf(1.0, dt * 4.0))
 		model.rotation.z = lerpf(model.rotation.z, 0.0, minf(1.0, dt * 4.0))
-		if not Sections.walk_mech(player_vis, dt, h.length() if grounded else 0.0):   # v13.373: real clips on the legs
+		var hl := player.global_basis.inverse() * Vector3(h.x, 0.0, h.z)
+		if Sections.mech_layers(player_vis, dt, h.length() if grounded else 0.0, hl.x, grounded, _mech_aim(), fire_held): pass   # v13.387: legs + aiming upper body, real clips
+		elif not Sections.walk_mech(player_vis, dt, h.length() if grounded else 0.0):   # v13.373: real clips on the legs
 			Sections.pose_mech(player_vis, 8.0, dt)
 			if grounded: Sections.stride(player_vis, sin(time * Data.WALKER_STRIDE_RATE * 1.4) * Data.WALKER_STRIDE_DEG * minf(1.0, k))
+
+## v13.387: where the player's mech aims, as (yaw, pitch) from its own front: the locked target when it is ahead,
+## else the crosshair (the player's forward).
+func _mech_aim() -> Vector2:
+	var sk: Skeleton3D = player_vis.get("skel")
+	var d = player_vis.get("walk_drv")
+	if sk == null or not is_instance_valid(sk) or not (d is RefCounted) or not is_instance_valid(player): return Vector2.ZERO
+	var to := -player.global_basis.z
+	if target != null and is_instance_valid(target) and target is Node3D:
+		var tv: Vector3 = (target as Node3D).global_position - player.global_position
+		if tv.length() > 1.0 and tv.normalized().dot(to) > 0.2: to = tv.normalized()
+	var c: Vector3 = d.Mi * (sk.global_basis.orthonormalized().inverse() * to)
+	return Vector2(atan2(-c.z, c.x), atan2(c.y, Vector2(c.x, c.z).length()))
 
 func _mech_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 	var fwd := -player.global_basis.z
@@ -8189,7 +8204,8 @@ func _mech_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 		model.rotation.x = lerpf(model.rotation.x, -deg_to_rad(clampf(fwd_k * 12.0, -18.0, 30.0)), minf(1.0, dt * 4.0))
 		model.rotation.z = lerpf(model.rotation.z, -deg_to_rad(side_k * 10.0), minf(1.0, dt * 4.0))
 		if special_state == "charging": model.rotation.z = special_roll   # v1.5o: the mech rolls too
-		Sections.pose_mech(player_vis, clampf(8.0 + fwd_k * 14.0, -15.0, 55.0), dt)
+		if not Sections.mech_layers(player_vis, dt, 0.0, lv.x, false, _mech_aim(), fire_held):   # v13.387: flying: the airborne legs, the rifle aimed
+			Sections.pose_mech(player_vis, clampf(8.0 + fwd_k * 14.0, -15.0, 55.0), dt)
 
 func _spawn_group(center: Vector3, count: int) -> Array:
 	# a fight already going on nearby, or the player close: the new group announces itself as reinforcements

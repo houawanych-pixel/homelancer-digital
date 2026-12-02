@@ -176,6 +176,62 @@ static func walk_mech(v: Dictionary, dt: float, speed: float) -> bool:
 	d.apply(pose, dt, 10.0)
 	return true
 
+## v13.387 (owner, Dec 2: "Robotech Battlecry ... good movement with the mech, good aiming ... he comes in at a silly
+## pose ... hold his weapon correctly ... fly correctly"): the player's mech is two layers of real animator-made clips
+## (Quaternius UAL 1 & 2, CC0, baked into AnimLib), the way shooters do it:
+##   legs: on the ground the walk / run / idle by speed with the side-step strafe blended in by how much you go sideways;
+##         in the air the airborne hover (knees bent), the strafe-in-air lean from the dodge clips when you boost aside.
+##   upper body: the two-handed gun hold (both hands on the rifle), the shot clip while firing, the whole torso and both
+##         arms turned toward the target or the crosshair (an "aim offset": yaw over the waist and spine, pitch with it).
+## `aim` = Vector2(yaw, pitch) in radians, relative to the mech's own front. False if its skeleton can't take clips.
+static func mech_layers(v: Dictionary, dt: float, speed: float, side: float, grounded: bool, aim: Vector2, firing: bool) -> bool:
+	if v.is_empty() or not v.get("mech", false): return false
+	if v.get("anim_hold", false): return true
+	var sk: Skeleton3D = v.get("skel")
+	if sk == null or not is_instance_valid(sk): return false
+	if not v.has("walk_drv") or v.get("walk_skel") != sk:
+		var drv = AnimLib.Driver.new()
+		v["walk_drv"] = drv if (drv.setup(sk) and AnimLib.has(Data.MECH_WALK_CLIP)) else false
+		v["walk_skel"] = sk
+		v["walk_state"] = {}
+	var d = v["walk_drv"]
+	if not (d is RefCounted) or not AnimLib.has(Data.MECH_GUN_HOLD_CLIP): return false
+	var st: Dictionary = v["walk_state"]
+	st["lt"] = float(st.get("lt", 0.0)) + dt
+	var t: float = st["lt"]
+	var legs: Dictionary
+	if grounded:
+		var hip_world: float = d.hip_h * sk.global_transform.basis.get_scale().y
+		var human: float = speed * 0.95 / maxf(hip_world, 0.1)
+		legs = AnimLib.locomotion(st, dt, human, 0.95, Data.MECH_WALK_CLIP, Data.MECH_RUN_CLIP, Data.MECH_IDLE_CLIP)
+		var sk_k := clampf(absf(side) / maxf(0.5, speed), 0.0, 1.0) * clampf(speed / 2.0, 0.0, 1.0)
+		if sk_k > 0.05:   # side-stepping: the strafe clip, its phase from the walk's
+			var sc: String = Data.MECH_STRAFE_R_CLIP if side > 0.0 else Data.MECH_STRAFE_L_CLIP
+			legs = AnimLib.mix(legs, AnimLib.sample(sc, float(st.get("ph", 0.0)) * AnimLib.length(sc)), sk_k)
+	else:
+		legs = AnimLib.sample(Data.MECH_AIR_CLIP, t)
+		var sd := clampf(side / 30.0, -1.0, 1.0)   # boosting aside: the body leans into the dodge
+		if absf(sd) > 0.05:
+			var dc: String = Data.MECH_DODGE_R_CLIP if sd > 0.0 else Data.MECH_DODGE_L_CLIP
+			legs = AnimLib.mix(legs, AnimLib.sample(dc, AnimLib.length(dc) * 0.35), absf(sd) * 0.6)
+	var upper := AnimLib.sample(Data.MECH_GUN_SHOOT_CLIP if firing else Data.MECH_GUN_HOLD_CLIP, t)
+	var pose := legs.duplicate()
+	for k in ["Waist", "Spine01", "Spine02", "Head", "L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
+		if upper.has(k): pose[k] = upper[k]
+	# the aim offset, eased so the torso swings like something heavy
+	var cur: Vector2 = v.get("aim_cur", Vector2.ZERO)
+	var want := Vector2(clampf(aim.x, -Data.MECH_AIM_YAW_MAX, Data.MECH_AIM_YAW_MAX), clampf(aim.y, -Data.MECH_AIM_PITCH_MAX, Data.MECH_AIM_PITCH_MAX))
+	cur = cur.lerp(want, minf(1.0, dt * Data.MECH_AIM_RATE))
+	v["aim_cur"] = cur
+	var Q := Quaternion(Vector3.UP, cur.x) * Quaternion(Vector3(0, 0, 1), cur.y)   # (character axes: +X forward, +Y up, +Z right)
+	for k in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
+		if pose.has(k): pose[k] = (Q * (pose[k] as Vector3)).normalized()
+	var share := {"Waist": 0.35, "Spine01": 0.35, "Spine02": 0.3}
+	for k in share:
+		pose[k] = Quaternion().slerp(Q, share[k]) * (pose.get(k, Quaternion()) as Quaternion)
+	d.apply(pose, dt, Data.MECH_ANIM_RATE)
+	return true
+
 ## v1.8n: a walking stride: the legs swing opposite ways by `deg` (0 = standing).
 static func stride(v: Dictionary, deg: float) -> void:
 	if v.is_empty() or not v["mech"]: return
