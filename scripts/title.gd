@@ -326,3 +326,22 @@ func release() -> void:
 		movie.stop()
 		movie.queue_free()
 		movie = null
+
+## v13.390: "Loading" over the title while the star system finishes building (a new pilot, or a test start).
+var _load_cover: ColorRect
+func loading(on: bool) -> void:
+	if _load_cover == null:
+		_load_cover = ColorRect.new()
+		_load_cover.color = Color(0.02, 0.03, 0.06)
+		_load_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_load_cover.mouse_filter = Control.MOUSE_FILTER_STOP
+		var l := Label.new()
+		l.text = "LOADING..."
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 28)
+		l.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+		_load_cover.add_child(l)
+		add_child(_load_cover)
+	_load_cover.visible = on

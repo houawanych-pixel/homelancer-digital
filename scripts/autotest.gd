@@ -2212,10 +2212,29 @@ func _run() -> void:
 		GS.save_path = "user://hl_dockstart_test.save"
 		GS.system_id = "solara"
 		GS.creator_done = true
+		var fast := OS.get_environment("HL_FASTSTART") != ""
+		var fsys := OS.get_environment("HL_FAST_SYS") if OS.get_environment("HL_FAST_SYS") != "" else "solara"
+		if fast: GS.system_id = fsys   # (v13.390: HL_FAST_SYS=vega: a save in another system than the one the boot builds)
 		GS.save_game()
+		var boot_ms := Time.get_ticks_msec()
+		var t_start := Time.get_ticks_msec()
 		main.start_game()
 		await _until(func(): return main.state == "hub", 20.0)
+		var room_ms := Time.get_ticks_msec() - t_start
+		if fast:
+			_check("v13.390: the title is up at once (%d ms after the game started; the world builds behind it) and START opens your room in %d ms, before the system is built (%s)" % [boot_ms, room_ms, not main.world_ready],
+				boot_ms < 15000 and room_ms < 1500 and main.state == "hub", "")
+			await _until(func(): return main.world_ready and main.space.sys_id == fsys, 120.0)
+			_check("v13.390: the system you saved in (%s) is built behind the room, out of sight and still (%s, visible %s)" % [fsys, main.space.sys_id, main.space.visible], main.space.sys_id == fsys and not main.space.visible and main.space.process_mode == Node.PROCESS_MODE_DISABLED and main.state == "hub", "")
 		await _wait(1.0)
+		if fast and fsys != "solara":   # (the stand-in / real-station checks are about Solara's station model)
+			main.launch()
+			await _until(func(): return main.state == "flight", 30.0)
+			_check("v13.390: LAUNCH from the room flies out in %s" % main.space.sys_id, main.state == "flight" and main.space.sys_id == fsys and main.space.visible, main.state)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://hl_dockstart_test.save"))
+			GS.save_enabled = false
+			_finish_group()
+			return
 		var st: Node3D = main.space.station
 		var standin := false
 		if st != null and st.has_meta("body"):
@@ -9589,6 +9608,31 @@ func _run() -> void:
 		var pk := parts.keys()
 		pk.sort_custom(func(a, b): return parts[a] > parts[b])
 		for k in pk.slice(0, 20): print("[tri] fx %-80s %9d" % [k, parts[k]])
+		_finish_group()
+		return
+	if _flag("HL_NEBCOST"):   # v13.390 (owner: "how much is the nebula smoke?"): frame time with and without the smoke, and the boot time
+		print("[speed] boot to the autotest: %d ms" % Time.get_ticks_msec())
+		var t0 := Time.get_ticks_msec()
+		main.start_game()
+		await _until(func(): return main.state == "flight" or main.state == "hub", 20.0)
+		print("[speed] START to playing: %d ms (state %s)" % [Time.get_ticks_msec() - t0, main.state])
+		await _wait(2.0)
+		var s := _sp()
+		var smoke: Array = []
+		var st: Array = [s]
+		while not st.is_empty():
+			var nd: Node = st.pop_back()
+			for c in nd.get_children(): st.append(c)
+			if nd is GeometryInstance3D and (nd as GeometryInstance3D).visible:
+				var nm := str(nd.name).to_lower() + " " + str(nd.get_parent().name).to_lower()
+				var mat = (nd as GeometryInstance3D).material_override
+				var transp: bool = mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or mat is ShaderMaterial
+				if (nm.find("nebula") >= 0 or nm.find("cloud") >= 0 or nm.find("puff") >= 0 or nm.find("haze") >= 0 or nm.find("dust") >= 0) and transp: smoke.append(nd)
+		var a := await _probe("with the smoke", 120)
+		for n in smoke: (n as GeometryInstance3D).visible = false
+		var b := await _probe("without the smoke (%d pieces)" % smoke.size(), 120)
+		for n in smoke: (n as GeometryInstance3D).visible = true
+		_check("v13.390: the nebula smoke costs %.0f ms a frame here (%.0f -> %.0f ms, %d pieces)" % [a["avg"] - b["avg"], a["avg"], b["avg"], smoke.size()], true, "")
 		_finish_group()
 		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")

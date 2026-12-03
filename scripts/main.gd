@@ -75,8 +75,12 @@ func _ready() -> void:
 	ui.add_child(gate_dock)
 	gate_dock.activate_pressed.connect(gate_activate)
 	gate_dock.undock_pressed.connect(gate_undock)
-	_load_system("solara", "station")
-	space.controls = false
+	if (("--autotest" in OS.get_cmdline_user_args() or _web_flag("autotest")) and OS.get_environment("HL_FASTSTART") == ""):
+		_load_system("solara", "station")   # (the route tests: built at once, as before)
+		space.controls = false
+		world_ready = true
+	else:
+		_boot_world()   # v13.390 (owner: "the pilots lounge should be the very first thing that loads"): the world builds behind the title
 	# optional content arrives in the background after the game is up (see scripts/packs.gd)
 	get_tree().create_timer(1.5).timeout.connect(func(): Packs.queue(Data.PACK_ORDER))   # v1.8t: a few at a time, what you need to play first, the big ones last
 	autotest = "--autotest" in OS.get_cmdline_user_args() or _web_flag("autotest")
@@ -118,6 +122,47 @@ func _build_title() -> void:
 	title.start_pressed.connect(start_game)
 	title.settings_pressed.connect(func(): settings.open())
 
+## v13.390 (owner: "a lot of loading in the beginning ... we should be starting inside the room and not outside. Because
+## you're inside the space station, it's already loading the outside, so that when you do exit, that's loaded already"):
+## the title shows at once and the star system is built behind it a piece a frame; START opens your room straight
+## away (its info comes from the game data) and the system you saved in is built while you're in there. LAUNCH waits
+## for it only if you're quicker than the build.
+var world_ready := false
+var _world_id := ""
+signal world_built
+func _boot_world() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame   # (the title is on screen first)
+	var sid := "solara"
+	if GS.has_save():
+		var f := FileAccess.get_file_as_string(GS.save_path)
+		var d = str_to_var(f) if f != "" else null
+		if d is Dictionary and Data.SYSTEMS.has(str(d.get("system_id", ""))): sid = str(d["system_id"])
+	_world_id = sid
+	await _load_system(sid, "station", true)
+	_park_world()
+	world_ready = true
+	world_built.emit()
+
+## The world waits out of sight (and still) until you launch.
+func _park_world() -> void:
+	if not is_instance_valid(space): return
+	space.controls = false
+	if state == "hub" or state == "launching" or state == "title":
+		space.visible = state == "title"
+		space.process_mode = Node.PROCESS_MODE_INHERIT if state == "title" else Node.PROCESS_MODE_DISABLED
+
+## Have the star system `id` built (waiting for the boot build first).
+func _world_for(id: String) -> void:
+	if not world_ready: await world_built
+	if space.sys_id != id:
+		world_ready = false
+		_world_id = id
+		await _load_system(id, "station", true)
+		_park_world()
+		world_ready = true
+		world_built.emit()
+
 func start_game() -> void:
 	if state != "title": return
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.__hlFullscreen && window.__hlFullscreen()", true)   # v1.5a: full screen (asked from the START tap)
@@ -125,15 +170,19 @@ func start_game() -> void:
 	title.release()
 	state = "launching"
 	var back := GS.load_game()   # v1.7y (owner): pick up where you left off
-	if back and GS.system_id != space.sys_id:
-		await _load_system(GS.system_id, "station")
-		space.controls = false
+	var want: String = GS.system_id if back else "solara"
 	GS.restore_full()
+	if Data.START_DOCKED and back and GS.creator_done and (not autotest or OS.get_environment("HL_DOCKSTART") != ""):
+		_start_docked(want)   # v13.258 (owner): you wake up in your pilot's room; v13.390: at once, the system builds behind it
+		return
+	if not world_ready or space.sys_id != want:
+		title.visible = true
+		title.loading(true)
+		await _world_for(want)
+		title.loading(false)
+		title.visible = false
 	if Data.PILOT_OUTFITS and (not back or not GS.creator_done) and (not autotest or OS.get_environment("HL_CREATOR") != ""):   # v12.90 (owner): a new pilot makes their character first
 		open_creator()
-		return
-	if Data.START_DOCKED and back and (not autotest or OS.get_environment("HL_DOCKSTART") != ""):
-		_start_docked()   # v13.258 (owner): you wake up in your pilot's room at the station you last docked at
 		return
 	_launch_sequence(str(Data.SYSTEMS[GS.system_id]["station"]["name"]) if back else "Liberty Hub", false)   # v1.7n (owner): no radio call at the very start
 	if back: hud.flash_message("Welcome back, %s. Your progress is loaded." % GS.pilot_name if GS.pilot_name != "" else "Welcome back. Your progress is loaded.")
@@ -165,21 +214,28 @@ func open_creator() -> void:
 ## v13.258 (owner: "start in the pilot's room where you last docked; while you're in there the real station loads, so it's
 ## ready when you head out"): a returning pilot opens the game docked, in MY SHIP (the pilot's quarters). Space waits
 ## behind the hub with the station's own model downloading; LAUNCH flies out as from any dock.
-func _start_docked() -> void:
-	var n: Node3D = space.station
-	var info: Dictionary = n.get_meta("info") if n != null and n.has_meta("info") else {}
-	space.controls = false
-	space.visible = false
-	space.process_mode = Node.PROCESS_MODE_DISABLED
+func _start_docked(sid := "") -> void:
+	if sid == "": sid = GS.system_id
+	var info: Dictionary = Data.SYSTEMS[sid]["station"] if Data.SYSTEMS.has(sid) else {}
+	if is_instance_valid(space):
+		space.controls = false
+		space.visible = false
+		space.process_mode = Node.PROCESS_MODE_DISABLED
 	hud.visible = false
 	docked_node_kind = str(info.get("kind", "station"))
 	Missions.board_where = docked_node_kind   # v13.386
-	space.launch_from = n if n != null and n.has_meta("dock") else null
 	GS.last_base = str(info.get("id", GS.last_base))
 	hub.open(info)
 	state = "hub"
+	_docked_link(sid)
 	hub.show_screen("ship")
 	hub.status.text = ("Welcome back, %s. You're in your quarters at %s." % [GS.pilot_name, str(info.get("name", "the station"))]) if GS.pilot_name != "" else "Welcome back. You're in your quarters at %s." % str(info.get("name", "the station"))
+
+## v13.390: once the system is built (behind the room), the station you're in is the one you launch from.
+func _docked_link(sid: String) -> void:
+	await _world_for(sid)
+	var n: Node3D = space.station
+	space.launch_from = n if n != null and n.has_meta("dock") else null
 
 func finish_creator() -> void:
 	GS.creator_done = true
@@ -235,6 +291,9 @@ func _new_space(nm: String) -> void:
 	space.name = nm
 	add_child(space)
 	move_child(space, 0)
+	if state == "hub":   # v13.390: built behind the room: out of sight and still until you launch
+		space.visible = false
+		space.process_mode = Node.PROCESS_MODE_DISABLED
 
 ## v13.333 (owner: "a camera cutscene could hide the loading"): going in, the camera leaves your ship and sweeps in to
 ## the door (the hull, the facility), the screen closes to the caption, and the world you're leaving is let go.
@@ -1893,6 +1952,11 @@ func launch() -> void:
 		escape_from = str(hub.base["name"])   # ... then out hot: their ships chase you and they won't let you dock again
 		_escape_finish()
 		return
+	if not world_ready:   # v13.390: quicker than the build behind the room: LAUNCH as soon as it's there
+		hub.status.text = "Clearing your ship for launch..."
+		state = "launching"
+		await world_built
+		state = "hub"
 	state = "launching"
 	hub.visible = false
 	var where: String = hub.base["name"]
