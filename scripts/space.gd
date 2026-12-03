@@ -13646,8 +13646,8 @@ func _update_camera(dt: float, snap: bool) -> void:
 	var back := 15.0 + (4.0 if warp_look() else (1.5 if boosting else 0.0))
 	var up := Data.CAM_UP   # v10.6: a little higher, so every gun's stream shows above the ship (not hidden behind it)
 	if GS.form == "mech":   # the mech stands taller: sit the camera higher and further back so it doesn't block the reticle
-		back += 8.0
-		up = 5.5
+		back = Data.MECH_CAM_BACK + (3.0 if boosting else 0.0)   # v13.392 (owner: "closer to camera, full body, feet at the bottom of the screen")
+		up = Data.MECH_CAM_UP
 	# v10.4 (owner: "when it goes up, the ship should rise above the target level"): the camera lags behind sliding
 	# moves, so climbing lifts the ship up the screen (diving drops it, sliding sideways moves it across), then it
 	# settles back when you level off. Only the camera's place moves, not where it looks along, so the aim stays true.
@@ -13672,7 +13672,7 @@ func _update_camera(dt: float, snap: bool) -> void:
 		off = off.lerp(want_rel, minf(1.0, dt * 6.0))
 	_cam_off = off
 	var rel := _cam_clip(off)
-	var look_rel := -player.global_basis.z * 30.0 + player.global_basis.y * 2.6 + player.global_basis * Vector3(cam_sway.x, cam_sway.y, 0.0)
+	var look_rel := -player.global_basis.z * 30.0 + player.global_basis.y * (Data.MECH_CAM_LOOK_UP if GS.form == "mech" else 2.6) + player.global_basis * Vector3(cam_sway.x, cam_sway.y, 0.0)
 	if lane_look.length() > 0.3: look_rel = player.global_basis.y * 2.6   # (looking round: at the ship)
 	if hit_shake > 0.0: look_rel += Vector3(_rng.randfn(0, 1), _rng.randfn(0, 1), 0) * hit_shake * 0.8
 	_set_cam(rel, look_rel, player.global_basis.y)

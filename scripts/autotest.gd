@@ -9664,6 +9664,46 @@ func _run() -> void:
 			cam_off > 150.0 and room and main.state == "hub" and took < 16.0, "")   # (this machine draws a frame in ~0.3 s)
 		_finish_group()
 		return
+	if _flag("HL_MECHCAM"):   # v13.392 (owner, phone picture: "mech looks off after transformation; closer to camera, full body, feet at the bottom"): the game's own camera
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		if GS.form == "mech":
+			s.start_transform()
+			await _until(func(): return GS.form == "ship" and s.transform_t <= 0.0, 10.0)
+		s.set_view("chase")
+		var pl: Node3D = s.planet
+		var dir := Surface.direction_from_tile("new_terra", 4)
+		s.player.global_position = pl.global_position + dir * (float(pl.get_meta("radius")) + 50.0)
+		main.enter_atmosphere(pl)
+		await _until(func(): return main.state == "flight" and main.space.surface_mode and main.fx.clouds < 0.05, 80.0)
+		s = _sp()
+		await _wait(1.0)
+		main.hud.visible = false   # (the phone picture has the console folded away)
+		await _shot("mechcam_ship", 0.1)
+		s.start_transform()
+		await _until(func(): return s.transform_t <= 0.0 and GS.form == "mech", 10.0)
+		await _wait(0.3)
+		await _shot("mechcam_after_0.3", 0.1)
+		await _wait(2.0)
+		await _shot("mechcam_after_2.3", 0.1)
+		s.move = Vector2(0, 1)
+		await _wait(1.5)
+		await _shot("mechcam_flying", 0.1)
+		s.move = Vector2.ZERO
+		var mdl: Node3D = s.model
+		var bx := ShipFactory._aabb(mdl, mdl.global_transform)
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		var top := cam.unproject_position(bx.get_center() + Vector3.UP * bx.size.y * 0.5)
+		var bot := cam.unproject_position(bx.get_center() - Vector3.UP * bx.size.y * 0.5)
+		var H: float = get_viewport().get_visible_rect().size.y
+		print("[mechcam] mech spans %.0f%% of the screen height, feet at %.0f%%, head at %.0f%%, cam %.1f m away, box %s" % [(bot.y - top.y) / H * 100.0, bot.y / H * 100.0, top.y / H * 100.0, cam.global_position.distance_to(bx.get_center()), bx.size])
+		_mech_frame = [(bot.y - top.y) / H, bot.y / H, top.y / H]
+		_check("v13.392: after the change the mech fills the screen, full body, feet near the bottom (%.0f%% tall, feet at %.0f%%, head at %.0f%%)" % [_mech_frame[0] * 100.0, _mech_frame[1] * 100.0, _mech_frame[2] * 100.0],
+			_mech_frame[0] > 0.4 and _mech_frame[1] > 0.75 and _mech_frame[1] < 0.98 and _mech_frame[2] > 0.05, "")
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0
@@ -19120,6 +19160,7 @@ func _asteroid_mining(s: SpaceSystem) -> void:
 
 ## v1.8e: average and worst script time per frame (process + physics) in the busy scenes.
 var _draws := {}
+var _mech_frame: Array = []
 func _probe(label: String, frames := 120) -> Dictionary:
 	var tot := 0.0
 	var worst := 0.0

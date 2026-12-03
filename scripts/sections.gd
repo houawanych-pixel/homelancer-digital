@@ -210,7 +210,7 @@ static func mech_layers(v: Dictionary, dt: float, speed: float, side: float, gro
 			var sc: String = Data.MECH_STRAFE_R_CLIP if side > 0.0 else Data.MECH_STRAFE_L_CLIP
 			legs = AnimLib.mix(legs, AnimLib.sample(sc, float(st.get("ph", 0.0)) * AnimLib.length(sc)), sk_k)
 	else:
-		legs = AnimLib.sample(Data.MECH_AIR_CLIP, t)
+		legs = face_forward(AnimLib.sample(Data.MECH_AIR_CLIP, t))   # v13.392: the hover clip flies turned ~76 deg; straightened
 		var sd := clampf(side / 30.0, -1.0, 1.0)   # boosting aside: the body leans into the dodge
 		if absf(sd) > 0.05:
 			var dc: String = Data.MECH_DODGE_R_CLIP if sd > 0.0 else Data.MECH_DODGE_L_CLIP
@@ -225,13 +225,29 @@ static func mech_layers(v: Dictionary, dt: float, speed: float, side: float, gro
 	cur = cur.lerp(want, minf(1.0, dt * Data.MECH_AIM_RATE))
 	v["aim_cur"] = cur
 	var Q := Quaternion(Vector3.UP, cur.x) * Quaternion(Vector3(0, 0, 1), cur.y)   # (character axes: +X forward, +Y up, +Z right)
-	for k in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
-		if pose.has(k): pose[k] = (Q * (pose[k] as Vector3)).normalized()
+	if Data.MECH_AIM_ARMS:
+		for k in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
+			if pose.has(k): pose[k] = (Q * (pose[k] as Vector3)).normalized()
 	var share := {"Waist": 0.35, "Spine01": 0.35, "Spine02": 0.3}
 	for k in share:
 		pose[k] = Quaternion().slerp(Q, share[k]) * (pose.get(k, Quaternion()) as Quaternion)
 	d.apply(pose, dt, Data.MECH_ANIM_RATE)
 	return true
+
+## v13.392 (owner's picture: the mech flew side-on): take a clip's turn about the up axis out of its hips, and turn
+## every limb back with it, so the body faces the way the mech flies (lean and roll kept).
+static func face_forward(pose: Dictionary) -> Dictionary:
+	if not pose.has("Hip"): return pose
+	var q: Quaternion = pose["Hip"]
+	var tw := Quaternion(0.0, q.y, 0.0, q.w)
+	if tw.length_squared() < 1e-8: return pose
+	tw = tw.normalized()
+	var inv := tw.inverse()
+	var out := pose.duplicate()
+	out["Hip"] = (inv * q).normalized()
+	for k in out:
+		if out[k] is Vector3: out[k] = inv * (out[k] as Vector3)
+	return out
 
 ## v13.388 (owner: "real animation transformation, not just barrel roll ... wings folding inward"): each wing swings
 ## on its hinge where the wing meets the body: swept back, then folded up and over the body. k 0 = flight, 1 = folded.
@@ -262,11 +278,11 @@ static func mech_fold(v: Dictionary, dt: float, k: float) -> bool:
 	if not mech_layers(v, 0.0, 0.0, 0.0, false, Vector2.ZERO, false): return false   # (sets up the driver)
 	var d = v["walk_drv"]
 	if not AnimLib.has(Data.MECH_FOLD_LEG_CLIP) or not AnimLib.has(Data.MECH_FOLD_ARM_CLIP): return false
-	var open := AnimLib.sample(Data.MECH_AIR_CLIP, 0.0)
+	var open := face_forward(AnimLib.sample(Data.MECH_AIR_CLIP, 0.0))
 	var hold := AnimLib.sample(Data.MECH_GUN_HOLD_CLIP, 0.0)
 	for b in ["Waist", "Spine01", "Spine02", "Head", "L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
 		if hold.has(b): open[b] = hold[b]
-	var shut := AnimLib.sample(Data.MECH_FOLD_LEG_CLIP, AnimLib.length(Data.MECH_FOLD_LEG_CLIP) * 0.5)
+	var shut := face_forward(AnimLib.sample(Data.MECH_FOLD_LEG_CLIP, AnimLib.length(Data.MECH_FOLD_LEG_CLIP) * 0.5))
 	var arms := AnimLib.sample(Data.MECH_FOLD_ARM_CLIP, AnimLib.length(Data.MECH_FOLD_ARM_CLIP) * 0.7)
 	for b in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm", "Head"]:
 		if arms.has(b): shut[b] = arms[b]
