@@ -13471,6 +13471,45 @@ static func _basis_along(dir: Vector3) -> Basis:   # a basis whose y axis is dir
 var cine_t := -1.0   # v12.52: the landing film (>= 0: the camera flies round your ship on its own)
 ## v13.333 (owner: "a camera cutscene hides the loading"): the door film: going in, the camera leaves the ship and
 ## sweeps in to the door (focus); coming out, it starts by the door and pulls back up and away to your ship.
+## v13.391 (owner: "when we dock, we should have some kind of a good cut scene so that that already loads"): two shots.
+## A: a camera waiting beside the docking lane, the station behind; your ship comes past it toward the bay.
+## B: behind your ship, following it in through the bay doors. The room you're docking into loads meanwhile.
+var dock_film := {}
+func start_dock_film(n: Node3D, approach: Vector3, inside: Vector3, dur: float) -> void:
+	var c: Vector3 = n.global_position
+	var p0: Vector3 = player.global_position if is_instance_valid(player) else approach + Vector3(0, 0, 400)
+	var lane := approach - p0
+	if lane.length() < 50.0: lane = approach - c
+	var dir := lane.normalized() if lane.length() > 1.0 else Vector3(0, 0, -1)
+	var side := dir.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.1 else Vector3.RIGHT
+	# (a camera waiting beside the docking door, watching you come in)
+	var a := approach - dir * Data.DOCK_FILM_ALONG + side * Data.DOCK_FILM_SIDE + Vector3.UP * Data.DOCK_FILM_UP
+	dock_film = {"t0": Time.get_ticks_msec(), "d": maxf(0.5, dur), "a": a, "c": c, "door": approach, "in": inside, "L": maxf((approach - c).length(), 120.0), "fov0": cam.fov if is_instance_valid(cam) else 70.0, "vis0": model.visible if is_instance_valid(model) else true}
+	if is_instance_valid(model): model.visible = true   # (the film shows your ship, cockpit view or not)
+func _dock_film(dt: float) -> void:
+	if is_instance_valid(model): model.visible = true
+	var k := clampf(float(Time.get_ticks_msec() - int(dock_film["t0"])) / 1000.0 / float(dock_film["d"]), 0.0, 1.0)   # (clock time, as the fly-in tween)
+	var p: Vector3 = player.global_position if is_instance_valid(player) else dock_film["door"]
+	var L: float = dock_film["L"]
+	if k < Data.DOCK_FILM_CUT:
+		var ka := k / Data.DOCK_FILM_CUT
+		var a: Vector3 = dock_film["a"]
+		cam.global_position = a + Vector3.UP * 6.0 * ka   # (a slight rise as you pass)
+		var look: Vector3 = p.lerp(dock_film["door"], Data.DOCK_FILM_LOOK)
+		if cam.global_position.distance_to(look) > 0.5: cam.look_at(look, Vector3.UP)
+		cam.fov = lerpf(Data.DOCK_FILM_FOV_A, Data.DOCK_FILM_FOV_A + 15.0, ka)   # (long lens on you far out, widening as you come close)
+	else:
+		var kb := (k - Data.DOCK_FILM_CUT) / (1.0 - Data.DOCK_FILM_CUT)
+		var dir: Vector3 = ((dock_film["in"] as Vector3) - (dock_film["door"] as Vector3))
+		dir = dir.normalized() if dir.length() > 0.5 else -player.global_basis.z
+		var back := lerpf(Data.DOCK_FILM_BACK, Data.DOCK_FILM_BACK * 0.55, smoothstep(0.0, 1.0, kb))
+		cam.global_position = p - dir * back + Vector3.UP * back * 0.3
+		var look2: Vector3 = p + dir * 40.0
+		if cam.global_position.distance_to(look2) > 0.5: cam.look_at(look2, Vector3.UP)
+		cam.fov = Data.DOCK_FILM_FOV
+	if k >= 1.0: dock_film["done"] = true
+
 var door_film := {}
 func start_door_film(focus: Vector3, dur: float, inward: bool) -> void:
 	var from: Vector3 = cam.global_position if is_instance_valid(cam) else focus + Vector3(0, 60, 200)
@@ -13511,6 +13550,9 @@ func _update_camera(dt: float, snap: bool) -> void:
 	if is_instance_valid(player): _cam_prev_ship = player.global_position
 	if not door_film.is_empty() and is_instance_valid(cam):   # v13.333
 		_door_film(dt)
+		return
+	if not dock_film.is_empty() and is_instance_valid(cam):   # v13.391
+		_dock_film(dt)
 		return
 	if not esc_film.is_empty() and is_instance_valid(player):   # v13.220
 		_escape_film(dt)

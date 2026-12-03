@@ -9635,6 +9635,35 @@ func _run() -> void:
 		_check("v13.390: the nebula smoke costs %.0f ms a frame here (%.0f -> %.0f ms, %d pieces)" % [a["avg"] - b["avg"], a["avg"], b["avg"], smoke.size()], true, "")
 		_finish_group()
 		return
+	if _flag("HL_DOCKFILM"):   # v13.391 (owner: "a good cut scene when we dock, so that that already loads")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 20.0)
+		await _wait(1.5)
+		var s := _sp()
+		var st: Node3D = s.station
+		var ap: Vector3 = s.dock_point(st)
+		s.player.global_position = ap + Vector3(0, 30, 450)
+		s.player.look_at(ap, Vector3.UP)
+		s.vel = Vector3.ZERO
+		await _wait(0.5)
+		main.dock(st)
+		var t0 := Time.get_ticks_msec()
+		var cam_off := 0.0
+		var shots := 0
+		for at in [0.6, 1.6, 2.6, 3.4, 4.1]:
+			while Time.get_ticks_msec() - t0 < int(at * 1000.0): await _frames(1)
+			if is_instance_valid(s.cam) and is_instance_valid(s.player): cam_off = maxf(cam_off, s.cam.global_position.distance_to(s.player.global_position))
+			await _shot("dockfilm_%.1f" % at, 0.05)
+			shots += 1
+		await _until(func(): return main.state == "hub", 10.0)
+		var took := (Time.get_ticks_msec() - t0) / 1000.0
+		var room: bool = main.hub.bg_tex != null or str(main.hub.bg.get("path", "")) == ""
+		await _wait(1.0)
+		await _shot("dockfilm_room", 0.1)
+		_check("v13.391: docking plays a film (camera up to %.0f m off your ship, beside the lane then behind you into the bay), the room was loaded during it (%s), docked in %.1f s" % [cam_off, room, took],
+			cam_off > 150.0 and room and main.state == "hub" and took < 16.0, "")   # (this machine draws a frame in ~0.3 s)
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0

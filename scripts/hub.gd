@@ -573,12 +573,29 @@ func _ready() -> void:
 	visible = false
 
 ## The static faction picture for this station: asked for when you dock, shown as soon as it is in.
+## v13.391: start loading the room for `info` in the background (the docking film covers it).
+var _pre_path := ""
+func preload_room(info: Dictionary) -> void:
+	var b: Dictionary = Factions.hub_background(info, Data.SYSTEMS[GS.system_id])
+	_pre_path = ""
+	if str(b.get("path", "")) == "": return
+	Packs.request(str(b["pack"]))
+	if ResourceLoader.exists(b["path"]) and ResourceLoader.load_threaded_request(b["path"]) == OK: _pre_path = b["path"]
+## Wait (up to `most` s) for the room picture asked for in preload_room.
+func room_ready(most: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	while _pre_path != "" and ResourceLoader.load_threaded_get_status(_pre_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and Time.get_ticks_msec() - t0 < int(most * 1000.0):
+		await get_tree().process_frame
+
 func _load_background() -> void:
 	bg = Factions.hub_background(base, Data.SYSTEMS[GS.system_id])
 	bg_tex = null
 	if bg["path"] != "":
 		Packs.request(bg["pack"])
-		if ResourceLoader.exists(bg["path"]): bg_tex = load(bg["path"])
+		if bg["path"] == _pre_path and ResourceLoader.load_threaded_get_status(_pre_path) == ResourceLoader.THREAD_LOAD_LOADED:
+			bg_tex = ResourceLoader.load_threaded_get(_pre_path)   # v13.391: loaded during the docking film
+			_pre_path = ""
+		elif ResourceLoader.exists(bg["path"]): bg_tex = load(bg["path"])
 	queue_redraw()
 
 func _label(size: int, col: Color) -> Label:

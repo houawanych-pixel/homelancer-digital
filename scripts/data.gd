@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.390"
+const VERSION := "v13.391"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2791,6 +2791,17 @@ const BUNKER_WIDTH := 120.0     # v11.96: m: a bunker entrance (a facility witho
 const FACILITY_ONE_ASSET := "HL_Asset_BunkerPillar"   # v13.384: every planet facility is this one building (no gun-battery wings); "" = the old compound
 const FACILITY_ONE_W := 170.0   # m across, the same at every facility
 const FACILITY_MAIN := [["HL_Asset_BunkerPillar", 1.0], ["HL_FAC_Garage_ArticulatedLegs", 1.5], ["HL_FAC_Garage_HeavyRectangular", 1.7], ["HL_FAC_Garage_WarframeBlock", 1.4]]
+const DOCK_FILM := 4.6           # v13.391 (owner: "a good cut scene when we dock, so that it already loads"): s of the docking film (0 = the old quick fly-in)
+const DOCK_FILM_CUT := 0.5       #   share of it on shot A (the camera beside the lane), then shot B (behind your ship into the bay)
+const DOCK_FILM_FADE := 0.9      #   s the screen closes at the end
+const DOCK_FILM_ALONG := 70.0   #   shot A's camera waits by the docking door: m out from it along your run
+const DOCK_FILM_SIDE := 45.0     #   m to the side of the lane
+const DOCK_FILM_UP := 12.0       #   m up
+const DOCK_FILM_LOOK := 0.0      #   it looks at your ship (0) or this far toward the door
+const DOCK_FILM_FOV_A := 30.0    #   its lens (narrow far out, widening as you come in)
+const DOCK_FILM_BACK := 24.0     #   shot B: m behind your ship (closing in as you go through the doors)
+const DOCK_FILM_FOV := 62.0
+const DOCK_ROOM_WAIT := 1.5      # s more (most) behind the black for the room picture on a slow phone
 const DOOR_FILM_IN := 2.2       # v13.333 (owner: "a camera cutscene to hide the loading"): s the camera sweeps in to a door before it closes
 const DOOR_FILM_OUT := 2.6      # s it pulls back out to your ship when you come out
 const DOOR_FADE := 0.5          # s the screen takes to close

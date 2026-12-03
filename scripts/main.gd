@@ -1553,13 +1553,25 @@ func dock(n: Node3D) -> void:
 	var p: Node3D = space.player
 	var approach: Vector3 = space.dock_point(n)
 	var inside: Vector3 = n.global_position + Vector3(0, 0, 44) if info["kind"] == "station" else n.global_position + (approach - n.global_position).normalized() * (float(n.get_meta("radius")) + 4.0)
+	hub.preload_room(info)   # v13.391: the room you're docking into loads during the film
+	var film: bool = info["kind"] == "station" and Data.DOCK_FILM > 0.0
+	var t_app: float = Data.DOCK_FILM * Data.DOCK_FILM_CUT if film else 1.6
+	var t_in: float = Data.DOCK_FILM - t_app if film else 1.2
+	if film:
+		space.start_dock_film(n, approach, inside, t_app + t_in)
+		fx.caption = ""
 	var tw := create_tween()
-	tw.tween_method(func(k: float): _fly_along(p, approach, k), 0.0, 1.0, 1.6)
-	tw.tween_method(func(k: float): _fly_along(p, inside, k), 0.0, 1.0, 1.2)
-	tw.parallel().tween_property(fx, "fade", 1.0, 1.0).set_delay(0.3)
+	tw.tween_method(func(k: float): _fly_along(p, approach, k), 0.0, 1.0, t_app)
+	tw.tween_method(func(k: float): _fly_along(p, inside, k), 0.0, 1.0, t_in)
+	tw.parallel().tween_property(fx, "fade", 1.0, Data.DOCK_FILM_FADE if film else 1.0).set_delay(maxf(0.0, t_in - (Data.DOCK_FILM_FADE if film else 1.0)) if film else 0.3)
 	tw.parallel().tween_property(fx, "clouds", 0.0, 1.0)   # v5.8 (owner): the atmosphere haze clears as you dock
 	tw.parallel().tween_property(fx, "heat", 0.0, 1.0)
 	await tw.finished
+	if is_instance_valid(space.cam) and not space.dock_film.is_empty(): space.cam.fov = float(space.dock_film["fov0"])
+	if is_instance_valid(space.model) and not space.dock_film.is_empty(): space.model.visible = bool(space.dock_film["vis0"])
+	space.dock_film = {}
+	fx.caption = "DOCKING"
+	await hub.room_ready(Data.DOCK_ROOM_WAIT)   # (a slow phone: a moment more behind the black for the room)
 	clear_fx()
 	space.visible = false
 	space.process_mode = Node.PROCESS_MODE_DISABLED
