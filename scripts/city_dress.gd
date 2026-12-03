@@ -62,10 +62,10 @@ static func build(pid: String, tile: int, r: Vector2i) -> Node3D:
 	var face := func(fw: Vector2) -> Basis: return Basis(Vector3.UP, atan2(fw.x, fw.y))
 	_mm(root, "post", _box(Vector3(0.45, LH, 0.45), Vector3(0, LH * 0.5, 0)), _mat(Data.TOWER_WHITE, 0.0), lamps.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
 	var head := _merge([[_box(Vector3(0.35, 0.35, 2.6), Vector3(0, LH - 0.3, 1.2)), Color.WHITE], [_box(Vector3(0.7, 0.3, 1.2), Vector3(0, LH - 0.55, 2.3)), Color.WHITE]])
-	_mm(root, "head", head, _mat(Data.CITY_TRIM, 2.0), lamps.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
+	_mm(root, "head", head, _mat(CityTheme.trim(pid), 2.0), lamps.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
 	var ban := _merge([[_box(Vector3(0.12, 3.6, 1.5), Vector3(0.3, LH * 0.62, 0.9)), Color.WHITE]])
 	_mm(root, "banner", ban, _mat(Data.DRESS_BANNER, 0.35), banners.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
-	_mm(root, "bollard", _box(Vector3(0.35, 1.1, 0.35), Vector3(0, 0.55, 0)), _mat(Data.CITY_TRIM, 1.2), bolls.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
+	_mm(root, "bollard", _box(Vector3(0.35, 1.1, 0.35), Vector3(0, 0.55, 0)), _mat(CityTheme.trim(pid), 1.2), bolls.map(func(l): return Transform3D(face.call(l[1]), Vector3(l[0].x, g, l[0].y))))
 	if not trees.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = absi(hash("%s|%d|%s|trees" % [pid, tile, str(r)]))

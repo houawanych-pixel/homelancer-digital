@@ -978,7 +978,7 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 					var tm := MeshInstance3D.new()
 					tm.name = "FarTowers"
 					tm.mesh = fb[0]
-					tm.material_override = CityTowers.material()
+					tm.material_override = CityTheme.material(planet_id)   # (v13.394: the world's colours)
 					tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					ci.add_child(tm)
 		if Data.CITY_DRESS:   # v13.354 (owner's picture): street lamps, banners, bollards, cherry trees
@@ -989,7 +989,7 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 			var lmi := MeshInstance3D.new()
 			lmi.name = "CityLinks"
 			lmi.mesh = CityTowers.build([], links[0], false)[0]
-			lmi.material_override = CityTowers.material()
+			lmi.material_override = CityTheme.material(planet_id)   # (v13.394: the world's colours)
 			lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(lmi)
 		if CityPlan.domed(planet_id):   # v13.280: an airless world's city under its oxygen dome
@@ -1000,7 +1000,8 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 				di.mesh = dm
 				var gm := StandardMaterial3D.new()
 				gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				gm.albedo_color = Data.CITY_DOME_GLASS
+				var dtc: Color = CityTheme.trim(planet_id).lerp(Color.WHITE, 0.35)   # v13.394: the dome's shimmer in the world's colour
+				gm.albedo_color = Data.CITY_DOME_GLASS if CityTheme.of(planet_id)["faction"] == "Unity" else Color(dtc.r, dtc.g, dtc.b, Data.CITY_DOME_GLASS.a)
 				gm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				gm.roughness = 0.05
 				gm.metallic_specular = 1.0
@@ -1010,9 +1011,9 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 				gm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 				di.set_surface_override_material(0, gm)
 				var fm := StandardMaterial3D.new()
-				fm.albedo_color = Data.CITY_TRIM
+				fm.albedo_color = CityTheme.trim(planet_id)   # v13.394: the ribs glow in the world's colour
 				fm.emission_enabled = true
-				fm.emission = Data.CITY_TRIM
+				fm.emission = CityTheme.trim(planet_id)
 				fm.emission_energy_multiplier = 1.6
 				fm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				di.set_surface_override_material(1, fm)
@@ -1023,7 +1024,7 @@ static func build_tile(planet_id: String, tile: int) -> Node3D:
 		var hmi := MeshInstance3D.new()
 		hmi.name = "Highways"
 		hmi.mesh = CityTowers.build([], hw_parts, false)[0]
-		hmi.material_override = CityTowers.material()
+		hmi.material_override = CityTheme.material(planet_id)   # (v13.394: the world's colours)
 		hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(hmi)
 	if BlockField.wanted(planet_id, tile):   # EXPERIMENT: the big-block test patch
@@ -1226,7 +1227,7 @@ static func _pad_island(root: Node3D, planet_id: String, tile: int, p2: Vector2,
 		var dmi := MeshInstance3D.new()
 		dmi.name = "PadIsland"
 		dmi.mesh = CityTowers.deck_mesh(p2, gy, rad, dome_at)
-		dmi.material_override = CityTowers.material()
+		dmi.material_override = CityTheme.material(planet_id)   # (v13.394: the world's colours)
 		dmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(dmi)
 		return

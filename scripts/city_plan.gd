@@ -418,8 +418,9 @@ static func towers(pid: String, tile: int, r: Vector2i) -> Array:
 	rng.seed = absi(hash(key + "|mega"))
 	var downtown := bool(plan.get("downtown", false))
 	var g: float = plan["g"]
-	var hr: Vector2 = Data.TOWER_H_DOWNTOWN if downtown else Data.TOWER_H_MAIN
-	var styles: Array = Data.TOWER_STYLES
+	var th := CityTheme.of(pid)   # v13.394: the world's own mix of builds and heights
+	var hr: Vector2 = (Data.TOWER_H_DOWNTOWN if downtown else Data.TOWER_H_MAIN) * float(th["h"])
+	var styles: Array = th["styles"]
 	out.append({"c": org + Vector2(Data.BLOCK_REGION, Data.BLOCK_REGION) * 0.5, "r": Data.TOWER_MEGA_R * rng.randf_range(0.88, 1.08), "sides": 8,
 		"rot": PI / 8.0 + (rng.randi() % 2) * PI / 8.0, "base": roof(g, Data.CITY_PODIUM_FLOORS), "ground": g, "h": rng.randf_range(hr.x, hr.y), "main": true,
 		"style": "twin" if downtown else str(styles[rng.randi() % styles.size()]), "seed": absi(hash(key + "|mega|t"))})
@@ -427,13 +428,14 @@ static func towers(pid: String, tile: int, r: Vector2i) -> Array:
 		if not b.has("poly") or bool(b.get("main", false)): continue
 		var t := CityTowers.spec(b, org, roof(g, int(b["floors"])), downtown, key)
 		t["r"] = float(t["r"]) * Data.TOWER_SLIM_GROW
+		t["h"] = float(t["h"]) * float(th["slim"])
 		t["style"] = "cluster"
 		t["ground"] = g
 		out.append(t)
 	if is_outskirt(pid, tile, r):   # v13.344: the same kit, half the height, and mixed up a little
 		var orng := RandomNumberGenerator.new()
 		orng.seed = absi(hash(key + "|outskirt"))
-		var ost: Array = Data.OUTSKIRT_STYLES
+		var ost: Array = Data.OUTSKIRT_STYLES if th["faction"] == "Unity" else th["styles"]
 		for i in out.size():
 			out[i]["h"] = float(out[i]["h"]) * Data.OUTSKIRT_H * orng.randf_range(Data.OUTSKIRT_VARY.x, Data.OUTSKIRT_VARY.y)
 			if i == 0:
@@ -638,12 +640,13 @@ static func skyline_mesh(pid: String, tile: int, r: Vector2i) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ground_c: Color = Data.CITY_COLORS["street"]
-	var wall_c: Color = Data.CITY_COLORS["concrete"]
-	var glass_c: Color = Data.CITY_COLORS["glass"]
+	var th := CityTheme.of(pid)   # v13.394: the world's colours
+	var wall_c: Color = (Data.CITY_COLORS["concrete"] as Color) * (th["panel"] as Color)
+	var glass_c: Color = (Data.CITY_COLORS["glass"] as Color) * (th["glass"] as Color)
 	# the street level as one flat slab, so the far skyline stands on something level
 	_quad(st, Vector3(org.x, g, org.y), Vector3(org.x + Data.BLOCK_REGION, g, org.y), Vector3(org.x + Data.BLOCK_REGION, g, org.y + Data.BLOCK_REGION), Vector3(org.x, g, org.y + Data.BLOCK_REGION), Vector3.UP, ground_c)
 	# v13.280: each building its real shape: glass and panel bands each floor, a glowing rim, the roof
-	var trim: Color = Data.CITY_TRIM
+	var trim: Color = th["trim"]
 	for b in plan["buildings"]:
 		if not b.has("poly"): continue
 		var pw: Array = []
@@ -658,8 +661,8 @@ static func skyline_mesh(pid: String, tile: int, r: Vector2i) -> ArrayMesh:
 			var nrm := Vector3(o2.x, 0, o2.y)
 			for f in fl:
 				var y0f := g + f * Data.CITY_FLOOR_LAYERS * s
-				_quad(st, Vector3(a.x, y0f + s, a.y), Vector3(bb.x, y0f + s, bb.y), Vector3(bb.x, y0f, bb.y), Vector3(a.x, y0f, a.y), nrm, Data.CITY_GLASS.lerp(Data.CITY_WINDOW_LIT, 0.2))
-				_quad(st, Vector3(a.x, y0f + 2.0 * s - 0.5, a.y), Vector3(bb.x, y0f + 2.0 * s - 0.5, bb.y), Vector3(bb.x, y0f + s, bb.y), Vector3(a.x, y0f + s, a.y), nrm, Data.CITY_PANEL)
+				_quad(st, Vector3(a.x, y0f + s, a.y), Vector3(bb.x, y0f + s, bb.y), Vector3(bb.x, y0f, bb.y), Vector3(a.x, y0f, a.y), nrm, (Data.CITY_GLASS * (th["glass"] as Color)).lerp(th["lit"], 0.2))
+				_quad(st, Vector3(a.x, y0f + 2.0 * s - 0.5, a.y), Vector3(bb.x, y0f + 2.0 * s - 0.5, bb.y), Vector3(bb.x, y0f + s, bb.y), Vector3(a.x, y0f + s, a.y), nrm, Data.CITY_PANEL * (th["panel"] as Color))
 				_quad(st, Vector3(a.x, y0f + 2.0 * s, a.y), Vector3(bb.x, y0f + 2.0 * s, bb.y), Vector3(bb.x, y0f + 2.0 * s - 0.5, bb.y), Vector3(a.x, y0f + 2.0 * s - 0.5, a.y), nrm, trim)
 		var top_b := roof(g, fl)
 		for k in range(1, np - 1):

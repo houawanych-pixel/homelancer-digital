@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.393"
+const VERSION := "v13.394"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -705,6 +705,22 @@ const TOWER_H_MAIN := Vector2(225.0, 380.0)       # each other block's giant
 const TOWER_H_SLIM := Vector2(65.0, 140.0)       # the slim towers in the lots' far corners
 const TOWER_MEGA_R := 135.0             # m: a block giant's foot (corner to middle), over its four main buildings
 const TOWER_SLIM_GROW := 1.15           # a slim tower a little wider than its podium's outline
+## v13.394 (owner: "other cities on the allies' and rivals' planets ... use their colour theme and change the building
+## order, similar to New Terra"): each world's cities in its owner's colours, with its own mix of tower builds and
+## heights (CityTheme). New Terra (Unity) keeps the look it has. panel: the white concrete tinted; trim: the glowing
+## lines (was cyan); glass: the window glass tint; lit: the lit rooms; styles: the giant towers' builds in turn;
+## h: their heights x; slim: the slim towers' heights x.
+const CITY_THEMES := {
+	"Unity": {"panel": Color(1.0, 1.0, 1.0), "trim": Color(0.3, 0.95, 1.0), "glass": Color(1.0, 1.0, 1.0), "lit": Color(1.0, 0.85, 0.6), "styles": ["cluster", "twin", "slab", "cluster"], "h": 1.0, "slim": 1.0},
+	"Imperium": {"panel": Color(0.42, 0.40, 0.42), "trim": Color(1.0, 0.18, 0.15), "glass": Color(0.9, 0.7, 0.65), "lit": Color(1.0, 0.55, 0.3), "styles": ["slab", "slab", "twin", "slab"], "h": 1.15, "slim": 0.9},
+	"Liberator": {"panel": Color(0.78, 0.86, 0.72), "trim": Color(0.4, 1.0, 0.25), "glass": Color(0.8, 1.0, 0.9), "lit": Color(1.0, 0.9, 0.65), "styles": ["twin", "cluster", "twin", "slab"], "h": 0.85, "slim": 1.1},
+	"Covenant": {"panel": Color(1.0, 0.86, 0.58), "trim": Color(1.0, 0.78, 0.25), "glass": Color(1.0, 0.9, 0.7), "lit": Color(1.0, 0.8, 0.45), "styles": ["cluster", "cluster", "twin", "cluster"], "h": 1.05, "slim": 1.0},
+	"Orion": {"panel": Color(0.66, 0.72, 0.95), "trim": Color(0.65, 0.4, 1.0), "glass": Color(0.85, 0.8, 1.0), "lit": Color(0.85, 0.8, 1.0), "styles": ["twin", "slab", "cluster", "twin"], "h": 1.1, "slim": 1.15},
+	"Solarion": {"panel": Color(1.0, 0.76, 0.56), "trim": Color(1.0, 0.55, 0.15), "glass": Color(1.0, 0.85, 0.7), "lit": Color(1.0, 0.75, 0.4), "styles": ["cluster", "slab", "cluster", "twin"], "h": 0.95, "slim": 0.95},
+	"Elyza": {"panel": Color(1.0, 0.74, 0.86), "trim": Color(1.0, 0.3, 0.75), "glass": Color(1.0, 0.85, 0.95), "lit": Color(1.0, 0.8, 0.9), "styles": ["twin", "twin", "cluster", "slab"], "h": 1.0, "slim": 1.2},
+	"Savagers": {"panel": Color(0.62, 0.5, 0.42), "trim": Color(1.0, 0.45, 0.1), "glass": Color(0.9, 0.75, 0.6), "lit": Color(1.0, 0.6, 0.25), "styles": ["slab", "cluster", "slab", "twin"], "h": 0.8, "slim": 0.8},
+	"Enemy": {"panel": Color(0.35, 0.36, 0.38), "trim": Color(0.9, 0.12, 0.2), "glass": Color(0.8, 0.7, 0.75), "lit": Color(0.9, 0.4, 0.3), "styles": ["slab", "twin", "slab", "slab"], "h": 0.9, "slim": 0.85},
+}
 const TOWER_STYLES := ["cluster", "twin", "slab", "cluster"]   # v13.303: how a giant's kit parts are put together (one glass core, two linked, a long slab)
 const TOWER_INSET := 0.9                # the tower's footprint inside the podium's outline
 const TOWER_CHAMFER := 0.2              # each corner cut back this share of its edges

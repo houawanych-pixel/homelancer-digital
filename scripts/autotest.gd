@@ -9725,6 +9725,49 @@ func _run() -> void:
 			_mech_frame[0] > 0.4 and _mech_frame[1] > 0.75 and _mech_frame[1] < 0.98 and _mech_frame[2] > 0.05, "")
 		_finish_group()
 		return
+	if _flag("HL_CITYTHEMES"):   # v13.394 (owner: "build the allies' and rivals' cities in their colour theme, change the building order")
+		var by := {}
+		for pid in Surface.PLANETS:
+			var f: String = CityTheme.of(pid)["faction"]
+			if not by.has(f): by[f] = []
+			if not CityPlan.city_tiles(pid).is_empty(): by[f].append(pid)
+		for f in by: print("[theme] %s: %d worlds with cities %s" % [f, by[f].size(), str(by[f].slice(0, 5))])
+		var want: Array = OS.get_environment("HL_CITYTHEMES").split(",") if OS.get_environment("HL_CITYTHEMES") != "1" else ["Imperium", "Liberator", "Covenant", "Elyza", "Orion", "Solarion"]
+		main.start_game()
+		await _until(func(): return main.state == "flight", 20.0)
+		await _wait(1.0)
+		var shown := 0
+		var mats := {}
+		for f in want:
+			if not by.has(f) or (by[f] as Array).is_empty(): continue
+			var pid: String = by[f][0]
+			var tiles: Array = CityPlan.city_tiles(pid).keys()
+			var tile := int(tiles[0])
+			for t2 in tiles:
+				var rr: Rect2i = CityPlan.rect(pid, int(t2))
+				if rr.size.x * rr.size.y > CityPlan.rect(pid, tile).size.x * CityPlan.rect(pid, tile).size.y: tile = int(t2)
+			main._load_surface(pid, tile)
+			await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.planet_id == pid, 60.0)
+			await _wait(4.0)
+			var cr: Rect2i = CityPlan.rect(pid, tile)
+			var g: float = CityPlan.ground(pid, tile)
+			var c0: Vector2 = BlockField.region_centre(cr.position) - Vector2(Data.BLOCK_REGION, Data.BLOCK_REGION) * 0.5
+			var mid := Vector3(c0.x + cr.size.x * Data.BLOCK_REGION * 0.5, g, c0.y + cr.size.y * Data.BLOCK_REGION * 0.5)
+			_tp(mid + Vector3(-1300, 650, 1300), mid + Vector3(0, 150, 0))
+			main.hud.visible = false
+			await _wait(4.0)
+			await _capture("citytheme_%s_%s" % [f, pid])
+			main.hud.visible = true
+			for nm in ["Towers", "FarTowers", "CityLinks", "Highways"]:
+				var tw := _sp().find_children(nm, "MeshInstance3D", true, false)
+				if not tw.is_empty() and not mats.has(f): mats[f] = (tw[0] as MeshInstance3D).material_override
+			shown += 1
+		var distinct := {}
+		for f in mats: distinct[mats[f].get_instance_id()] = true
+		_check("v13.394: each side's cities in its own colours and builds (%d worlds shown, %d different city materials, New Terra stays %s)" % [shown, distinct.size(), CityTheme.of("new_terra")["faction"]],
+			shown >= 3 and mats.size() >= 3 and distinct.size() == mats.size() and CityTheme.of("new_terra")["faction"] == "Unity", str(mats.keys()))
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0

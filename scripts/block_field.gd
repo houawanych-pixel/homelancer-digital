@@ -763,7 +763,7 @@ func _draw_towers() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Towers"
 	mi.mesh = built2[0]
-	mi.material_override = CityTowers.material()
+	mi.material_override = CityTheme.material(planet_id)   # v13.394: the world's colours
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	tower_tris = (mi.mesh as ArrayMesh).surface_get_array_len(0) / 3 if (mi.mesh as ArrayMesh).get_surface_count() > 0 else 0
@@ -778,7 +778,8 @@ func _draw_shells() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var step: float = Data.BLOCK_MIN
 	var L: int = Data.CITY_FLOOR_LAYERS
-	var trim: Color = Data.CITY_TRIM
+	var th := CityTheme.of(planet_id)   # v13.394: the world's colours
+	var trim: Color = th["trim"]
 	shell_quads = 0
 	for sh in _shells:
 		var pts: PackedVector2Array = sh["pts"]
@@ -813,15 +814,15 @@ func _draw_shells() -> void:
 						col = Data.CITY_COLORS["door"]
 						glow = 1.3
 					elif li == 0:   # the window band: glass, some rooms lit
-						col = Data.CITY_GLASS
+						col = Data.CITY_GLASS * (th["glass"] as Color)
 						gloss = 0.9
 						var hsh := absi(hash(Vector3i(seed, k, e * 97 + t)))
 						if hsh % 100 < int(Data.CITY_LIT_SHARE * 100.0):
-							col = col.lerp(Data.CITY_WINDOW_LIT, 0.55)
+							col = col.lerp(th["lit"], 0.55)
 							glow = 0.5
 						else: glow = 0.08
 					else:
-						col = Data.CITY_PANEL
+						col = Data.CITY_PANEL * (th["panel"] as Color)
 						gloss = 0.35
 					st.set_uv(Vector2(glow, gloss))
 					_wquad(st, Vector3(q0.x, ylo, q0.y), Vector3(q1.x, ylo, q1.y), yhi, col, nrm)
@@ -879,8 +880,9 @@ func _crown(st: SurfaceTool, sh: Dictionary, y: float) -> void:
 	var cen: Vector2 = sh["centre"]
 	var r: float = float(sh["radius"])
 	var kind := str(sh["crown"])
-	var glass: Color = (Data.CITY_COLORS["glass"] as Color).lerp(Data.CITY_TRIM, 0.15)
-	var trim: Color = Data.CITY_TRIM
+	var th := CityTheme.of(planet_id)   # v13.394
+	var glass: Color = (Data.CITY_COLORS["glass"] as Color).lerp(th["trim"], 0.15)
+	var trim: Color = th["trim"]
 	var seg := 24
 	if kind == "dome":
 		var rd := r * 0.72

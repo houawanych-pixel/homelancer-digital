@@ -963,6 +963,11 @@ static func material() -> ShaderMaterial:
 
 const SHADER := """shader_type spatial;
 render_mode cull_disabled;
+uniform vec3 panel_tint = vec3(1.0);              // v13.394: a world's colours (CityTheme): the white concrete x this
+uniform vec3 trim_from = vec3(0.3, 0.95, 1.0);    //   the kit's trim colour (Data.CITY_TRIM) ...
+uniform vec3 trim_to = vec3(0.3, 0.95, 1.0);      //   ... becomes this (other lights keep theirs)
+uniform vec3 glass_tint = vec3(1.0);              //   the glass x this
+uniform vec3 lit_col = vec3(1.0, 0.85, 0.6);      //   a lit room
 varying float glow;
 varying float kind;
 varying vec3 wpos;
@@ -1004,13 +1009,14 @@ void fragment() {
 		float frame = (1.0 - step(0.05, q.x) * step(q.x, 0.95) * step(0.06, q.y) * step(q.y, 0.94)) * aa;
 		float lit = step(0.93, h2(id + vec2(floor(wpos.y / 40.0), 3.0)));
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);   // the sky in the glass at a glancing angle
-		vec3 glass = vec3(0.06, 0.08, 0.1) + vec3(0.22, 0.3, 0.4) * fres + vec3(0.02, 0.025, 0.03) * h2(id);
+		vec3 glass = (vec3(0.06, 0.08, 0.1) + vec3(0.22, 0.3, 0.4) * fres + vec3(0.02, 0.025, 0.03) * h2(id)) * glass_tint;
 		c = mix(glass, vec3(0.02, 0.02, 0.025), frame);
-		em = vec3(1.0, 0.85, 0.6) * lit * (1.0 - frame) * 0.12 * aa;
+		em = lit_col * lit * (1.0 - frame) * 0.12 * aa;
 		rough = mix(0.05, 0.4, frame);
 		metal = 0.6;
 		spec = 0.9;
 	} else if (kind > 1.5) {   // a light / trim
+		if (distance(c, trim_from) < 0.2) c = trim_to;
 		em = c * glow;
 		rough = 0.25;
 		metal = 0.8;
@@ -1020,6 +1026,7 @@ void fragment() {
 		vec2 q = fract(g);
 		float aa = clamp(1.4 - max(fwidth(g.x), fwidth(g.y)) * 10.0, 0.0, 1.0);
 		float seam = (1.0 - step(0.012, q.x) * step(0.015, q.y)) * aa * step(0.35, h2(id + 1.7));
+		c *= panel_tint;
 		c *= 0.95 + 0.06 * h2(id);
 		c *= 1.0 - seam * 0.45;
 		rough = 0.62;

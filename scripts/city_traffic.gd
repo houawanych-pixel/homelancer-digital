@@ -221,7 +221,7 @@ func _vehicle(kind: String, i: int, model := "") -> Node3D:
 	var mid := model if model != "" and art().has(model) else model_for(kind, i)
 	if mid != "":
 		var dims2 := _art_vehicle(root, mid, (Data.TRAFFIC_SIZE[kind] as Vector3).z)
-		var hov := _mat("hover", Data.CITY_TRIM, 2.2)
+		var hov := _mat("hover" + CityTheme.trim(planet_id).to_html(), CityTheme.trim(planet_id), 2.2)
 		_box(root, Vector3(dims2.x * 0.7, 0.2, dims2.z * 0.75), Vector3(0, 0.05, 0), hov, "Hover")
 		var lamp2 := OmniLight3D.new()
 		lamp2.light_color = Data.CITY_TRIM
