@@ -232,7 +232,59 @@ static func mech_layers(v: Dictionary, dt: float, speed: float, side: float, gro
 	for k in share:
 		pose[k] = Quaternion().slerp(Q, share[k]) * (pose.get(k, Quaternion()) as Quaternion)
 	d.apply(pose, dt, Data.MECH_ANIM_RATE)
+	hold_rifle(v, sk, true)
 	return true
+
+## v13.393 (owner: "it needs to hold the rifle"): the owner's mech gun (the one the cockpit view shows) in the mech's
+## hands: its grip in the right hand, the barrel running out past the left hand (both placed by the clip).
+static func hold_rifle(v: Dictionary, sk: Skeleton3D, on: bool) -> void:
+	var g: Node3D = v.get("rifle")
+	if g == null or not is_instance_valid(g):
+		if not on or not ResourceLoader.exists(Data.FPV_GUN_MODEL): return
+		var ps := load(Data.FPV_GUN_MODEL) as PackedScene
+		if ps == null: return
+		g = Node3D.new()
+		g.name = "MechRifle"
+		var inst: Node3D = ps.instantiate()
+		g.add_child(inst)
+		var box := AABB()
+		var first := true
+		for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+			var b: AABB = mi.transform * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		inst.rotation.y = deg_to_rad(Data.FPV_GUN_YAW)   # (barrel along -Z)
+		inst.position = -(Basis(Vector3.UP, deg_to_rad(Data.FPV_GUN_YAW)) * box.get_center())
+		g.set_meta("length", maxf(box.size.z, 0.01))
+		g.top_level = true
+		g.set_meta("no_box", true)
+		sk.add_child(g)
+		v["rifle"] = g
+	g.visible = on
+	if not on: return
+	var hr := sk.find_bone("RightHand")
+	var hl := sk.find_bone("LeftHand")
+	if hr < 0 or hl < 0: return
+	var pr: Vector3 = sk.global_transform * sk.get_bone_global_pose(hr).origin
+	var pl: Vector3 = sk.global_transform * sk.get_bone_global_pose(hl).origin
+	var up: Vector3 = sk.global_basis.y.normalized()
+	# the barrel points where the mech aims (its facing turned by the torso's aim), not across the chest
+	var fwd: Vector3 = -sk.global_basis.z.normalized()
+	if fwd.dot(pl - pr) < 0.0 and (pl - pr).length() > 0.05: fwd = -fwd   # (whichever way this rig faces: the side the left hand is on)
+	var ac: Vector2 = v.get("aim_cur", Vector2.ZERO)
+	var dir := fwd.rotated(up, ac.x)
+	var rgt := dir.cross(up)
+	if rgt.length() > 0.01: dir = dir.rotated(rgt.normalized(), ac.y)
+	dir = dir.normalized()
+	if absf(dir.dot(up)) > 0.98: up = sk.global_basis.z.normalized()
+	var hip := sk.find_bone("Hips")
+	var head := sk.find_bone("Head")
+	var tall := 2.0
+	if hip >= 0 and head >= 0:   # (the mech's height in the world: hips to head x 2.2)
+		tall = ((sk.global_transform * sk.get_bone_global_rest(head).origin) - (sk.global_transform * sk.get_bone_global_rest(hip).origin)).length() * 2.2
+	var L: float = tall * Data.MECH_RIFLE_LEN_K
+	var k: float = L / float(g.get_meta("length"))
+	g.global_transform = Transform3D(Basis.looking_at(dir, up).scaled(Vector3.ONE * k), pr + dir * L * Data.MECH_RIFLE_GRIP_K)
 
 ## v13.392 (owner's picture: the mech flew side-on): take a clip's turn about the up axis out of its hips, and turn
 ## every limb back with it, so the body faces the way the mech flies (lean and roll kept).
@@ -287,6 +339,7 @@ static func mech_fold(v: Dictionary, dt: float, k: float) -> bool:
 	for b in ["L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm", "Head"]:
 		if arms.has(b): shut[b] = arms[b]
 	d.apply(AnimLib.mix(open, shut, clampf(k, 0.0, 1.0)), dt, 40.0)
+	hold_rifle(v, v.get("walk_skel"), k < 0.5)   # v13.393: the rifle stows as it folds
 	return true
 
 ## v1.8n: a walking stride: the legs swing opposite ways by `deg` (0 = standing).

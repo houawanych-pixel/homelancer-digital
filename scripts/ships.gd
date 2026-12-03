@@ -517,6 +517,7 @@ static func _aabb(n: Node, xf: Transform3D) -> AABB:
 		out = b
 		first = false
 	for c in n.get_children():
+		if c.has_meta("no_box"): continue   # v13.393: (the mech's hand-held rifle is not part of its size)
 		var cb := _aabb(c, xf)
 		if cb.size == Vector3.ZERO: continue
 		if first:

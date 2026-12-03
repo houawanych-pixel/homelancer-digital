@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.392"
+const VERSION := "v13.393"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1059,9 +1059,11 @@ const BOTW_SATURATION := 1.12
 const BOTW_RIM := 0.35                         # the bright edge where light catches leaves and grass
 # v13.373 (owner: "every animation that you manually prompting needs to go"): mechs on foot walk real clips
 ## v13.387: the player mech's layered clips (Sections.mech_layers): Quaternius UAL 1 & 2 (CC0)
-const MECH_GUN_HOLD_CLIP := "ual_idle"     # v13.392: the player's mech has no hand-held gun (its cannon sits on its shoulders): arms in a relaxed ready stance
-const MECH_GUN_SHOOT_CLIP := "ual_idle"    #   (the shoulder cannon fires; the torso does the aiming)
-const MECH_AIM_ARMS := false               #   v13.392: the aim turns the torso only (hanging arms stay hanging)
+const MECH_GUN_HOLD_CLIP := "ual_gun2_hold"    # v13.393 (owner: "it needs to hold the rifle"): both hands on the rifle (the owner's mech gun, Sections.hold_rifle)
+const MECH_GUN_SHOOT_CLIP := "ual_gun2_shoot"  #   the shot
+const MECH_AIM_ARMS := true                    #   the aim swings the arms (and so the rifle) with the torso
+const MECH_RIFLE_LEN_K := 0.42                 #   the rifle's length x the mech's height
+const MECH_RIFLE_GRIP_K := 0.3                 #   its middle sits this share of its length ahead of the right hand
 const MECH_CAM_BACK := 14.0                # v13.392 (owner: "closer to camera, full body, feet at the bottom"): m behind the mech
 const MECH_CAM_UP := 4.0                   #   m up
 const MECH_CAM_LOOK_UP := 6.0              #   it looks this high over the mech, 30 m ahead (the mech fills the lower screen)
@@ -2355,7 +2357,8 @@ const GUN_FLASH_SIZE := 4.6        # each gun's muzzle flash (was 3.2)
 const GUN_BEAM_LEN := 70.0        # v10.6: the blink of a beam each gun throws as it fires (m) ...
 const GUN_BEAM_W := 0.7
 const GUN_BEAM_TIME := 0.09        # ... gone in this long (s)
-const MECH_SHOULDER := 4.5       # v13.68 (owner: "the player flush to the right or left side ... to see what's happening in the middle", "for the mech as well"): the mech's chase camera sits this far to the right, so the mech stands left of centre and the middle stays clear (it still looks at the point ahead of the mech, so the crosshair is where the guns go)
+const MECH_SHOULDER := 0.0       # v13.393 (owner: "be in front of camera, only when it moves it will shift around like the ship"); was 4.5 since v13.68
+#   (was 4.5)       # v13.68 (owner: "the player flush to the right or left side ... to see what's happening in the middle", "for the mech as well"): the mech's chase camera sits this far to the right, so the mech stands left of centre and the middle stays clear (it still looks at the point ahead of the mech, so the crosshair is where the guns go)
 const CAM_UP := 3.6               # v10.6 (owner: see every gun fire): the chase camera sits this high (was 2.2)
 const CAM_SWAY_K := 0.09          # v10.4 (owner): the chase camera trails sliding moves: metres per m/s of climb / slide
 const CAM_SWAY_UP := 3.2          # ... at most this far (climbing lifts the ship up the screen, diving drops it)

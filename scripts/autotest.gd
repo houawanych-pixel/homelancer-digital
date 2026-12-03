@@ -9692,8 +9692,29 @@ func _run() -> void:
 		await _wait(1.5)
 		await _shot("mechcam_flying", 0.1)
 		s.move = Vector2.ZERO
+		await _wait(2.5)
+		await _shot("mechcam_settled", 0.1)
+		var scam := Camera3D.new()
+		s.add_child(scam)
+		var pp: Vector3 = s.player.global_position + s.player.global_basis.y * 3.0
+		scam.global_position = pp + s.player.global_basis.x * 16.0 - s.player.global_basis.z * 6.0
+		scam.look_at(pp, s.player.global_basis.y)
+		scam.current = true
+		await _shot("mechcam_side_rifle", 0.1)
+		scam.global_position = pp - s.player.global_basis.z * 16.0 + s.player.global_basis.x * 4.0
+		scam.look_at(pp, s.player.global_basis.y)
+		await _shot("mechcam_front_rifle", 0.1)
+		scam.global_position = pp + s.player.global_basis.y * 18.0 + s.player.global_basis.z * 0.5
+		scam.look_at(pp, -s.player.global_basis.z)
+		await _shot("mechcam_top_rifle", 0.1)   # (forward = up the picture)
+		scam.current = false
+		scam.queue_free()
+		s.move = Vector2.ZERO
 		var mdl: Node3D = s.model
+		var rf = s.player_vis.get("rifle")
+		if rf != null and is_instance_valid(rf): rf.visible = false   # (the box is the mech's body)
 		var bx := ShipFactory._aabb(mdl, mdl.global_transform)
+		if rf != null and is_instance_valid(rf): rf.visible = true
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		var top := cam.unproject_position(bx.get_center() + Vector3.UP * bx.size.y * 0.5)
 		var bot := cam.unproject_position(bx.get_center() - Vector3.UP * bx.size.y * 0.5)
