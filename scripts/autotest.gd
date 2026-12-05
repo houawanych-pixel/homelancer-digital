@@ -9994,6 +9994,83 @@ func _run() -> void:
 		_check("v13.395: the mech can reach every mech room aboard the fleet ships (%d rooms, %d not fully)" % [n_rooms, n_bad], n_bad == 0, "")
 		_finish_group()
 		return
+	if _flag("HL_MAPMATCH"):   # v13.395 (owner: "does that match the true ship map?"): the built deck seen from straight above, with the map's own lines laid on it
+		var shipf := OS.get_environment("HL_MAPMATCH") if OS.get_environment("HL_MAPMATCH") != "1" else "imperium_capital"
+		var L := Boarding.fleet_layout("res://assets/holodeck/%s.json" % shipf)
+		Boarding.use(L)
+		var root := Node3D.new()
+		add_child(root)
+		Boarding.build(root, Color(0.55, 0.57, 0.62))
+		for n in root.find_children("*", "MeshInstance3D", true, false):   # (the roofs off, so we see the floors and walls)
+			var mi := n as MeshInstance3D
+			var bb := mi.global_transform * mi.get_aabb()
+			if bb.position.y > 30.0 and bb.size.y < 6.0: mi.visible = false
+		var lo := Vector2(INF, INF)
+		var hi := -lo
+		var deck0 := 1e9
+		for k in Boarding.ROOMS:
+			var R: Dictionary = Boarding.ROOMS[k]
+			deck0 = minf(deck0, float(R["y"][0]))
+		for k in Boarding.ROOMS:
+			var R: Dictionary = Boarding.ROOMS[k]
+			if absf(float(R["y"][0]) - deck0) > 20.0: continue
+			lo = lo.min(Vector2(float(R["r"][0]), float(R["r"][2])))
+			hi = hi.max(Vector2(float(R["r"][1]), float(R["r"][3])))
+		for n in root.find_children("*", "Node3D", true, false):   # (only the main deck)
+			if n is MeshInstance3D:
+				var bb2 := (n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()
+				if bb2.position.y > deck0 + 60.0: (n as MeshInstance3D).visible = false
+		var map := ShipMap3D.new()
+		var mroot := Node3D.new()
+		add_child(mroot)
+		map.world_root = mroot
+		map._doors_of = {}
+		var wl := Node3D.new()
+		mroot.add_child(wl)
+		map._wall_w = clampf((hi - lo).length() * Data.SHIP_MAP_WALL_K, 2.0, 30.0)
+		var lm := StandardMaterial3D.new()
+		lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lm.albedo_color = Color(1.0, 0.85, 0.1)
+		lm.no_depth_test = true
+		for k in Boarding.ROOMS:
+			var R: Dictionary = Boarding.ROOMS[k]
+			if absf(float(R["y"][0]) - deck0) > 20.0: continue
+			var ed := MeshInstance3D.new()
+			ed.mesh = map._room_walls(k, R, [])
+			ed.material_override = lm
+			ed.position.y = deck0 + 80.0
+			wl.add_child(ed)
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-70, 30, 0)
+		add_child(sun)
+		var cam := Camera3D.new()
+		add_child(cam)
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		var mid := (lo + hi) * 0.5
+		cam.size = maxf(hi.x - lo.x, hi.y - lo.y) * 1.05
+		cam.position = Vector3(mid.x, deck0 + 600.0, mid.y)
+		cam.rotation_degrees = Vector3(-90, 0, 0)
+		cam.far = 5000.0
+		cam.current = true
+		var env := WorldEnvironment.new()
+		env.environment = Environment.new()
+		env.environment.background_mode = Environment.BG_COLOR
+		env.environment.background_color = Color(0.02, 0.03, 0.06)
+		env.environment.ambient_light_color = Color(0.6, 0.6, 0.65)
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		add_child(env)
+		get_tree().root.size = Vector2i(1400, 1400)
+		for n in get_tree().root.find_children("*", "CanvasLayer", true, false): (n as CanvasLayer).visible = false
+		for n in main.get_children():
+			if n is CanvasItem: (n as CanvasItem).visible = false
+			if n is Node3D: (n as Node3D).visible = false
+		await _wait(1.0)
+		await _shot("mapmatch_%s_deck" % shipf, 0.2)
+		wl.visible = true
+		mroot.visible = false
+		await _shot("mapmatch_%s_plain" % shipf, 0.2)
+		_finish_group()
+		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
 		var bad: Array = []
 		var n_ok := 0
