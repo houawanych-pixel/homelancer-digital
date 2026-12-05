@@ -1149,7 +1149,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			for c in cuts + [[float(side[3]), float(side[3])]]:
 				if float(c[0]) - at > 0.5: _wall(root, boxes, side, at, float(c[0]), ylo, yhi + h, h, bool(R["hex"]) or str(R.get("shape", "")) == "hex", wall_m, str(R.get("xsec", "hex")), minf(x1 - x0, z1 - z0) * 0.5)
 				at = maxf(at, float(c[1]))
-		_shape(root, boxes, R, wall_m, trim)   # v11.96: pillars, corner blocks, a dividing ridge, a central column
+		_shape(root, boxes, R, wall_m, trim, by_room.get(k, []))   # v11.96: pillars, corner blocks, a dividing ridge, a central column
 		# light strips along the long walls, a glow line down the deck
 		var long_z: bool = (z1 - z0) >= (x1 - x0)
 		if long_z:
@@ -1302,8 +1302,8 @@ static func _lift_build(root: Node3D, k: String, deck_m: Material, roof_m: Mater
 ## v11.96: what makes a facility hall more than a box (inside its rect; the solid parts are collision boxes too).
 ## oct: chamfered corners; pillars: four hexagonal columns; cross: four corner blocks leave a + of walkway (the doors are
 ## mid-wall); split: a waist-high ridge across the middle with a gap (cover); ring: a column in the middle to circle.
-static func _shape(root: Node3D, boxes: Array, R: Dictionary, m: Material, trim: Material) -> void:
-	if R.has("poly"): _poly_walls(root, boxes, R, m, trim)
+static func _shape(root: Node3D, boxes: Array, R: Dictionary, m: Material, trim: Material, dl: Array = []) -> void:
+	if R.has("poly"): _poly_walls(root, boxes, R, m, trim, dl)
 	var sh := str(R.get("shape", ""))
 	if sh == "" or sh == "rect" or sh == "hex" or sh == "poly": return
 	var r: Array = R["r"]
@@ -1468,12 +1468,56 @@ static func _arc(root: Node3D, boxes: Array, c: Vector2, rad: float, a0: float, 
 ## decks); in the middle a platform carries you up or down. LIFT_Y = where each platform is now.
 const LIFT_HALF := 22.0
 static var LIFT_Y := {}
+## v13.395 (owner: "I got stuck: the mech was too big for one of the strange rooms' little corner opening"): a shaped
+## room whose doorway lands on a cut-off corner sealed it with a solid block (85 m across in a capital's hangar). Each
+## doorway gets a lane (its full width) straight in until it is well inside the room's outline; nothing solid goes there.
+static func door_lanes(R: Dictionary, dl: Array) -> Array:
+	var out: Array = []
+	if not R.has("poly"): return out
+	var r: Array = R["r"]
+	var c := Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+	var hs := Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5)
+	var poly: PackedVector2Array = R["poly"]
+	for d in dl:
+		var at: float = d["at"]
+		var lo: float = d["lo"]
+		var hi: float = d["hi"]
+		var ax: String = d["axis"]
+		var inward := 0.0
+		if ax == "x":
+			if absf(at - float(r[0])) < 0.5: inward = 1.0
+			elif absf(at - float(r[1])) < 0.5: inward = -1.0
+		else:
+			if absf(at - float(r[2])) < 0.5: inward = 1.0
+			elif absf(at - float(r[3])) < 0.5: inward = -1.0
+		if inward == 0.0: continue
+		var room_len: float = (hs.x if ax == "x" else hs.y) * 2.0
+		var depth := 4.0
+		var mid := (lo + hi) * 0.5
+		while depth < room_len:   # (in until the middle of the lane is inside the outline)
+			var wp := Vector2(at + inward * depth, mid) if ax == "x" else Vector2(mid, at + inward * depth)
+			if Geometry2D.is_point_in_polygon((wp - c) / hs, poly): break
+			depth += 4.0
+		depth = minf(depth + Data.DOOR_LANE_PAST, room_len)
+		var a := at if inward > 0.0 else at - depth
+		out.append(Rect2(a, lo, depth, hi - lo) if ax == "x" else Rect2(lo, a, hi - lo, depth))
+	return out
+
+static func _seg_hits_lanes(a: Vector2, b: Vector2, lanes: Array) -> bool:
+	for ln: Rect2 in lanes:
+		var g := ln.grow(-0.5)
+		if g.has_point(a) or g.has_point(b): return true
+		var cs := [g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)]
+		for i in 4:
+			if Geometry2D.segment_intersects_segment(a, b, cs[i], cs[(i + 1) % 4]) != null: return true
+	return false
+
 static func lift_mid(k: String) -> float:
 	var r: Array = ROOMS[k]["r"]
 	return (float(r[0]) + float(r[1])) * 0.5 if ROOMS[k]["axis"] == "x" else (float(r[2]) + float(r[3])) * 0.5
 
 ## v12.19: a room's own outline: a wall along every edge that isn't the box's side, and the space outside it solid.
-static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, trim: Material) -> void:
+static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, trim: Material, dl: Array = []) -> void:
 	var r: Array = R["r"]
 	var y: float = float(R["y"][0])
 	var h: float = R["h"]
@@ -1481,12 +1525,14 @@ static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, 
 	var hs := Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5)
 	var poly: PackedVector2Array = R["poly"]
 	var n := poly.size()
+	var lanes := door_lanes(R, dl)   # v13.395: a clear lane from each doorway into the open floor
 	for i in n:
 		var a: Vector2 = poly[i]
 		var b: Vector2 = poly[(i + 1) % n]
 		if (absf(a.x) > 0.999 and absf(b.x) > 0.999 and signf(a.x) == signf(b.x)) or (absf(a.y) > 0.999 and absf(b.y) > 0.999 and signf(a.y) == signf(b.y)): continue
 		var wa := c + a * hs
 		var wb := c + b * hs
+		if _seg_hits_lanes(wa, wb, lanes): continue   # (a wall across a doorway's lane: left out)
 		var ln := wa.distance_to(wb)
 		if ln < 0.5: continue
 		var mi := MeshInstance3D.new()
@@ -1506,7 +1552,7 @@ static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, 
 		tr.position = Vector3(mid.x, y + h * 0.62, mid.y)
 		tr.rotation.y = mi.rotation.y
 		root.add_child(tr)
-	var G := int(R.get("grid", 12))   # the solid part: a grid, each row's blocked run one box (v13.222: finer for an angled hallway)
+	var G := maxi(int(R.get("grid", 12)), int(ceil(maxf(hs.x, hs.y) * 2.0 / Data.POLY_CELL)))   # the solid part: a grid, each row's blocked run one box (v13.222: finer for an angled hallway; v13.395: never coarser than POLY_CELL m)
 	for gz in G:
 		var run := -1
 		for gx in G + 1:
@@ -1514,6 +1560,12 @@ static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, 
 			if gx < G:
 				var q := Vector2(-1.0 + (gx + 0.5) * 2.0 / G, -1.0 + (gz + 0.5) * 2.0 / G)
 				blocked = not Geometry2D.is_point_in_polygon(q, poly)
+				if blocked and not lanes.is_empty():   # (v13.395: a cell in a doorway's lane stays open)
+					var cr := Rect2(c + Vector2(-1.0 + gx * 2.0 / G, -1.0 + gz * 2.0 / G) * hs, Vector2(2.0 / G, 2.0 / G) * hs)
+					for ln: Rect2 in lanes:
+						if ln.intersects(cr):
+							blocked = false
+							break
 			if blocked and run < 0: run = gx
 			elif not blocked and run >= 0:
 				var x0 := c.x + (-1.0 + run * 2.0 / G) * hs.x

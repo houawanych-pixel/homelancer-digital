@@ -54,7 +54,7 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 	var hi := -lo
 	# v13.136 (owner: "use the overhead map as well, laid on the 3D"): the ship's deck plan picture under the model,
 	# the rooms' slabs standing on it (plan px -> world: (px - ax) * scale, (py - cy) * scale)
-	if plan_tex != null and not pm.is_empty():
+	if Data.SHIP_MAP_PLAN_PIC and plan_tex != null and not pm.is_empty():   # (v13.395: off: it never matched the decks you walk)
 		var sc := float(pm["scale"])
 		var pw := float(pm["w"]) * sc
 		var ph := float(pm["h"]) * sc
@@ -74,6 +74,12 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		world_root.add_child(pl)
 		plan_mi = pl
 		plan_decks["MAIN DECK"] = plan_tex
+	var blo := Vector2(INF, INF)
+	var bhi := -blo
+	for k in rooms:
+		blo = blo.min(Vector2(float(rooms[k]["r"][0]), float(rooms[k]["r"][2])))
+		bhi = bhi.max(Vector2(float(rooms[k]["r"][1]), float(rooms[k]["r"][3])))
+	_wall_w = clampf((bhi - blo).length() * Data.SHIP_MAP_WALL_K, 2.0, 30.0)   # v13.395: wall lines a few pixels wide at any ship size
 	for k in rooms:
 		var R: Dictionary = rooms[k]
 		var r: Array = R["r"]
@@ -81,51 +87,41 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		var y1 := float(R["y"][1])
 		var sx := float(r[1]) - float(r[0])
 		var sz := float(r[3]) - float(r[2])
+		# v13.395 (owner: "the ship map is just a bunch of squares and blocks ... the blueprint isn't accurate to the
+		# gameplay map; a map like that kit's, rooms and passageways"): each room drawn as the floor you really walk (its
+		# own outline and its doorway lanes, from the same data the deck is built from), filled in its colour, with a
+		# bright wall line that breaks at every doorway. Halls and doorways are the passages between.
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		var flat := absf(y1 - y0) < 0.5
-		var run := sx if str(R.get("axis", "x")) == "x" else sz
-		var slope := 0.0 if flat else atan2(y1 - y0, maxf(1.0, run))
-		bm.size = Vector3(sx if flat or str(R.get("axis", "x")) != "x" else sqrt(sx * sx + (y1 - y0) * (y1 - y0)), SLAB,
-			sz if flat or str(R.get("axis", "x")) == "x" else sqrt(sz * sz + (y1 - y0) * (y1 - y0)))
-		mi.mesh = bm
-		if bool(R.get("diag", false)) and R.has("poly"):   # v13.222: an angled hallway: its own shape, not its box
-			mi.mesh = _poly_slab(R["poly"], sx * 0.5, sz * 0.5)
-		mi.position = Vector3((float(r[0]) + float(r[1])) * 0.5, (y0 + y1) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
-		if not flat:
-			if str(R.get("axis", "x")) == "x": mi.rotation.z = slope
-			else: mi.rotation.x = -slope
+		var fy := minf(y0, y1)
+		mi.mesh = _room_fill(k, R)
+		mi.position = Vector3(0, fy, 0)
 		mi.material_override = _mat(FOG, 0.10)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world_root.add_child(mi)
 		slabs[k] = mi
 		mi.set_meta("label", str(R.get("label", k)))   # v13.380: the room's name, written on the map
 		mi.set_meta("flow", bool(R.get("flow", false)) or bool(R.get("conn", false)))
+		mi.set_meta("mid", Vector3((float(r[0]) + float(r[1])) * 0.5, fy, (float(r[2]) + float(r[3])) * 0.5))
 		var kd := str(R.get("kind", "mech"))
 		if not COL.has(kd): kd = "mech"
 		mi.set_meta("col", COL[kd])
-		# v13.138 (owner: "a clean look: little small cubes, a little transparent"): a room is one see-through cube as
-		# tall as its ceiling (a quarter scale: mech rooms stand tall, pilot rooms low); halls and doorways a thin floor
-		if not bool(R.get("flow", false)) and not bool(R.get("conn", false)):
-			var wh := clampf(float(R.get("h", 50.0)) * 0.35, 6.0, 40.0)
-			bm.size = Vector3(bm.size.x * 0.94, wh, bm.size.z * 0.94)
-			mi.position.y += wh * 0.5
-			mi.set_meta("cube", true)
-			var ed := MeshInstance3D.new()   # v13.141: the cube's edges, so it reads as a box
-			ed.name = "Edges"
-			ed.mesh = _edges(bm.size)
-			ed.material_override = _mat(COL[kd], 0.0)
-			ed.visible = false
-			mi.add_child(ed)
+		if not bool(R.get("flow", false)) and not bool(R.get("conn", false)): mi.set_meta("cube", true)   # (a room, not a passage)
+		var ed := MeshInstance3D.new()
+		ed.name = "Edges"
+		ed.mesh = _room_walls(k, R, doors)
+		ed.position = Vector3(0, 1.5, 0)
+		ed.material_override = _mat(COL[kd], 0.0)
+		mi.add_child(ed)
 		lo = lo.min(Vector3(float(r[0]), minf(y0, y1), float(r[2])))
 		hi = hi.max(Vector3(float(r[1]), maxf(y0, y1), float(r[3])))
 	for d in doors:
 		if int(d.get("key", 0)) <= 0 or not d.has("center"): continue
 		var dm := MeshInstance3D.new()
 		var db := BoxMesh.new()
-		db.size = Vector3(26, 22, 26)
+		var dw: float = float(d.get("hi", 0.0)) - float(d.get("lo", 0.0))
+		db.size = Vector3(Data.SHIP_MAP_DOOR_BAR, 2.0, maxf(dw, 8.0)) if str(d.get("axis", "x")) == "x" else Vector3(maxf(dw, 8.0), 2.0, Data.SHIP_MAP_DOOR_BAR)   # v13.395: a bar across the doorway in its card colour
 		dm.mesh = db
-		dm.position = (d["center"] as Vector3) + Vector3(0, 11, 0)
+		dm.position = (d["center"] as Vector3) + Vector3(0, 3, 0)
 		dm.material_override = _mat(ShipInterior.KEY_COL[int(d["key"])], 0.95)
 		dm.visible = false
 		world_root.add_child(dm)
@@ -158,7 +154,7 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 	foot = Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)
 	you.scale = Vector3.ONE * clampf(radius / 1500.0, 0.35, 1.2)   # v13.141 (owner: "arrow marker too big")
 	goal.scale = Vector3.ONE * clampf(radius / 1500.0, 0.35, 1.2)
-	for dn in door_nodes: (dn[0] as MeshInstance3D).scale = Vector3.ONE * clampf(radius / 900.0, 0.6, 3.0)
+	for dn in door_nodes: (dn[0] as MeshInstance3D).scale = Vector3(1, 1, 1)
 	cam = Camera3D.new()
 	cam.fov = 40.0
 	cam.near = 5.0
@@ -179,6 +175,91 @@ func _edges(sz: Vector3) -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = v
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
+	return m
+
+## v13.395: a room's real floor, world x/z (its outline, plus a clear lane in from each doorway), as a flat mesh.
+func _room_fill(k: String, R: Dictionary) -> ArrayMesh:
+	var r: Array = R["r"]
+	var polys: Array = [_room_outline(R)]
+	for ln: Rect2 in Boarding.door_lanes(R, _room_doors(k)):
+		polys.append(PackedVector2Array([ln.position, Vector2(ln.end.x, ln.position.y), ln.end, Vector2(ln.position.x, ln.end.y)]))
+	var v := PackedVector3Array()
+	for pl: PackedVector2Array in polys:
+		var tri := Geometry2D.triangulate_polygon(pl)
+		for i in tri: v.append(Vector3(pl[i].x, 0.0, pl[i].y))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	if not v.is_empty(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+func _room_outline(R: Dictionary) -> PackedVector2Array:
+	var r: Array = R["r"]
+	if not R.has("poly"): return PackedVector2Array([Vector2(r[0], r[2]), Vector2(r[1], r[2]), Vector2(r[1], r[3]), Vector2(r[0], r[3])])
+	var c := Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+	var hs := Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5)
+	var out := PackedVector2Array()
+	for q in (R["poly"] as PackedVector2Array): out.append(c + q * hs)
+	return out
+
+var _doors_of := {}
+var _wall_w := 6.0
+func _room_doors(k: String) -> Array:
+	if _doors_of.is_empty():
+		for d in Boarding.doors():
+			for rk in d["rooms"]:
+				if not _doors_of.has(rk): _doors_of[rk] = []
+				_doors_of[rk].append(d)
+		_doors_of["_"] = []
+	return _doors_of.get(k, [])
+
+## v13.395: the room's wall line: its outline, broken where a doorway (or a passage running on) opens.
+func _room_walls(k: String, R: Dictionary, _doors: Array) -> ArrayMesh:
+	var ol := _room_outline(R)
+	var dl := _room_doors(k)
+	var lanes := Boarding.door_lanes(R, dl)
+	var v := PackedVector3Array()
+	var n := ol.size()
+	for i in n:
+		var a: Vector2 = ol[i]
+		var b: Vector2 = ol[(i + 1) % n]
+		var segs: Array = [[0.0, 1.0]]
+		for d in dl:   # cut out the doorway spans lying on this edge
+			var at: float = d["at"]
+			var on_x: bool = str(d["axis"]) == "x" and absf(a.x - at) < 0.6 and absf(b.x - at) < 0.6
+			var on_z: bool = str(d["axis"]) == "z" and absf(a.y - at) < 0.6 and absf(b.y - at) < 0.6
+			if not (on_x or on_z): continue
+			var ea: float = a.y if on_x else a.x
+			var eb: float = b.y if on_x else b.x
+			if absf(eb - ea) < 0.01: continue
+			var t0 := clampf((float(d["lo"]) - ea) / (eb - ea), 0.0, 1.0)
+			var t1 := clampf((float(d["hi"]) - ea) / (eb - ea), 0.0, 1.0)
+			var lo_t := minf(t0, t1)
+			var hi_t := maxf(t0, t1)
+			var nxt: Array = []
+			for sg in segs:
+				if hi_t <= sg[0] or lo_t >= sg[1]: nxt.append(sg)
+				else:
+					if lo_t > sg[0]: nxt.append([sg[0], lo_t])
+					if hi_t < sg[1]: nxt.append([hi_t, sg[1]])
+			segs = nxt
+		if not lanes.is_empty() and Boarding._seg_hits_lanes(a, b, lanes): continue   # (the game leaves that wall out too)
+		for sg in segs:
+			var p0 := a.lerp(b, float(sg[0]))
+			var p1 := a.lerp(b, float(sg[1]))
+			if p0.distance_to(p1) < 0.5: continue
+			var dv := (p1 - p0).normalized()
+			var nv := Vector2(-dv.y, dv.x) * _wall_w * 0.5
+			p0 -= dv * _wall_w * 0.5   # (a little past each end, so the corners close)
+			p1 += dv * _wall_w * 0.5
+			var q := [p0 - nv, p1 - nv, p1 + nv, p0 + nv]
+			for t in [0, 1, 2, 0, 2, 3]: v.append(Vector3(q[t].x, 0, q[t].y))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	if not v.is_empty(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
 func _mat(c: Color, a: float) -> StandardMaterial3D:
@@ -210,18 +291,18 @@ func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal
 			var col: Color = mi.get_meta("col")
 			var mine: bool = (col == COL["pilot"]) == on_foot or col == COL["lift"]   # (on foot: the pilot rooms; in the mech: the mech's)
 			var a: float
-			if not mi.has_meta("cube"): a = 0.18 if seen.has(k) else 0.05   # (halls: a thin floor)
-			elif seen.has(k): a = 0.62 if mine else 0.38   # v13.141 (owner: "a cube shape for the rooms that I was in"): the rooms you were in stand out
-			else: a = 0.04 if mine else 0.02
-			var c := col if mine or seen.has(k) else FOG
+			if not mi.has_meta("cube"): a = 0.75 if seen.has(k) else 0.45   # (halls and doorways: the passages)
+			elif seen.has(k): a = 0.92 if mine else 0.65   # the rooms you were in stand out
+			else: a = 0.55 if mine else 0.4   # (the whole layout reads; where you haven't been is dimmer)
+			var c := col if mine or seen.has(k) else col.lerp(FOG, 0.5)
 			if lit.has(k):
 				c = Color(1.0, 0.85, 0.2)
 				a = 0.62
 			(mi.material_override as StandardMaterial3D).albedo_color = Color(c, a)
 			var ed := mi.get_node_or_null("Edges") as MeshInstance3D
-			if ed:
-				ed.visible = seen.has(k) or lit.has(k)
-				(ed.material_override as StandardMaterial3D).albedo_color = Color(c.lightened(0.3), 0.95)
+			if ed:   # v13.395: the wall lines always show (faint where you haven't been), bright where you have
+				ed.visible = true
+				(ed.material_override as StandardMaterial3D).albedo_color = Color(c.lightened(0.6), 1.0 if (seen.has(k) or lit.has(k)) else 0.8)
 		for dn in door_nodes:
 			var d: Dictionary = dn[1]
 			var near := false
@@ -363,7 +444,7 @@ func room_spots(seen: Dictionary) -> Array:
 	for k in slabs:
 		var mi: MeshInstance3D = slabs[k]
 		if not mi.visible or bool(mi.get_meta("flow", false)): continue
-		var top := mi.position + Vector3(0, 6, 0)
+		var top: Vector3 = (mi.get_meta("mid", mi.position) as Vector3) + Vector3(0, 6, 0)
 		if cam.is_position_behind(top): continue
 		out.append({"key": k, "label": str(mi.get_meta("label", k)), "at": cam.unproject_position(top), "seen": seen.has(k)})
 	return out

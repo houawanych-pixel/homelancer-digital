@@ -3364,7 +3364,7 @@ func _run() -> void:
 		await _capture("system_map_look")
 		main.navmap.visible = false
 		await _wait(0.3)
-		main.board_fleet_ship("imperium_trooptransport", "capture", {})
+		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_trooptransport", "capture", {})
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
 		await _wait(1.5)
 		var s := _sp()
@@ -3372,6 +3372,7 @@ func _run() -> void:
 		hb.pmap_3d = true
 		main.open_map()
 		await _wait(1.0)
+		await _capture("shipmap_open")   # (v13.395: the new look, as it opens)
 		var fl: Dictionary = s.board["fleet"]
 		var spots: Array = hb.map3d.room_spots(fl.get("seen", {})) if hb.map3d != null else []
 		var here := Boarding.room_at(s.player.global_position)
@@ -9766,6 +9767,231 @@ func _run() -> void:
 		for f in mats: distinct[mats[f].get_instance_id()] = true
 		_check("v13.394: each side's cities in its own colours and builds (%d worlds shown, %d different city materials, New Terra stays %s)" % [shown, distinct.size(), CityTheme.of("new_terra")["faction"]],
 			shown >= 3 and mats.size() >= 3 and distinct.size() == mats.size() and CityTheme.of("new_terra")["faction"] == "Unity", str(mats.keys()))
+		_finish_group()
+		return
+	if _flag("HL_DOORPROBE"):   # v13.395: is a door really open? (the game's own collision boxes, along the door line)
+		var shipf := OS.get_environment("HL_DOORPROBE")
+		var L := Boarding.fleet_layout("res://assets/holodeck/%s.json" % shipf)
+		Boarding.use(L)
+		var root := Node3D.new()
+		add_child(root)
+		var B := Boarding.build(root, Color(0.5, 0.5, 0.5))
+		var boxes: Array = B["boxes"]
+		var probe := OS.get_environment("HL_DOORS").split(",")
+		for pt in OS.get_environment("HL_PTS").split(";"):
+			if pt == "": continue
+			var xz := pt.split(",")
+			var k0 := Boarding.room_at(Vector3(float(xz[0]), 0, float(xz[1])))
+			var pp := Vector3(float(xz[0]), Boarding.floor_of(k0, float(xz[0]), float(xz[1])) + 3.0, float(xz[1]))
+			for bx in boxes:
+				var bb: AABB = bx[1]
+				if bb.grow(8.0).has_point(pp): print("[pt] %s in %s: box %s room %s" % [pp, k0, bb, (bx[0] as Node).get_meta("room", "?") if bx[0] is Node else "?"])
+		for d in Boarding.doors():
+			var rs: Array = d["rooms"]
+			if not (str(rs[0]) in probe or str(rs[1]) in probe): continue
+			var line := ""
+			var lo: float = d["lo"]
+			var hi: float = d["hi"]
+			var t := lo
+			while t <= hi:
+				var p := Vector3(float(d["at"]), float(d["base"]) + 2.0, t) if str(d["axis"]) == "x" else Vector3(t, float(d["base"]) + 2.0, float(d["at"]))
+				var hit := false
+				for bx in boxes:
+					var bb: AABB = bx[1]
+					if bb.grow(1.6).has_point(p): hit = true
+				line += "#" if hit else "."
+				t += 1.0
+			print("[door] %s <-> %s axis %s at %.0f span %.0f-%.0f: %s" % [rs[0], rs[1], d["axis"], d["at"], lo, hi, line])
+		_finish_group()
+		return
+	if _flag("HL_DOORWIDTH"):   # v13.395 (owner: "I got stuck: the mech was too big for a strange room's little corner opening"): every door of every fleet ship and station, measured on the game's own collision boxes
+		var files: Array = []
+		var da := DirAccess.open("res://assets/holodeck")
+		for fn in da.get_files():
+			if fn.ends_with(".json") and (OS.get_environment("HL_DOORWIDTH") == "1" or fn.begins_with(OS.get_environment("HL_DOORWIDTH"))): files.append(fn)
+		files.sort()
+		var bad := 0
+		var st_bad := 0
+		var total := 0
+		for fn in files:
+			var L := Boarding.fleet_layout("res://assets/holodeck/" + fn)
+			if L.is_empty(): continue
+			Boarding.use(L)
+			var root := Node3D.new()
+			add_child(root)
+			var B := Boarding.build(root, Color(0.5, 0.5, 0.5))
+			var grid := {}   # (boxes bucketed on a 40 m grid)
+			for bx in B["boxes"]:
+				var bb: AABB = bx[1]
+				for gx in range(int(floor(bb.position.x / 40.0)) - 1, int(floor(bb.end.x / 40.0)) + 2):
+					for gz in range(int(floor(bb.position.z / 40.0)) - 1, int(floor(bb.end.z / 40.0)) + 2):
+						var kk := Vector2i(gx, gz)
+						if not grid.has(kk): grid[kk] = []
+						grid[kk].append(bb)
+			var hit := func(p: Vector3, pad: float) -> bool:
+				for bb: AABB in grid.get(Vector2i(int(floor(p.x / 40.0)), int(floor(p.z / 40.0))), []):
+					if p.y >= bb.position.y - 1.0 and p.y <= bb.end.y + 1.0 and p.x > bb.position.x - pad and p.x < bb.end.x + pad and p.z > bb.position.z - pad and p.z < bb.end.z + pad: return true
+				return false
+			for d in Boarding.doors():
+				if Boarding.open_joint(d): pass
+				var rs: Array = d["rooms"]
+				var A: Dictionary = Boarding.ROOMS[rs[0]]
+				var Bm: Dictionary = Boarding.ROOMS[rs[1]]
+				if not (bool(A.get("conn", false)) or bool(Bm.get("conn", false))): continue   # (doors: a connector and its room)
+				var mech: bool = not (bool(A.get("pilot", false)) or bool(Bm.get("pilot", false)))
+				var pad: float = Data.BOARD_MECH_PAD if mech else Data.BOARD_PILOT_PAD
+				var best := 0
+				var run := 0
+				var t: float = float(d["lo"])
+				while t <= float(d["hi"]):
+					var ok := true
+					for off in [0.0, -(pad + 1.0), pad + 1.0]:
+						var p := Vector3(float(d["at"]) + off, float(d["base"]) + 2.0, t) if str(d["axis"]) == "x" else Vector3(t, float(d["base"]) + 2.0, float(d["at"]) + off)
+						if hit.call(p, pad): ok = false
+					run = run + 1 if ok else 0
+					best = maxi(best, run)
+					t += 1.0
+				total += 1
+				if best < 2:
+					if not fn.begins_with("station_"): bad += 1
+					else: st_bad += 1
+					var lab := str(A.get("label", rs[0])) if not bool(A.get("conn", false)) else str(Bm.get("label", rs[1]))
+					print("[doorw] %s: %s <-> %s (%s, %s) span %.0f m, a %s can't get through" % [fn.get_basename(), rs[0], rs[1], lab, "mech" if mech else "pilot", float(d["hi"]) - float(d["lo"]), "mech" if mech else "pilot"])
+			root.queue_free()
+			await _frames(1)
+		_check("v13.395: every door aboard the fleet ships lets its mech or pilot through (%d doors, %d blocked; stations: %d tight joins to look at)" % [total, bad, st_bad], bad == 0, "")
+		_finish_group()
+		return
+	if _flag("HL_MECHREACH"):   # v13.395 (owner: stuck as the mech in a strange room's corner opening): flood every deck at the mech's size on the game's own collision; any mech room (or part of one) the mech can't reach is listed
+		var files: Array = []
+		var da := DirAccess.open("res://assets/holodeck")
+		var want := OS.get_environment("HL_MECHREACH")
+		for fn in da.get_files():
+			if fn.ends_with(".json") and not fn.begins_with("station_") and (want == "1" or fn.begins_with(want)): files.append(fn)
+		files.sort()
+		var CELL := 4.0
+		var pad: float = Data.BOARD_MECH_PAD
+		var n_bad := 0
+		var n_rooms := 0
+		for fn in files:
+			var L := Boarding.fleet_layout("res://assets/holodeck/" + fn)
+			if L.is_empty(): continue
+			Boarding.use(L)
+			var root := Node3D.new()
+			add_child(root)
+			var B := Boarding.build(root, Color(0.5, 0.5, 0.5))
+			var grid := {}
+			for bx in B["boxes"]:
+				var bb: AABB = bx[1]
+				for gx in range(int(floor(bb.position.x / 40.0)) - 1, int(floor(bb.end.x / 40.0)) + 2):
+					for gz in range(int(floor(bb.position.z / 40.0)) - 1, int(floor(bb.end.z / 40.0)) + 2):
+						var kk := Vector2i(gx, gz)
+						if not grid.has(kk): grid[kk] = []
+						grid[kk].append(bb)
+			# every spot the mech can stand: (x, z) on a 4 m grid, at its floor height there; neighbours join where the floor
+			# steps less than 5 m (ramps); a lift joins its floors
+			var cells := {}   # Vector2i -> [[floor, room], ...]
+			var lift_keys := {}
+			for k in Boarding.ROOMS:
+				var R: Dictionary = Boarding.ROOMS[k]
+				if bool(R.get("pilot", false)): continue
+				var is_lift: bool = str(R.get("kind", "")) == "lift" or str(R.get("label", "")).find("LIFT") >= 0
+				var r: Array = R["r"]
+				for ix in range(int(ceil(float(r[0]) / CELL)), int(floor(float(r[1]) / CELL)) + 1):
+					for iz in range(int(ceil(float(r[2]) / CELL)), int(floor(float(r[3]) / CELL)) + 1):
+						var fy: float = float(R["y"][0]) if is_lift else Boarding.floor_of(k, ix * CELL, iz * CELL)   # (a lift's stop: its deck, wherever the car is)
+						var p := Vector3(ix * CELL, fy + 3.0, iz * CELL)
+						if R.has("poly") and not Geometry2D.is_point_in_polygon((Vector2(p.x, p.z) - Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)) / Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5), R["poly"]) and not _in_lane(p, R): continue
+						var blocked := false
+						for bb: AABB in grid.get(Vector2i(int(floor(p.x / 40.0)), int(floor(p.z / 40.0))), []):
+							if p.y >= bb.position.y - 1.0 and p.y <= bb.end.y + 1.0 and p.x > bb.position.x - pad and p.x < bb.end.x + pad and p.z > bb.position.z - pad and p.z < bb.end.z + pad:
+								blocked = true
+								break
+						if blocked: continue
+						var c := Vector2i(ix, iz)
+						if not cells.has(c): cells[c] = []
+						var dup := false
+						for e in cells[c]:
+							if absf(float(e[0]) - fy) < 1.0: dup = true
+						if not dup:
+							cells[c].append([fy, k])
+							if is_lift: lift_keys[c] = true
+			var comp := {}   # "x,z,i" -> id
+			var sizes := []
+			var cid := 0
+			for c in cells:
+				for i0 in (cells[c] as Array).size():
+					var key0 := "%d,%d,%d" % [c.x, c.y, i0]
+					if comp.has(key0): continue
+					comp[key0] = cid
+					var stack: Array = [[c, i0]]
+					var n := 0
+					while not stack.is_empty():
+						var it: Array = stack.pop_back()
+						var q: Vector2i = it[0]
+						var fq: float = cells[q][it[1]][0]
+						n += 1
+						var nb: Array = []
+						for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+							var w: Vector2i = q + o
+							if not cells.has(w): continue
+							for j0 in (cells[w] as Array).size():
+								if absf(float(cells[w][j0][0]) - fq) < 5.0: nb.append([w, j0])
+						if lift_keys.has(q):
+							for j0 in (cells[q] as Array).size(): nb.append([q, j0])
+						for e in nb:
+							var kk := "%d,%d,%d" % [(e[0] as Vector2i).x, (e[0] as Vector2i).y, e[1]]
+							if not comp.has(kk):
+								comp[kk] = cid
+								stack.append(e)
+					sizes.append(n)
+					cid += 1
+			if sizes.is_empty(): continue
+			var main_c := sizes.find(sizes.max())
+			if OS.get_environment("HL_REACHDBG") != "":
+				var rz := int(OS.get_environment("HL_RZ")) if OS.get_environment("HL_RZ") != "" else 45
+				var rx0 := int(OS.get_environment("HL_RX")) if OS.get_environment("HL_RX") != "" else -134
+				for ix in range(rx0, rx0 + 12):
+					var row := ""
+					for c2 in [Vector2i(ix, rz)]:
+						if cells.has(c2):
+							for i0 in (cells[c2] as Array).size(): row += " %s fy%.1f comp%d" % [cells[c2][i0][1], cells[c2][i0][0], comp["%d,%d,%d" % [c2.x, c2.y, i0]]]
+						else: row += " (none)"
+					print("[reachpt] x=%d%s" % [ix * 4, row])
+				var rc := {}
+				for c in cells:
+					for i0 in (cells[c] as Array).size():
+						var kk2 := "%s" % cells[c][i0][1]
+						if not rc.has(kk2): rc[kk2] = {}
+						rc[kk2][comp["%d,%d,%d" % [c.x, c.y, i0]]] = true
+				var lines := []
+				for kk2 in rc: lines.append("%s:%s" % [kk2, str(rc[kk2].keys())])
+				print("[reachdbg] sizes ", sizes, " ", " ".join(lines))
+				for d in Boarding.doors():
+					var a0: String = d["rooms"][0]
+					var b0: String = d["rooms"][1]
+					if rc.has(a0) and rc.has(b0) and (rc[a0].has(main_c) != rc[b0].has(main_c)):
+						var mid: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+						var pa := Vector3(float(d["at"]), 0, mid) if str(d["axis"]) == "x" else Vector3(mid, 0, float(d["at"]))
+						print("[reachdbg] split at %s|%s axis %s at %.0f span %.0f..%.0f floors %.1f / %.1f" % [a0, b0, d["axis"], d["at"], d["lo"], d["hi"], Boarding.floor_of(a0, pa.x, pa.z), Boarding.floor_of(b0, pa.x, pa.z)])
+			var room_cells := {}
+			var room_main := {}
+			for c in cells:
+				for i0 in (cells[c] as Array).size():
+					var k: String = cells[c][i0][1]
+					room_cells[k] = int(room_cells.get(k, 0)) + 1
+					if comp["%d,%d,%d" % [c.x, c.y, i0]] == main_c: room_main[k] = int(room_main.get(k, 0)) + 1
+			for k in Boarding.ROOMS:
+				var R: Dictionary = Boarding.ROOMS[k]
+				if bool(R.get("pilot", false)) or bool(R.get("conn", false)) or bool(R.get("flow", false)): continue
+				n_rooms += 1
+				var got := float(room_main.get(k, 0)) / maxf(1.0, float(room_cells.get(k, 0)))
+				if got < 0.85:
+					n_bad += 1
+					print("[reach] %s: %s (%s) the mech reaches %.0f%% of it (%d spots it fits)" % [fn.get_basename(), k, str(R.get("label", k)), got * 100.0, int(room_cells.get(k, 0))])
+			root.queue_free()
+			await _frames(1)
+		_check("v13.395: the mech can reach every mech room aboard the fleet ships (%d rooms, %d not fully)" % [n_rooms, n_bad], n_bad == 0, "")
 		_finish_group()
 		return
 	if _flag("HL_HOSTILEFLEETS"):   # v13.383 (owner brief "FLEET GLBs BATCH 2 (22 FACTIONS)")
@@ -19224,6 +19450,10 @@ func _asteroid_mining(s: SpaceSystem) -> void:
 
 ## v1.8e: average and worst script time per frame (process + physics) in the busy scenes.
 var _draws := {}
+func _in_lane(p: Vector3, R: Dictionary) -> bool:
+	for ln: Rect2 in R.get("_lanes", []):
+		if ln.has_point(Vector2(p.x, p.z)): return true
+	return false
 var _mech_frame: Array = []
 func _probe(label: String, frames := 120) -> Dictionary:
 	var tot := 0.0

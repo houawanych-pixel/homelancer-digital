@@ -3506,7 +3506,7 @@ var _pmap_mouse_pan := false
 var _pinch_lock := false              # v13.170: two fingers went down: the one left over doesn't turn the map
 var pmap_3d := true                   # v13.129: the fleet map opens as the 3D model (PLAN: the deck picture)
 var pmap_yaw := 0.0   # v13.382: north (the bow) up, like the system map (was 0.6)
-var pmap_pitch := 0.9
+var pmap_pitch := 1.45   # v13.395: the ship map opens straight down, like a game map (ANGLED tilts it)
 var map3d: ShipMap3D
 var _map3d_rect := Rect2()            # v13.380: where the 3D map picture was drawn
 var _tap_from := {}                   # touch index (or -1 for the mouse) -> [where it went down, how far it has moved]

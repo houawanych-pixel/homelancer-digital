@@ -954,7 +954,7 @@ func _push_out_box(hd: Node3D, bb: AABB, kind: String, prev := Vector3.INF) -> b
 	if prev == Vector3.INF: prev = _step_prev()
 	var xf := hd.global_transform
 	var k := maxf(xf.basis.get_scale().x, 0.001)
-	var pad := (Data.BOARD_PILOT_PAD if boarding and (escape_pilot or on_foot) else Data.RETOPO_BOX_PAD) / k   # v13.156 (owner: "I can't fit in the door as a pilot"): the pilot's own size, not the ship's
+	var pad := (Data.BOARD_PILOT_PAD if boarding and (escape_pilot or on_foot) else (Data.BOARD_MECH_PAD if boarding else Data.RETOPO_BOX_PAD)) / k   # v13.156 (owner: "I can't fit in the door as a pilot"): the pilot's own size, not the ship's; v13.395: the mech's own size aboard (it got stuck in a corner opening)
 	var inv := xf.affine_inverse()
 	var q := inv * player.global_position
 	var lo := bb.position - Vector3.ONE * pad
