@@ -9907,6 +9907,12 @@ func _run() -> void:
 							if p.y >= bb.position.y - 1.0 and p.y <= bb.end.y + 1.0 and p.x > bb.position.x - pad and p.x < bb.end.x + pad and p.z > bb.position.z - pad and p.z < bb.end.z + pad:
 								blocked = true
 								break
+						if not blocked:   # v13.397: the angled walls (true lines) keep the mech its own size away too
+							for sg in B.get("segs", []):
+								if p.y < float(sg[3]) - 1.0 or p.y > float(sg[4]) + 1.0: continue
+								if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), sg[1], sg[2]).distance_to(Vector2(p.x, p.z)) < pad:
+									blocked = true
+									break
 						if blocked: continue
 						var c := Vector2i(ix, iz)
 						if not cells.has(c): cells[c] = []

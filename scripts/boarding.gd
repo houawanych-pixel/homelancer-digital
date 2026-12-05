@@ -115,6 +115,103 @@ static func use(L: Dictionary) -> void:
 	KIND = str(L.get("kind", "facility"))
 	INFO = L["info"]
 	STACKED = INFO.has("fleet") and not ((INFO["fleet"] as Dictionary).get("elev", []) as Array).is_empty()
+	if INFO.has("fleet") and not bool(L.get("_tidied", false)):
+		_tidy_fleet()
+		L["_tidied"] = true
+
+## v13.397 (owner, circling spots on the deck map: "the corners don't mesh in very nicely ... and that top circle, I
+## don't know what's going on there"): tidy a traced deck where pieces meet.
+## 1. A doorway piece is never wider than the openings it joins (it stuck out past the hall as a little notch).
+## 2. A shaped room (round, cut corners) gets a straight neck out to each doorway: its outline joins the door square
+##    on, instead of an arc stopping short with a solid wedge between it and the door.
+static func _tidy_fleet() -> void:
+	var jl := doors()
+	var by: Dictionary = {}
+	for d in jl:
+		for rk in d["rooms"]:
+			if not by.has(rk): by[rk] = []
+			by[rk].append(d)
+	for k in ROOMS:
+		var R: Dictionary = ROOMS[k]
+		if not bool(R.get("conn", false)): continue
+		var ds: Array = by.get(k, [])
+		if ds.size() < 2: continue
+		var ax: String = ds[0]["axis"]
+		var lo := -INF
+		var hi := INF
+		var same := true
+		for d in ds:
+			if str(d["axis"]) != ax: same = false
+			lo = maxf(lo, float(d["lo"]))
+			hi = minf(hi, float(d["hi"]))
+		if not same or hi - lo < Data.TIDY_MIN_DOOR: continue
+		var r: Array = R["r"]
+		if ax == "x": R["r"] = [r[0], r[1], maxf(float(r[2]), lo), minf(float(r[3]), hi)]
+		else: R["r"] = [maxf(float(r[0]), lo), minf(float(r[1]), hi), r[2], r[3]]
+	# 3. Two hall pieces running on from each other whose sides miss by a few metres: the narrower is widened to match
+	#    (a step in the wall otherwise), unless that would push into another room.
+	for _pass in 2:
+		for d in doors():
+			var a: String = d["rooms"][0]
+			var b: String = d["rooms"][1]
+			if not (bool(ROOMS[a].get("flow", false)) and bool(ROOMS[b].get("flow", false))): continue
+			var ax: String = d["axis"]   # the joint line is at x (pieces side by side in x): their sides are their z ends
+			var ia := [2, 3] if ax == "x" else [0, 1]
+			var ra: Array = ROOMS[a]["r"]
+			var rb: Array = ROOMS[b]["r"]
+			for e in 2:
+				var va := float(ra[ia[e]])
+				var vb := float(rb[ia[e]])
+				var diff := absf(va - vb)
+				if diff < 0.5 or diff > Data.TIDY_JOG: continue
+				var wide := vb if (vb < va if e == 0 else vb > va) else va
+				var nk := a if wide == vb else b
+				var nr: Array = (ROOMS[nk]["r"] as Array).duplicate()
+				nr[ia[e]] = wide
+				if _rect_hits_other(nr, nk, [a, b], ROOMS[nk]["y"][0]): continue
+				ROOMS[nk]["r"] = nr
+				ra = ROOMS[a]["r"]
+				rb = ROOMS[b]["r"]
+	jl = doors()
+	by = {}
+	for d in jl:
+		for rk in d["rooms"]:
+			if not by.has(rk): by[rk] = []
+			by[rk].append(d)
+	for k in ROOMS:
+		var R: Dictionary = ROOMS[k]
+		if not R.has("poly"): continue
+		var lanes := door_lanes(R, by.get(k, []))
+		if lanes.is_empty(): continue
+		var r: Array = R["r"]
+		var c := Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+		var hs := Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5)
+		var w := PackedVector2Array()
+		for q in (R["poly"] as PackedVector2Array): w.append(c + q * hs)
+		for ln: Rect2 in lanes:
+			var rect := PackedVector2Array([ln.position, Vector2(ln.end.x, ln.position.y), ln.end, Vector2(ln.position.x, ln.end.y)])
+			var mg := Geometry2D.merge_polygons(w, rect)
+			var best := PackedVector2Array()
+			for pg in mg:
+				if not Geometry2D.is_polygon_clockwise(pg) == Geometry2D.is_polygon_clockwise(w): continue   # (skip holes)
+				if pg.size() > best.size() or absf(_area(pg)) > absf(_area(best)): best = pg
+			if best.size() >= 3: w = best
+		var np := PackedVector2Array()
+		for q in w: np.append(((q - c) / hs).clamp(Vector2(-1, -1), Vector2(1, 1)))
+		R["poly"] = np
+
+static func _rect_hits_other(r: Array, me: String, skip: Array, y: float) -> bool:
+	for k in ROOMS:
+		if k == me or k in skip: continue
+		var o: Array = ROOMS[k]["r"]
+		if absf(float(ROOMS[k]["y"][0]) - y) > 20.0: continue
+		if minf(float(r[1]), float(o[1])) - maxf(float(r[0]), float(o[0])) > 0.5 and minf(float(r[3]), float(o[3])) - maxf(float(r[2]), float(o[2])) > 0.5: return true
+	return false
+
+static func _area(p: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in p.size(): a += p[i].cross(p[(i + 1) % p.size()])
+	return a * 0.5
 
 ## v13.89 (owner: "use the same gameplay from the regular board missions ... I need all my controls"): a fleet ship's
 ## deck traced from the owner's HoloDeck plan (tools/trace/to_deck_json.py writes it under "board" in
@@ -1094,8 +1191,11 @@ static func grey(col: Color) -> StandardMaterial3D:
 ## "path": the exit lights}.
 ## v13.227: deck_y (a ship / station with floors): build only the rooms on that deck (the others are built when you ride
 ## a lift to them); INF builds them all, as before.
+## v13.397: the angled / inner walls of shaped rooms as true line walls ([holder, a, b, y0, y1], x/z), filled by build.
+static var _segs_out: Array = []
 static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 	var boxes: Array = []
+	_segs_out = []
 	var wall_m := grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)
 	var deck_m := grey(Color(0.36, 0.37, 0.4)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, true)
 	var roof_m := grey(Color(0.22, 0.23, 0.26))
@@ -1245,7 +1345,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			bm.position = p
 			path.add_child(bm)
 		prev = c
-	return {"boxes": boxes, "doors": out_doors, "alarm": lamps, "path": path, "lifts": lifts}
+	return {"boxes": boxes, "doors": out_doors, "alarm": lamps, "path": path, "lifts": lifts, "segs": _segs_out.duplicate()}
 
 ## a lift passage: its two decks, the shaft face between them, the roof over the higher one, and the platform
 static func _lift_build(root: Node3D, k: String, deck_m: Material, roof_m: Material, trim: Material, lifts: Dictionary) -> void:
@@ -1552,6 +1652,7 @@ static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, 
 		tr.position = Vector3(mid.x, y + h * 0.62, mid.y)
 		tr.rotation.y = mi.rotation.y
 		root.add_child(tr)
+		_segs_out.append([root, wa, wb, y, y + h])   # v13.397 (owner: "the corners don't move in very nicely"): this wall is solid where you see it
 	var G := maxi(int(R.get("grid", 12)), int(ceil(maxf(hs.x, hs.y) * 2.0 / Data.POLY_CELL)))   # the solid part: a grid, each row's blocked run one box (v13.222: finer for an angled hallway; v13.395: never coarser than POLY_CELL m)
 	for gz in G:
 		var run := -1
@@ -1560,6 +1661,16 @@ static func _poly_walls(root: Node3D, boxes: Array, R: Dictionary, m: Material, 
 			if gx < G:
 				var q := Vector2(-1.0 + (gx + 0.5) * 2.0 / G, -1.0 + (gz + 0.5) * 2.0 / G)
 				blocked = not Geometry2D.is_point_in_polygon(q, poly)
+				if blocked:   # v13.397: only a cell wholly outside the outline is solid (the outline wall itself stops you), so no step pokes into the room
+					var cr2 := Rect2(Vector2(-1.0 + gx * 2.0 / G, -1.0 + gz * 2.0 / G), Vector2(2.0 / G, 2.0 / G))
+					for cc in [cr2.position, Vector2(cr2.end.x, cr2.position.y), cr2.end, Vector2(cr2.position.x, cr2.end.y)]:
+						if Geometry2D.is_point_in_polygon(cc, poly): blocked = false
+					if blocked:
+						for pv in poly:
+							if cr2.has_point(pv): blocked = false
+					if blocked:
+						for i in n:
+							if _seg_hits_lanes(poly[i], poly[(i + 1) % n], [cr2.grow(0.5)]): blocked = false
 				if blocked and not lanes.is_empty():   # (v13.395: a cell in a doorway's lane stays open)
 					var cr := Rect2(c + Vector2(-1.0 + gx * 2.0 / G, -1.0 + gz * 2.0 / G) * hs, Vector2(2.0 / G, 2.0 / G) * hs)
 					for ln: Rect2 in lanes:

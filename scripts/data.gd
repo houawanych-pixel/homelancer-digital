@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.396"
+const VERSION := "v13.397"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3662,6 +3662,8 @@ const STANDEE_BASE := Color(0.12, 0.13, 0.16)   # the stand under a cut-out
 const SHIP_MAP_PLAN_PIC := false   # v13.395 (owner: "the blueprint isn't accurate to the gameplay map"): the plan picture under the ship map (off: the map draws the real decks)
 const SHIP_MAP_WALL_K := 0.0022   # v13.395: the map's wall lines this share of the ship's size wide (a few pixels)
 const SHIP_MAP_DOOR_BAR := 6.0     # m: a card door's bar across its doorway on the ship map
+const TIDY_JOG := 12.0          # v13.397: hall pieces whose sides miss by up to this (m) are lined up
+const TIDY_MIN_DOOR := 12.0     # v13.397: a doorway piece is narrowed to its openings only if that leaves at least this (m)
 const POLY_CELL := 24.0         # v13.395: a shaped room's solid corners are blocked on a grid no coarser than this (m) (was up to 85 m in a capital's hangar)
 const DOOR_LANE_PAST := 24.0     # v13.395: a doorway's clear lane runs this far (m) past the point where it meets the room's open floor
 const BOARD_MECH_PAD := 5.0    # v13.395 (owner: "I got stuck ... the mech was a little too big"): the mech's own room round it against walls aboard (it used the ship's 8 m: a 16 m hall fit it only dead centre)

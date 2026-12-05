@@ -977,6 +977,45 @@ func _push_out_box(hd: Node3D, bb: AABB, kind: String, prev := Vector3.INF) -> b
 	if ground_mode and n2.y > 0.7: grounded = true   # standing on a roof
 	return true
 
+## v13.397 (owner: "in the corners ... they don't move in very nicely"): a shaped room's angled wall is a real line:
+## you're kept your own size away from it on the side you came from (it was a staircase of blocks behind the wall).
+var board_segs: Array = []   # [holder, a: Vector2, b: Vector2, y0, y1] in the holder's x/z
+func _push_out_seg(sg: Array, prev := Vector3.INF) -> bool:
+	var hd: Node3D = sg[0]
+	if not is_instance_valid(hd): return false
+	var xf := hd.global_transform
+	var k := maxf(xf.basis.get_scale().x, 0.001)
+	var pad := (Data.BOARD_PILOT_PAD if (escape_pilot or on_foot) else Data.BOARD_MECH_PAD) / k
+	var inv := xf.affine_inverse()
+	var q := inv * player.global_position
+	if q.y < float(sg[3]) - 1.0 or q.y > float(sg[4]) + 1.0: return false
+	var a: Vector2 = sg[1]
+	var b: Vector2 = sg[2]
+	var p := Vector2(q.x, q.z)
+	var ab := b - a
+	var L2 := ab.length_squared()
+	if L2 < 0.01: return false
+	var t := clampf((p - a).dot(ab) / L2, 0.0, 1.0)
+	var cp := a + ab * t
+	var off := p - cp
+	var crossed := false
+	var side := signf(ab.cross(p - a))
+	if prev != Vector3.INF:
+		var qp := inv * prev
+		var ps := signf(ab.cross(Vector2(qp.x, qp.z) - a))
+		if ps != 0.0 and side != 0.0 and ps != side and t > 0.0 and t < 1.0:
+			crossed = true   # (stepped clean across it: back to your side)
+			side = ps
+	if off.length() >= pad and not crossed: return false
+	var nrm := Vector2(-ab.y, ab.x).normalized() * (side if side != 0.0 else 1.0)
+	if t <= 0.0 or t >= 1.0:   # (past an end: round it)
+		nrm = off.normalized() if off.length() > 0.001 else nrm
+	var np := cp + nrm * pad
+	player.global_position = xf * Vector3(np.x, q.y, np.y)
+	var n3 := (xf.basis * Vector3(nrm.x, 0.0, nrm.y)).normalized()
+	if vel.dot(n3) < 0.0: vel -= n3 * vel.dot(n3)
+	return true
+
 var walls_crossed := 0   # (tests) steps that jumped clean over a wall, caught
 ## The face (0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z) where the step a -> b first enters the box, or -1 if it misses it.
 static func _seg_box_face(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3) -> int:
@@ -2142,6 +2181,7 @@ func setup_boarding(info: Dictionary) -> void:
 	_level_lights = root.find_children("*", "OmniLight3D", true, false)   # v12.35: only the nearest few are on
 	_cap_lights(true)
 	surf_boxes = built["boxes"]
+	board_segs = built.get("segs", [])   # v13.397
 	board_doors = built["doors"]
 	_board_alarm = built["alarm"]
 	_board_path = built["path"]
@@ -2312,6 +2352,7 @@ func _board_update(dt: float) -> void:
 		vel = Vector3(0, vel.y, 0)
 	if riding or (_board_prev != Vector3.INF and _board_prev.distance_to(player.global_position) > 40.0): _board_prev = Vector3.INF   # (a lift ride or a jump across the ship: not a step)
 	for bx: Array in surf_boxes: _push_out_box(bx[0], bx[1], "ground", _board_prev)
+	for sg: Array in board_segs: _push_out_seg(sg, _board_prev)   # v13.397: the angled walls
 	_fleet_mech_bounds(dt)
 	if life != null:
 		var pq := life.push_out(player.global_position, 5.0, _step_prev())
@@ -2751,6 +2792,7 @@ func _ensure_deck(y: float) -> void:
 	var built: Dictionary = Boarding.build(r2, _board_tint, y)
 	_merge_static(r2, built)
 	surf_boxes += built["boxes"]
+	board_segs += built.get("segs", [])   # v13.397
 	var F: Dictionary = Boarding.INFO.get("fleet", {})
 	for d in built["doors"]:
 		for l in F.get("locks", []):
