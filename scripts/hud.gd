@@ -3473,7 +3473,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 		var col := Color(1.0, 0.82, 0.25) if is_pick else (Color(WHITE, 0.9) if bool(sp["seen"]) else Color(CYAN_HI, 0.55))
 		_text(at + Vector2(-60, 0), str(sp["label"]), 10 if not is_pick else 12, col, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if fmap_full():   # v13.382: the full-screen map has its own legend, list and bars
-		_text(Vector2(inner.position.x, inner.end.y - 6.0), "tap a room: go there  ·  drag: turn  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: turn  ·  wheel: zoom  ·  right-drag: pan", 11, Color(CYAN_HI, 0.6), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+		_text(Vector2(inner.position.x, inner.end.y - 6.0), "tap a room: go there  ·  drag: move  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: move  ·  wheel: zoom", 11, Color(CYAN_HI, 0.6), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
 		return
 	var lx := inner.position.x + 4.0
 	var ly := inner.position.y + 60.0
@@ -3481,7 +3481,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 		draw_rect(Rect2(lx, ly, 16, 12), row[0])
 		_text(Vector2(lx + 22, ly + 11), row[1], 11, Color(WHITE, 0.85))
 		ly += 20.0
-	_text(Vector2(inner.position.x + 4.0, inner.end.y - 52.0), "tap a room: go there  ·  drag: turn  ·  pinch: zoom, move two fingers: pan" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: turn  ·  wheel: zoom  ·  right-drag: pan  ·  Q/E turn  ·  R reset", 11, Color(CYAN_HI, 0.7))
+	_text(Vector2(inner.position.x + 4.0, inner.end.y - 52.0), "tap a room: go there  ·  drag: move  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: move  ·  wheel: zoom  ·  R reset", 11, Color(CYAN_HI, 0.7))
 	var sy := inner.position.y + 150.0   # the steps, in order (the gold line on the model joins them)
 	_pill("pmap_evee", "ASK EVEE", false, Color(1.0, 0.82, 0.25))
 	_text(Vector2(lx, sy), "EVEE'S WAYPOINT" if not steps.is_empty() else "", 12, Color(1.0, 0.82, 0.25))
@@ -3582,10 +3582,8 @@ func _pmap_gesture(e: InputEvent) -> bool:
 				pmap_c -= mid_move / (_pmap_pic.size * pmap_zoom)
 				_pmap_clamp()
 		elif _pinch_lock: pass   # (one finger left over from a pinch: ignored until it lifts, so the view doesn't jump)
-		elif pmap_3d:
-			var rel: Vector2 = (e.relative as Vector2).limit_length(40.0)
-			pmap_yaw -= rel.x * 0.01
-			pmap_pitch = clampf(pmap_pitch + rel.y * 0.01, 0.15, 1.5)
+		elif pmap_3d:   # v13.x (owner: "I don't like how the maps rotate"): one finger drags (pans) the map; it never turns
+			if map3d != null: map3d.pan_by((e.relative as Vector2).limit_length(60.0), _pmap_pic.size.x, pmap_yaw, pmap_zoom)
 		elif pmap_zoom > 1.0:
 			pmap_c -= e.relative / (_pmap_pic.size * pmap_zoom)
 			_pmap_clamp()
@@ -3618,8 +3616,6 @@ func _pmap_gesture(e: InputEvent) -> bool:
 		match e.keycode:
 			KEY_EQUAL, KEY_KP_ADD: _pmap_zoom_by(1.2, _pmap_pic.get_center()); return true
 			KEY_MINUS, KEY_KP_SUBTRACT: _pmap_zoom_by(1.0 / 1.2, _pmap_pic.get_center()); return true
-			KEY_Q: pmap_yaw += 0.3; return true
-			KEY_E: pmap_yaw -= 0.3; return true
 			KEY_R:
 				pmap_zoom = 1.0
 				pmap_c = Vector2(0.5, 0.5)
@@ -3628,8 +3624,7 @@ func _pmap_gesture(e: InputEvent) -> bool:
 				return true
 	if e is InputEventMouseMotion and _pmap_mouse and _tap_from.has(-1): _tap_from[-1][1] = float(_tap_from[-1][1]) + (e.relative as Vector2).length()
 	if e is InputEventMouseMotion and _pmap_mouse and pmap_3d and not DisplayServer.is_touchscreen_available():
-		pmap_yaw -= e.relative.x * 0.01
-		pmap_pitch = clampf(pmap_pitch + e.relative.y * 0.01, 0.15, 1.5)
+		if map3d != null: map3d.pan_by(e.relative, _pmap_pic.size.x, pmap_yaw, pmap_zoom)   # (left-drag pans too; no turning)
 		return true
 	if e is InputEventMouseMotion and _pmap_mouse and pmap_zoom > 1.0 and not DisplayServer.is_touchscreen_available():
 		pmap_c -= e.relative / (_pmap_pic.size * pmap_zoom)
