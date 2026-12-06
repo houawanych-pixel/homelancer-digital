@@ -10016,10 +10016,15 @@ func _run() -> void:
 		env.environment = Environment.new()
 		env.environment.background_mode = Environment.BG_COLOR
 		env.environment.background_color = Color(0.02, 0.03, 0.06)
-		env.environment.ambient_light_color = Color(0.55, 0.57, 0.62)
+		env.environment.ambient_light_color = Data.ODY_AMBIENT   # (as space.gd lights a kit deck)
 		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.environment.ambient_light_energy = 0.8
+		env.environment.ambient_light_energy = Data.ODY_AMBIENT_ENERGY
 		env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.environment.glow_enabled = true
+		var key := DirectionalLight3D.new()
+		key.light_energy = 0.5
+		key.rotation_degrees = Vector3(-70, 20, 0)
+		add_child(key)
 		add_child(env)
 		var cam := Camera3D.new()
 		add_child(cam)

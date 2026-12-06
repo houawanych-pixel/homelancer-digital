@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.398"
+const VERSION := "v13.399"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3681,7 +3681,44 @@ const KIT_VIEW_PILOT := 260.0
 const KIT_HALL_DEPTH_K := 0.12   # a hall's wall pieces are this thin (part of a tile)
 const KIT_METALLIC := 0.15       # the kit's own materials are fully metal (black with nothing to reflect)
 const KIT_ROUGH := 0.6
-const KIT_PROP_W := 1.4          # a prop along a mech room's wall is this many tiles wide
+const KIT_PROP_W := 1.4
+# v13.399 (owner: "that purple don't look like no space station to me ... Odyssey 2 does"): the Odyssey 2 hall's look on kit decks
+const ODY_GLOW := Color(0.75, 0.95, 1.0)     # the light strips (cool white)
+const ODY_WARM := Color(1.0, 0.86, 0.55)     # the light over a doorway
+const ODY_GLOW_ENERGY := 2.2
+const ODY_STRIP_W := 0.08         # a light strip's width, as a part of a tile
+const ODY_FLOOR_IN := 0.12        # the floor strip sits this far (tiles) off the wall
+const ODY_CEIL_IN := 0.25         # ... the ceiling strip this far
+const ODY_BAR_EVERY_HALL := 2.0   # a light bar across a hall's roof every this many tiles
+const ODY_BAR_EVERY_ROOM := 4.0   # a light panel over a room every this many tiles
+const ODY_BAR_HALL_W := 0.45      # a hall's light bar spans this share of its width
+const ODY_PANEL_K := 1.6          # a room's light panel is this many tiles long
+const ODY_JAMB_W := 0.22          # a striped door frame is this many tiles wide
+const ODY_HAZARD_M := 3.0         # m: one yellow-black stripe pair
+const ODY_DECK := Color(0.1, 0.11, 0.13)
+const ODY_CEIL := Color(0.78, 0.8, 0.83)
+const ODY_FLOOR_DARK := 0.22      # the kit's floor tiles darkened to this
+const ODY_FLOOR_ROUGH := 0.12
+const ODY_FLOOR_METAL := 0.45
+const ODY_WALL_WHITE := 0.35      # the kit's wall panels pulled this far toward white
+const ODY_WALL_ROUGH := 0.35
+const ODY_AMBIENT := Color(0.92, 0.92, 0.92)
+const ODY_AMBIENT_ENERGY := 0.85
+# v13.399 (owner: "remember how I taught you how to extrude walls?"): the wall's cross-section, swept along every wall run.
+# [inward (part of PROFILE_DEPTH x tile), height (part of the room's height)], from the roof down to the deck:
+# down a little, out to the side, down, angled out like a stair, down, sloped back, down to the deck.
+const PROFILE_WALLS := true
+const PROFILE := [[0.0, 1.0], [0.0, 0.9], [0.35, 0.9], [0.35, 0.72], [0.85, 0.6], [0.85, 0.32], [0.45, 0.2], [0.45, 0.0]]
+const PROFILE_LIGHTS := [2]        # the ledges that get a light line under them (index into PROFILE)
+const PROFILE_DEPTH := 0.6         # the wall's deepest point, in tiles, in a room
+const PROFILE_DEPTH_HALL := 0.22   # ... in a hall (the mech still needs the width)
+const PROFILE_RIB_EVERY := 2.0     # an upright rib every this many tiles
+const PROFILE_RIB_W := 0.28        # a rib's width (tiles)
+const PROFILE_RIB_OUT := 1.05      # how far a rib stands out (part of the depth)
+const PROFILE_RIB_TOP := 0.9       # how high a rib runs (part of the room's height)
+const PROFILE_PANEL_M := 12.0      # m: one wall panel between seams
+const PROFILE_WHITE := Color(0.9, 0.92, 0.94)
+const PROFILE_RIB_COL := Color(0.32, 0.34, 0.37)          # a prop along a mech room's wall is this many tiles wide
 const KIT_ISLAND_EVERY := 7.0    # islands of props out on a big room's floor, one every this many tiles
 const KIT_ISLAND_W := 2.2        # an island piece is this many tiles wide
 const KIT_ISLAND_WALL := 3.0     # an island keeps this many tiles off the room's walls

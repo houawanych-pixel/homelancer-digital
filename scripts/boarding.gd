@@ -1277,7 +1277,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				lamp.position = Vector3(lx, fy + h * 0.55, lz)   # (low enough not to burn the roof white)
 				lamp.omni_range = 150.0
 				lamp.light_energy = 1.15
-				lamp.light_color = Color(1, 0.96, 0.9).lerp(tint, 0.12)
+				lamp.light_color = Color(1, 0.96, 0.9).lerp(tint, 0.0 if KIT else 0.12)   # (v13.399: a kit deck's lamps white: the faction tint turned it purple)
 				root.add_child(lamp)
 				lamps.append(lamp)
 		if KIT and not R.has("lift"):   # v13.398 (owner: "big walls, big rooms ... a bunch of cardboard boxes"): Kenney's station kit instead of the bare panels
@@ -1289,6 +1289,8 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				var bb := mi.transform * mi.get_aabb()
 				var cxz := Vector2(bb.get_center().x, bb.get_center().z)
 				if mi.material_override == trim and bb.get_center().y < ylo + h * 0.5: mi.queue_free()
+				elif mi.material_override == deck_m: mi.material_override = KitDress.mat("deck")   # v13.399: the Odyssey 2 look (a dark shiny deck, a light roof)
+				elif mi.material_override == roof_m: mi.material_override = KitDress.mat("ceil")
 				elif mi.material_override == wall_m:
 					var near := INF
 					for i in ol.size():

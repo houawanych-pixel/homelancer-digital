@@ -33,6 +33,14 @@ static func piece(name: String) -> Array:
 					var m2 := (mt as StandardMaterial3D).duplicate() as StandardMaterial3D
 					m2.metallic = Data.KIT_METALLIC
 					m2.roughness = Data.KIT_ROUGH
+					if name.begins_with("floor"):   # v13.399 (the Odyssey 2 look): a dark, shiny deck
+						m2.albedo_color = m2.albedo_color * Data.ODY_FLOOR_DARK
+						m2.albedo_color.a = 1.0
+						m2.roughness = Data.ODY_FLOOR_ROUGH
+						m2.metallic = Data.ODY_FLOOR_METAL
+					elif name.begins_with("wall"):   # clean white panels
+						m2.albedo_color = m2.albedo_color.lerp(Color.WHITE, Data.ODY_WALL_WHITE)
+						m2.roughness = Data.ODY_WALL_ROUGH
 					mesh.surface_set_material(si, m2)
 			(out[0] as Array).append([mesh, xf])
 			var b := xf * mi.mesh.get_aabb()
@@ -115,7 +123,9 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 	var rows := maxi(1, int(round(h / T)))
 	var rh: float = h / rows
 	var D: float = T * (Data.KIT_HALL_DEPTH_K if hall else Data.KIT_WALL_DEPTH_K)
+	if Data.PROFILE_WALLS: D = T * (Data.PROFILE_DEPTH_HALL if hall else Data.PROFILE_DEPTH)
 	var runs := Boarding.wall_runs(R, dl)
+	if Data.PROFILE_WALLS: _profile_walls(root, k, R, runs, T, D, h, ol)
 	var gi := 0
 	for run in runs:
 		var a: Vector2 = run[0]
@@ -129,6 +139,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 		if not Geometry2D.is_point_in_polygon(mid + nrm * 2.0, ol): nrm = -nrm
 		var yaw := atan2(nrm.x, nrm.y)   # the piece's +z (its face) toward the room
 		for i in n:
+			if Data.PROFILE_WALLS: break   # (v13.399: the extruded walls instead of the kit's wall pieces)
 			var p := a + dir * w * (i + 0.5)
 			var fy := Boarding.floor_of(k, p.x, p.y)
 			gi += 1
@@ -205,6 +216,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 				if not pilot and hgt > 4.0:
 					var ext := maxf(pw, dep * 2.0 + 0.4) * 0.5
 					boxes.append([root, AABB(Vector3(c.x - ext, fy, c.y - ext), Vector3(ext * 2.0, hgt, ext * 2.0))])
+	_odyssey(root, k, R, dl, runs, T, D, h, hall, pilot, sloped)
 	# --- one MultiMesh per piece mesh
 	var view: float = Data.KIT_VIEW_PILOT if pilot else Data.KIT_VIEW_MECH
 	var c3 := Vector3((float(R["r"][0]) + float(R["r"][1])) * 0.5, float(R["y"][0]), (float(R["r"][2]) + float(R["r"][3])) * 0.5)
@@ -227,3 +239,253 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mmi.set_meta("kit", true)
 			root.add_child(mmi)
+
+
+## v13.399 (owner: "that purple don't look like no space station ... Odyssey 2 does"): the Odyssey 2 hall's look on the
+## kit decks: glowing strips down the floor along every wall and along the ceiling, light bars across the roof,
+## yellow-and-black striped frames on every doorway with a light over it. Plain boxes with shared glow materials:
+## the level merge folds them into a handful of meshes (no big model like the Odyssey 2's own 4 MB file).
+static var _mats := {}
+static func mat(kind: String) -> StandardMaterial3D:
+	if _mats.has(kind): return _mats[kind]
+	var m := StandardMaterial3D.new()
+	match kind:
+		"glow":
+			m.albedo_color = Data.ODY_GLOW
+			m.emission_enabled = true
+			m.emission = Data.ODY_GLOW
+			m.emission_energy_multiplier = Data.ODY_GLOW_ENERGY
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"warm":
+			m.albedo_color = Data.ODY_WARM
+			m.emission_enabled = true
+			m.emission = Data.ODY_WARM
+			m.emission_energy_multiplier = Data.ODY_GLOW_ENERGY
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"hazard":
+			var S := 64
+			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
+			for y in S:
+				for x in S:
+					img.set_pixel(x, y, Color(0.95, 0.72, 0.08) if ((x + y) / 16) % 2 == 0 else Color(0.06, 0.06, 0.07))
+			img.generate_mipmaps()
+			m.albedo_texture = ImageTexture.create_from_image(img)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE / Data.ODY_HAZARD_M
+			m.roughness = 0.5
+		"deck":
+			m.albedo_color = Data.ODY_DECK
+			m.roughness = Data.ODY_FLOOR_ROUGH
+			m.metallic = Data.ODY_FLOOR_METAL
+		"ceil":
+			m.albedo_color = Data.ODY_CEIL
+			m.roughness = 0.6
+		"panel", "rib":   # the extruded wall: white panels with dark seams a tile apart (the ribs a darker grey)
+			var S := 128
+			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
+			for y in S:
+				for x in S:
+					var v := 1.0
+					if x < 2 or y < 2: v = 0.35
+					elif (x > 10 and x < 118) and (y == 10 or y == 117): v = 0.82
+					img.set_pixel(x, y, Color(v, v, v))
+			img.generate_mipmaps()
+			m.albedo_texture = ImageTexture.create_from_image(img)
+			m.albedo_color = Data.PROFILE_WHITE if kind == "panel" else Data.PROFILE_RIB_COL
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE / Data.PROFILE_PANEL_M
+			m.roughness = 0.35
+			m.metallic = 0.1
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[kind] = m
+	return m
+
+static func _box(root: Node3D, c: Vector3, size: Vector3, yaw: float, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = c
+	mi.rotation.y = yaw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+static func _odyssey(root: Node3D, k: String, R: Dictionary, dl: Array, runs: Array, T: float, D: float, h: float, hall: bool, pilot: bool, sloped: bool) -> void:
+	var ol := Boarding.outline_of(R)
+	var glow := mat("glow")
+	var sw: float = T * Data.ODY_STRIP_W
+	for run in runs:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var L := a.distance_to(b)
+		if L < T * 0.8: continue
+		var dir := (b - a) / L
+		var nrm := Vector2(-dir.y, dir.x)
+		var mid := (a + b) * 0.5
+		if not Geometry2D.is_point_in_polygon(mid + nrm * 2.0, ol): nrm = -nrm
+		var yaw := -atan2(dir.y, dir.x)
+		var fy := Boarding.floor_of(k, mid.x, mid.y)
+		if not sloped:   # the floor strip, just off the wall's foot
+			var p := mid + nrm * (D * 0.5 + T * Data.ODY_FLOOR_IN)
+			_box(root, Vector3(p.x, fy + sw * 0.25, p.y), Vector3(L - T * 0.2, sw * 0.5, sw), yaw, glow)
+		var q := mid + nrm * (D * 0.5 + T * Data.ODY_CEIL_IN)   # the ceiling strip, where the wall meets the roof
+		_box(root, Vector3(q.x, fy + h - sw, q.y), Vector3(L - T * 0.2, sw * 0.6, sw * 1.4), yaw, glow)
+	# light bars across the roof: down the middle of a hall, on a grid over a room
+	var r: Array = R["r"]
+	var x0: float = r[0]
+	var x1: float = r[1]
+	var z0: float = r[2]
+	var z1: float = r[3]
+	var step: float = T * (Data.ODY_BAR_EVERY_HALL if hall else Data.ODY_BAR_EVERY_ROOM)
+	var along_z := (z1 - z0) >= (x1 - x0)
+	if hall:
+		var n := maxi(1, int(floor(((z1 - z0) if along_z else (x1 - x0)) / step)))
+		var wid: float = ((x1 - x0) if along_z else (z1 - z0)) * Data.ODY_BAR_HALL_W
+		for i in n:
+			var t := (i + 0.5) / n
+			var c := Vector2((x0 + x1) * 0.5, lerpf(z0, z1, t)) if along_z else Vector2(lerpf(x0, x1, t), (z0 + z1) * 0.5)
+			if not Geometry2D.is_point_in_polygon(c, ol): continue
+			var fy := Boarding.floor_of(k, c.x, c.y)
+			_box(root, Vector3(c.x, fy + h - sw * 0.5, c.y), Vector3(wid, sw * 0.5, sw * 2.0) if along_z else Vector3(sw * 2.0, sw * 0.5, wid), 0.0, glow)
+	else:
+		var nx := maxi(1, int(floor((x1 - x0) / step)))
+		var nz := maxi(1, int(floor((z1 - z0) / step)))
+		for ix in nx:
+			for iz in nz:
+				var c := Vector2(lerpf(x0, x1, (ix + 0.5) / nx), lerpf(z0, z1, (iz + 0.5) / nz))
+				if not Geometry2D.is_point_in_polygon(c, ol): continue
+				var fy := Boarding.floor_of(k, c.x, c.y)
+				_box(root, Vector3(c.x, fy + h - sw * 0.5, c.y), Vector3(T * Data.ODY_PANEL_K, sw * 0.5, T * Data.ODY_PANEL_K * 0.3) if along_z else Vector3(T * Data.ODY_PANEL_K * 0.3, sw * 0.5, T * Data.ODY_PANEL_K), 0.0, glow)
+	# striped frames on the doorways (each door once: by its first room), a warm light over each
+	var hz := mat("hazard")
+	for d in dl:
+		if str(d["rooms"][0]) != k or Boarding.open_joint(d): continue
+		var jw: float = T * Data.ODY_JAMB_W
+		var dh: float = float(d["h"])
+		var base: float = d["base"]
+		var at: float = d["at"]
+		var lo: float = d["lo"]
+		var hi: float = d["hi"]
+		var thick: float = D + 2.0
+		for e in [lo - jw * 0.5, hi + jw * 0.5]:
+			var c := Vector3(at, base + dh * 0.5, e) if str(d["axis"]) == "x" else Vector3(e, base + dh * 0.5, at)
+			_box(root, c, Vector3(thick, dh, jw) if str(d["axis"]) == "x" else Vector3(jw, dh, thick), 0.0, hz)
+		var cm := (lo + hi) * 0.5
+		var top := Vector3(at, base + dh + sw * 0.5, cm) if str(d["axis"]) == "x" else Vector3(cm, base + dh + sw * 0.5, at)
+		_box(root, top, Vector3(thick, sw, hi - lo + jw * 2.0) if str(d["axis"]) == "x" else Vector3(hi - lo + jw * 2.0, sw, thick), 0.0, mat("warm"))
+
+
+## v13.399 (owner: "remember how I taught you how to extrude walls? ... a line that comes down, moves to the side a little,
+## comes down again, comes at an angle like stairs, comes down, slopes back, then comes down ... extrude something like
+## that as a wall"): every wall run of the map gets that cross-section swept along it (Data.PROFILE, from the roof down
+## to the deck), with ribs between the bays and light lines tucked under its steps. One mesh per room.
+static func _profile_walls(root: Node3D, k: String, R: Dictionary, runs: Array, T: float, Dp: float, h: float, ol: PackedVector2Array) -> void:
+	var prof: Array = Data.PROFILE
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var ribs := SurfaceTool.new()
+	ribs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ribs.set_smooth_group(-1)
+	var glow := mat("glow")
+	var sw: float = T * Data.ODY_STRIP_W
+	var any := false
+	for run in runs:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var L := a.distance_to(b)
+		if L < 0.5: continue
+		var dir := (b - a) / L
+		var nrm := Vector2(-dir.y, dir.x)
+		var mid := (a + b) * 0.5
+		if not Geometry2D.is_point_in_polygon(mid + nrm * 2.0, ol): nrm = -nrm
+		var n := maxi(1, int(ceil(L / T)))   # (cut into tile lengths so a sloping deck carries the wall with it)
+		var pts: Array = []   # per station along the run: [Vector2 xz, floor y]
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			pts.append([p, Boarding.floor_of(k, p.x, p.y)])
+		var at := func(i: int, j: int) -> Vector3:   # profile point j at station i
+			var q: Vector2 = pts[i][0] + nrm * float(prof[j][0]) * Dp
+			return Vector3(q.x, float(pts[i][1]) + float(prof[j][1]) * h, q.y)
+		for i in n:
+			for j in prof.size() - 1:
+				var p00: Vector3 = at.call(i, j)
+				var p10: Vector3 = at.call(i + 1, j)
+				var p01: Vector3 = at.call(i, j + 1)
+				var p11: Vector3 = at.call(i + 1, j + 1)
+				_quad(st, p00, p10, p11, p01, Vector3(nrm.x, 0, nrm.y))
+		for e in [0, n]:   # end caps (at a doorway the profile shows as a solid edge)
+			var poly := PackedVector2Array()
+			for j in prof.size(): poly.append(Vector2(float(prof[j][0]), float(prof[j][1])))
+			poly.append(Vector2(0, 0))
+			var tri := Geometry2D.triangulate_polygon(poly)
+			var outw := -dir if e == 0 else dir
+			for t in range(0, tri.size(), 3):
+				var v: Array = []
+				for c in 3:
+					var pp: Vector2 = poly[tri[t + c]]
+					var q: Vector2 = pts[e][0] + nrm * pp.x * Dp
+					v.append(Vector3(q.x, float(pts[e][1]) + pp.y * h, q.y))
+				_tri(st, v[0], v[1], v[2], Vector3(outw.x, 0, outw.y))
+		# light lines under the steps (Data.PROFILE_LIGHTS: the profile points whose ledge gets a strip)
+		var fy := Boarding.floor_of(k, mid.x, mid.y)
+		for j in Data.PROFILE_LIGHTS:
+			var q := mid + nrm * float(prof[j][0]) * Dp * 0.5
+			_box(root, Vector3(q.x, fy + float(prof[j][1]) * h - sw * 0.3, q.y), Vector3(L - T * 0.2, sw * 0.5, float(prof[j][0]) * Dp * 0.8), -atan2(dir.y, dir.x), glow)
+		# ribs between the bays: a darker upright standing proud of the deepest part of the profile
+		var every: float = T * Data.PROFILE_RIB_EVERY
+		var nr := int(floor((L - T * 0.6) / every))
+		for i in nr:
+			var s := (L - nr * every) * 0.5 + (i + 0.5) * every
+			var c := a + dir * s
+			var cfy := Boarding.floor_of(k, c.x, c.y)
+			var rw: float = T * Data.PROFILE_RIB_W
+			var rd: float = Dp * Data.PROFILE_RIB_OUT
+			var rt: float = h * Data.PROFILE_RIB_TOP
+			var o := Vector3(c.x, cfy, c.y)
+			var ax := Vector3(dir.x, 0, dir.y) * rw * 0.5
+			var nx := Vector3(nrm.x, 0, nrm.y)
+			var cs := [o - ax, o + ax, o + ax + nx * rd, o - ax + nx * rd]
+			var up := Vector3(0, rt, 0)
+			_quad(ribs, cs[3], cs[2], cs[2] + up, cs[3] + up, nx)                      # face
+			_quad(ribs, cs[0], cs[3], cs[3] + up, cs[0] + up, -Vector3(dir.x, 0, dir.y))   # sides
+			_quad(ribs, cs[2], cs[1], cs[1] + up, cs[2] + up, Vector3(dir.x, 0, dir.y))
+			_quad(ribs, cs[3] + up, cs[2] + up, cs[1] + up, cs[0] + up, Vector3.UP)         # top
+			_box(root, o + nx * (rd + sw * 0.3) + Vector3(0, rt * 0.5, 0), Vector3(sw * 0.6, rt * 0.7, sw * 0.6), -atan2(dir.y, dir.x), glow)   # a light line up its face
+		any = true
+	if not any: return
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat("panel")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "kitwall_" + k
+	root.add_child(mi)
+	var rm := MeshInstance3D.new()
+	rm.mesh = ribs.commit()
+	rm.material_override = mat("rib")
+	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(rm)
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, want: Vector3) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length() < 1e-6: return
+	n = n.normalized()
+	if n.dot(want) < 0.0:   # (wind it to face the room)
+		var t := b
+		b = c
+		c = t
+		n = -n
+	for v in [a, b, c]:
+		st.set_normal(n)
+		st.add_vertex(v)
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, want: Vector3) -> void:
+	var n := (b - a).cross(d - a)
+	if n.length() < 1e-6: n = (c - b).cross(d - b)
+	var face := want
+	if n.length() > 1e-6 and absf(n.normalized().dot(want)) < 0.2: face = n.normalized() * signf(n.normalized().dot(Vector3(want.x, 0.0, want.z)) + 1e-4)   # (a ledge: up or down, toward the room's side)
+	_tri(st, a, b, c, face)
+	_tri(st, a, c, d, face)
