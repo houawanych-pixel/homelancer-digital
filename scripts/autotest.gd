@@ -10000,6 +10000,56 @@ func _run() -> void:
 		_check("v13.395: the mech can reach every mech room aboard the fleet ships (%d rooms, %d not fully)" % [n_rooms, n_bad], n_bad == 0, "")
 		_finish_group()
 		return
+	if _flag("HL_KITVIEW"):   # v13.398 (owner: "use Kenney's kit" for the ship rooms): the dressed deck from inside, room by room, plus the kit check
+		var shipf := "imperium_capital"
+		var L := Boarding.fleet_layout("res://assets/holodeck/%s.json" % shipf)
+		Boarding.use(L)
+		var root := Node3D.new()
+		add_child(root)
+		Boarding.build(root, Color(0.55, 0.57, 0.62))
+		var kits := root.find_children("kit_*", "MultiMeshInstance3D", true, false)
+		var inst := 0
+		for n in kits: inst += (n as MultiMeshInstance3D).multimesh.instance_count
+		print("KITVIEW pieces %d, instances %d" % [kits.size(), inst])
+		_check("v13.398: the Imperium capital's rooms are dressed with the kit (%d pieces placed)" % inst, inst > 1500, "")
+		var env := WorldEnvironment.new()
+		env.environment = Environment.new()
+		env.environment.background_mode = Environment.BG_COLOR
+		env.environment.background_color = Color(0.02, 0.03, 0.06)
+		env.environment.ambient_light_color = Color(0.55, 0.57, 0.62)
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_energy = 0.8
+		env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		add_child(env)
+		var cam := Camera3D.new()
+		add_child(cam)
+		cam.far = 6000.0
+		cam.fov = 70.0
+		cam.current = true
+		get_tree().root.size = Vector2i(1280, 720)
+		for n in get_tree().root.find_children("*", "CanvasLayer", true, false): (n as CanvasLayer).visible = false
+		for n in main.get_children():
+			if n is CanvasItem: (n as CanvasItem).visible = false
+			if n is Node3D: (n as Node3D).visible = false
+		var want := OS.get_environment("HL_KITROOMS").split(",", false) if OS.get_environment("HL_KITROOMS") != "" else PackedStringArray(["r_cic__combat_information_center", "r_hangar_bay", "r_engineering_deck", "r_crew_quarters__starboard", "h11", "r_bridge_command_deck", "r_medbay", "r_cargo_hold_b"])
+		for k in want:
+			if not Boarding.ROOMS.has(k): continue
+			var R: Dictionary = Boarding.ROOMS[k]
+			var r: Array = R["r"]
+			var pilot: bool = str(R.get("kind", "")) == "pilot"
+			var w := float(r[1]) - float(r[0])
+			var d := float(r[3]) - float(r[2])
+			var c := Vector3((float(r[0]) + float(r[1])) * 0.5, 0, (float(r[2]) + float(r[3])) * 0.5)
+			var fy := Boarding.floor_of(k, c.x, c.z)
+			var eye := 2.0 if pilot else 22.0
+			var along_z := d >= w
+			var from := c + (Vector3(0, 0, d * 0.42) if along_z else Vector3(w * 0.42, 0, 0))
+			cam.position = Vector3(from.x, fy + eye, from.z)
+			cam.look_at(Vector3(c.x, fy + eye * 0.7, c.z) - (Vector3(0, 0, d * 0.3) if along_z else Vector3(w * 0.3, 0, 0)))
+			await _wait(0.4)
+			await _shot("kitview_%s" % k, 0.2)
+		_finish_group()
+		return
 	if _flag("HL_MAPMATCH"):   # v13.395 (owner: "does that match the true ship map?"): the built deck seen from straight above, with the map's own lines laid on it
 		var shipf := OS.get_environment("HL_MAPMATCH") if OS.get_environment("HL_MAPMATCH") != "1" else "imperium_capital"
 		var L := Boarding.fleet_layout("res://assets/holodeck/%s.json" % shipf)

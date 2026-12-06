@@ -1,0 +1,4 @@
+Space Station Kit and Space Kit by Kenney (www.kenney.nl)
+License: Creative Commons Zero, CC0 (http://creativecommons.org/publicdomain/zero/1.0/)
+Free to use in personal, educational and commercial projects. Credit (Kenney or www.kenney.nl) is appreciated, not required.
+Used in Homelancer from v13.398 to dress ship interiors (scripts/kit_dress.gd).

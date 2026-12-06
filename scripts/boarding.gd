@@ -115,6 +115,7 @@ static func use(L: Dictionary) -> void:
 	KIND = str(L.get("kind", "facility"))
 	INFO = L["info"]
 	STACKED = INFO.has("fleet") and not ((INFO["fleet"] as Dictionary).get("elev", []) as Array).is_empty()
+	KIT = bool((L.get("info", {}) as Dictionary).get("kit", false))
 	if INFO.has("fleet") and not bool(L.get("_tidied", false)):
 		_tidy_fleet()
 		L["_tidied"] = true
@@ -239,6 +240,7 @@ static func fleet_layout(path: String) -> Dictionary:
 	var info: Dictionary = (B["info"] as Dictionary).duplicate(true)
 	info["fleet"] = B["fleet"]
 	info["plan_map"] = {"scale": float(B["scale"]), "ax": float(B["ax"]), "cy": float(B["cy"]), "w": float(B["src_w"]), "h": float(B["src_h"])}
+	if path.get_file().get_basename() in Data.KIT_SHIPS: info["kit"] = true   # v13.398
 	return {"rooms": rooms, "start": v3.call(B["start"]), "core": v3.call(B["core"]), "boss": v3.call(B["boss"]),
 		"exit_x": float(B["exit_x"]), "entry_x": float(B["entry_x"]), "seal": B["seal"], "escape": B["escape"],
 		"route_in": B["route_in"], "route_out": B["route_out"], "kind": "hub", "info": info}
@@ -1193,6 +1195,7 @@ static func grey(col: Color) -> StandardMaterial3D:
 ## a lift to them); INF builds them all, as before.
 ## v13.397: the angled / inner walls of shaped rooms as true line walls ([holder, a, b, y0, y1], x/z), filled by build.
 static var _segs_out: Array = []
+static var KIT := false   # v13.398: this deck is dressed with the Kenney station kit (KitDress)
 static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 	var boxes: Array = []
 	_segs_out = []
@@ -1277,6 +1280,21 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				lamp.light_color = Color(1, 0.96, 0.9).lerp(tint, 0.12)
 				root.add_child(lamp)
 				lamps.append(lamp)
+		if KIT and not R.has("lift"):   # v13.398 (owner: "big walls, big rooms ... a bunch of cardboard boxes"): Kenney's station kit instead of the bare panels
+			var ol := outline_of(R)   # (only the wall panels on the room's outline go, and the low light strips: pillars and columns inside stay, the deck stays under the tiles)
+			for ci in range(c0, root.get_child_count()):
+				var ch := root.get_child(ci)
+				if not (ch is MeshInstance3D): continue
+				var mi := ch as MeshInstance3D
+				var bb := mi.transform * mi.get_aabb()
+				var cxz := Vector2(bb.get_center().x, bb.get_center().z)
+				if mi.material_override == trim and bb.get_center().y < ylo + h * 0.5: mi.queue_free()
+				elif mi.material_override == wall_m:
+					var near := INF
+					for i in ol.size():
+						near = minf(near, cxz.distance_to(Geometry2D.get_closest_point_to_segment(cxz, ol[i], ol[(i + 1) % ol.size()])))
+					if R.has("flow") or near < WALL * 3.0 or not Geometry2D.is_point_in_polygon(cxz, ol): mi.queue_free()   # (a hall has no pillars: all its slanted panels go)
+			KitDress.dress(root, boxes, k, R, by_room.get(k, []))
 		for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
 	# the doors: two panels meeting in the middle that slide apart into the wall
 	var out_doors: Array = []
@@ -1571,6 +1589,52 @@ static var LIFT_Y := {}
 ## v13.395 (owner: "I got stuck: the mech was too big for one of the strange rooms' little corner opening"): a shaped
 ## room whose doorway lands on a cut-off corner sealed it with a solid block (85 m across in a capital's hangar). Each
 ## doorway gets a lane (its full width) straight in until it is well inside the room's outline; nothing solid goes there.
+## v13.398: a room's walls as you see them on the map: its outline (or box), broken where a doorway or a passage opens
+## and left out where a doorway's lane runs through. [[a: Vector2, b: Vector2], ...] in x/z.
+static func outline_of(R: Dictionary) -> PackedVector2Array:
+	var r: Array = R["r"]
+	if not R.has("poly"): return PackedVector2Array([Vector2(r[0], r[2]), Vector2(r[1], r[2]), Vector2(r[1], r[3]), Vector2(r[0], r[3])])
+	var c := Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+	var hs := Vector2((float(r[1]) - float(r[0])) * 0.5, (float(r[3]) - float(r[2])) * 0.5)
+	var out := PackedVector2Array()
+	for q in (R["poly"] as PackedVector2Array): out.append(c + q * hs)
+	return out
+
+static func wall_runs(R: Dictionary, dl: Array) -> Array:
+	var ol := outline_of(R)
+	var lanes := door_lanes(R, dl)
+	var out: Array = []
+	var n := ol.size()
+	for i in n:
+		var a: Vector2 = ol[i]
+		var b: Vector2 = ol[(i + 1) % n]
+		var segs: Array = [[0.0, 1.0]]
+		for d in dl:
+			var at: float = d["at"]
+			var on_x: bool = str(d["axis"]) == "x" and absf(a.x - at) < 0.6 and absf(b.x - at) < 0.6
+			var on_z: bool = str(d["axis"]) == "z" and absf(a.y - at) < 0.6 and absf(b.y - at) < 0.6
+			if not (on_x or on_z): continue
+			var ea: float = a.y if on_x else a.x
+			var eb: float = b.y if on_x else b.x
+			if absf(eb - ea) < 0.01: continue
+			var t0 := clampf((float(d["lo"]) - ea) / (eb - ea), 0.0, 1.0)
+			var t1 := clampf((float(d["hi"]) - ea) / (eb - ea), 0.0, 1.0)
+			var lo_t := minf(t0, t1)
+			var hi_t := maxf(t0, t1)
+			var nxt: Array = []
+			for sg in segs:
+				if hi_t <= sg[0] or lo_t >= sg[1]: nxt.append(sg)
+				else:
+					if lo_t > sg[0]: nxt.append([sg[0], lo_t])
+					if hi_t < sg[1]: nxt.append([hi_t, sg[1]])
+			segs = nxt
+		if not lanes.is_empty() and _seg_hits_lanes(a, b, lanes): continue
+		for sg in segs:
+			var p0 := a.lerp(b, float(sg[0]))
+			var p1 := a.lerp(b, float(sg[1]))
+			if p0.distance_to(p1) >= 0.5: out.append([p0, p1])
+	return out
+
 static func door_lanes(R: Dictionary, dl: Array) -> Array:
 	var out: Array = []
 	if not R.has("poly"): return out

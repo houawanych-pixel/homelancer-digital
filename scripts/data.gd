@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.397"
+const VERSION := "v13.398"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3667,6 +3667,25 @@ const TIDY_MIN_DOOR := 12.0     # v13.397: a doorway piece is narrowed to its op
 const POLY_CELL := 24.0         # v13.395: a shaped room's solid corners are blocked on a grid no coarser than this (m) (was up to 85 m in a capital's hangar)
 const DOOR_LANE_PAST := 24.0     # v13.395: a doorway's clear lane runs this far (m) past the point where it meets the room's open floor
 const BOARD_MECH_PAD := 5.0    # v13.395 (owner: "I got stuck ... the mech was a little too big"): the mech's own room round it against walls aboard (it used the ship's 8 m: a 16 m hall fit it only dead centre)
+# v13.398 (owner: our ship insides "look like a bunch of cardboard boxes put together ... use Kenney's kit"): ships whose decks
+# are dressed with the Kenney Space Station Kit (CC0, kenney.nl). The deck plan, map, doors, keys and collision stay as they are.
+const KIT_SHIPS := ["imperium_capital"]
+const KIT_TILE_MECH := 25.0      # one kit tile in a mech room / hall (m): walls stack in rows of this height
+const KIT_TILE_PILOT := 6.0      # one kit tile in a pilot room (m)
+const KIT_FLOOR_K := 2.0         # floor tiles are this many wall tiles wide
+const KIT_WALL_DEPTH_K := 0.35   # wall piece thickness, as a part of a tile
+const KIT_PROP_EVERY := 3        # a prop every this many wall tiles along a room's walls (not halls)
+const KIT_DOOR_CLEAR_K := 1.6    # no prop within this many tiles of a doorway
+const KIT_VIEW_MECH := 1400.0    # a room's dressing draws only within this distance (phones)
+const KIT_VIEW_PILOT := 260.0
+const KIT_HALL_DEPTH_K := 0.12   # a hall's wall pieces are this thin (part of a tile)
+const KIT_METALLIC := 0.15       # the kit's own materials are fully metal (black with nothing to reflect)
+const KIT_ROUGH := 0.6
+const KIT_PROP_W := 1.4          # a prop along a mech room's wall is this many tiles wide
+const KIT_ISLAND_EVERY := 7.0    # islands of props out on a big room's floor, one every this many tiles
+const KIT_ISLAND_W := 2.2        # an island piece is this many tiles wide
+const KIT_ISLAND_WALL := 3.0     # an island keeps this many tiles off the room's walls
+const KIT_ISLAND_DOOR := 6.0     # ... and this many from a doorway
 const BOARD_PILOT_PAD := 1.6   # v13.156: the pilot's own room round him against walls aboard (the ship's 8 m shut him out of pilot doors)
 const ROOM_SPAWN_AREA := 9000.0   # v13.156: one guard per this much floor (u²) in a room, when its door first opens
 const ROOM_SPAWN_MAX := 4         # ... at most this many per room
