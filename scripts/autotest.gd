@@ -7332,6 +7332,11 @@ func _run() -> void:
 			small and same and mech_h / maxf(0.1, bb.size.y) > 2.3, "pilot %.2f mech %.2f same %s" % [bb.size.y, mech_h, same])
 		main.hud.visible = true
 		await _capture("eject_on_foot")
+		s.foot_aim = true   # v13.400: aiming tucks the camera in over the shoulder (Metal Gear Solid 4/5)
+		await _wait(0.8)
+		await _capture("eject_on_foot_aim")
+		s.foot_aim = false
+		await _wait(2.0)
 		# v12.45: SPEED RUN builds up; GROUND off = jetpack (v13.72: WARP is now the RUSH, so the old run is switched on by hand)
 		s.sprint = true
 		s._test_run = true

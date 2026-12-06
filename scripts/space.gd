@@ -32,6 +32,8 @@ var vel := Vector3.ZERO
 var move := Vector2.ZERO # x strafe, y forward(+)/back(-)
 var aim := Vector2.ZERO # stick deflection -1..1
 var fire_held := false
+var foot_aim := false     # v13.400: the pilot on foot is aiming (the camera tucks in over his shoulder)
+var _foot_aim_t := 0.0
 var fire_lock := false            # v1.4l: the FIRE button: on = the guns fire nonstop until you press it again
 var shield_cd := 0.0
 var energy_cd := 0.0
@@ -13671,11 +13673,17 @@ func _update_camera(dt: float, snap: bool) -> void:
 	if on_foot and is_instance_valid(player):   # v12.39: close over the pilot's right shoulder (he stands 6 m under the frame's middle)
 		var fb := player.global_basis
 		var head := -6.0 + Data.FOOT_H * 0.9
-		var want := fb * Vector3(0.75 * Data.FOOT_CAM_K, head + 0.15 * Data.FOOT_CAM_K, 2.6 * Data.FOOT_CAM_K)
-		var foff: Vector3 = want if snap or _cam_off.length() > 40.0 else _cam_off.lerp(want, minf(1.0, dt * 10.0))
+		# v13.400 (owner: like Metal Gear Solid 4/5): moving, the camera floats back, up and a little right so you see the room;
+		# aiming, it tucks in tight over the right shoulder
+		if fire_held or foot_aim: _foot_aim_t = Data.FOOT_CAM_AIM_HOLD   # (firing or holding aim: in over the shoulder, and it stays a moment after)
+		_foot_aim_t = maxf(0.0, _foot_aim_t - dt)
+		var aiming: bool = _foot_aim_t > 0.0
+		var c: Array = Data.FOOT_CAM_AIM if aiming else Data.FOOT_CAM_RUN
+		var want := fb * Vector3(float(c[0]) * Data.FOOT_CAM_K, head + float(c[1]) * Data.FOOT_CAM_K, float(c[2]) * Data.FOOT_CAM_K)
+		var foff: Vector3 = want if snap or _cam_off.length() > 60.0 else _cam_off.lerp(want, minf(1.0, dt * Data.FOOT_CAM_EASE))
 		_cam_off = foff
-		_set_cam(_cam_clip(foff), fb * Vector3(0.3, head, -30.0), fb.y)
-		cam.fov = lerpf(cam.fov, 22.0 if zoomed else 66.0, minf(1.0, dt * 6.0) if not snap else 1.0)
+		_set_cam(_cam_clip(foff), fb * Vector3(0.3, head + float(c[3]) * Data.FOOT_CAM_K, -30.0), fb.y)
+		cam.fov = lerpf(cam.fov, Data.FOOT_CAM_AIM_FOV if aiming else 66.0, minf(1.0, dt * 6.0) if not snap else 1.0)
 		return
 	if escape_pilot and is_instance_valid(player):   # v13.69 (owner: "my character more to the left and bigger, only upper body and head ... 75% of the screen"): close over his right shoulder
 		var eb := player.global_basis

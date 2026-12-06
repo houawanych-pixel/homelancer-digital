@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.399"
+const VERSION := "v13.400"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3544,6 +3544,13 @@ const ESCAPE_TIME := 300.0
 const PILOT_H := 3.8           # v13.279 (owner: "one universal size for the pilot, people-sized everywhere: planets, ships, even the stations a little smaller"): every pilot, crew member, guard and city person is this tall (a mech is 3-4 times bigger)
 const FOOT_H := PILOT_H        # m tall (on foot on a planet; was 1.8)
 const FOOT_CAM_K := FOOT_H / 1.8   # the on-foot camera was set for a 1.8 m pilot: its distances scale with him
+# v13.400 (owner: "I like the first option": the Metal Gear Solid 4/5 camera for the pilot on foot):
+# [right, up from the head, back, look up/down from the head], in FOOT_CAM_K units (a 1.8 m man)
+const FOOT_CAM_RUN := [0.55, 0.9, 4.6, -0.5]   # moving: floats behind, above and a little right, so you see the room
+const FOOT_CAM_AIM := [0.75, 0.15, 2.0, 0.0]   # aiming: tight over the right shoulder
+const FOOT_CAM_AIM_FOV := 40.0
+const FOOT_CAM_AIM_HOLD := 1.2                # s it stays in over the shoulder after you stop firing
+const FOOT_CAM_EASE := 6.0                     # how fast it moves between the two
 const FOOT_SPEED := 7.0 * FOOT_CAM_K   # m/s at most (a stride as long as he is tall)
 const SPRINT_K := 1.8          # v12.45: SPEED RUN top speed at the start (x the walk)
 const SPEED_BOOST_K := 4.0     # ... and fully built up (Metroid's speed booster)
