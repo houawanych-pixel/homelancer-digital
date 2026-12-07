@@ -276,6 +276,26 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.albedo_color = Data.SYN_CLAMP
 			m.metallic = 0.5
 			m.roughness = 0.5
+		"syn_wall":
+			m.albedo_texture = load("res://assets/kit/walls/syn_wall.jpg")
+			m.albedo_color = Data.SYN_WALL_TINT
+			m.roughness = 0.6
+			m.metallic = 0.3
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		"syn_ceil":
+			_sheet_on(m, "syn_ceiling", 12.0, Color(0.85, 0.85, 0.85))
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"syn_floor":
+			_sheet_on(m, "syn_floor", 10.0, Color(0.9, 0.88, 0.85))
+			m.roughness = 0.5
+			m.metallic = 0.4
+		"red":
+			m.albedo_color = Color(1.0, 0.15, 0.1)
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.15, 0.1)
+			m.emission_energy_multiplier = 2.5
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"warm":
 			m.albedo_color = Data.ODY_WARM
 			m.emission_enabled = true
@@ -590,6 +610,132 @@ static func _pipes(root: Node3D, k: String, R: Dictionary, runs: Array, T: float
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.name = "kit_" + key + "_" + k
 		root.add_child(mi)
+
+## v13.405 (owner: "Yes pilots room shrink", with his Syndrome-style texture sheets): a pilot room bigger than
+## Data.SYN_ROOM becomes a Syndrome-sized space inside its old footprint - a small room in the middle, narrow halls
+## (Data.SYN_HALL wide) from each of its doors to it, a low roof (Data.SYN_CEIL) over all of it, and the rest solid
+## bulkhead (collision boxes) wearing his grimy wall strip. Room centres stay open (guards, keyholders and crew are
+## put at a room's centre), so nothing spawns inside the solid.
+static func shrink(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Array) -> bool:
+	if str(R.get("kind", "")) != "pilot" or R.has("lift") or R.has("flow"): return false
+	if absf(float(R["y"][0]) - float(R["y"][1])) > 0.5: return false
+	var r: Array = R["r"]
+	var x0: float = r[0]
+	var x1: float = r[1]
+	var z0: float = r[2]
+	var z1: float = r[3]
+	if minf(x1 - x0, z1 - z0) < Data.SYN_ROOM + Data.SYN_HALL * 2.0: return false
+	var ol := Boarding.outline_of(R)
+	var cx := (x0 + x1) * 0.5
+	var cz := (z0 + z1) * 0.5
+	var fy := Boarding.floor_of(k, cx, cz)
+	var hw: float = Data.SYN_HALL * 0.5
+	var ix := minf(Data.SYN_ROOM, x1 - x0 - Data.SYN_HALL * 2.0) * 0.5
+	var iz := minf(Data.SYN_ROOM * Data.SYN_ROOM_ASPECT if (z1 - z0) > (x1 - x0) else Data.SYN_ROOM, z1 - z0 - Data.SYN_HALL * 2.0) * 0.5
+	var open: Array = [Rect2(cx - ix, cz - iz, ix * 2.0, iz * 2.0)]   # the room itself
+	var ceil_h: float = Data.SYN_CEIL
+	for d in dl:
+		if not (d["rooms"] as Array).has(k): continue
+		ceil_h = maxf(ceil_h, float(d["h"]) + 0.6)
+		var at: float = d["at"]
+		var m: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+		var w := maxf(hw, minf(hw * 1.6, (float(d["hi"]) - float(d["lo"])) * 0.5))
+		if str(d["axis"]) == "x":   # a door in a wall at x = at: in along x to the middle, then along z to the room
+			var xa := minf(at, cx)
+			open.append(Rect2(xa - 1.0, m - w, absf(at - cx) + 2.0, w * 2.0))
+			if absf(m - cz) > iz: open.append(Rect2(cx - hw, minf(m, cz) - w, hw * 2.0, absf(m - cz) + w * 2.0))
+		else:
+			var za := minf(at, cz)
+			open.append(Rect2(m - w, za - 1.0, w * 2.0, absf(at - cz) + 2.0))
+			if absf(m - cx) > ix: open.append(Rect2(minf(m, cx) - w, cz - hw, absf(m - cx) + w * 2.0, hw * 2.0))
+	for p in [Boarding.START_AT, Boarding.CORE_AT, Boarding.BOSS_AT]:   # (anything the mission puts here stays reachable)
+		var q := Vector2((p as Vector3).x, (p as Vector3).z)
+		if q.x > x0 and q.x < x1 and q.y > z0 and q.y < z1:
+			open.append(Rect2(q.x - 8.0, q.y - 8.0, 16.0, 16.0))
+			open.append(Rect2(minf(q.x, cx) - hw, q.y - hw, absf(q.x - cx) + hw * 2.0, hw * 2.0))
+			open.append(Rect2(cx - hw, minf(q.y, cz) - hw, hw * 2.0, absf(q.y - cz) + hw * 2.0))
+	# the solid: every cell of the grid the open rects cut the footprint into, that is in the room and not open
+	var xs: Array = [x0, x1]
+	var zs: Array = [z0, z1]
+	for o in open:
+		var rc: Rect2 = o
+		for v in [rc.position.x, rc.end.x]: if v > x0 and v < x1: xs.append(v)
+		for v in [rc.position.y, rc.end.y]: if v > z0 and v < z1: zs.append(v)
+	xs.sort()
+	zs.sort()
+	var is_open := func(p: Vector2) -> bool:
+		for o in open: if (o as Rect2).has_point(p): return true
+		return false
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var H := ceil_h
+	for j in zs.size() - 1:
+		var za: float = zs[j]
+		var zb: float = zs[j + 1]
+		if zb - za < 0.05: continue
+		var run_a := INF
+		for i in xs.size():
+			var solid := false
+			if i < xs.size() - 1 and float(xs[i + 1]) - float(xs[i]) > 0.05:
+				var c := Vector2((float(xs[i]) + float(xs[i + 1])) * 0.5, (za + zb) * 0.5)
+				solid = Geometry2D.is_point_in_polygon(c, ol) and not is_open.call(c)
+			elif i < xs.size() - 1: continue
+			if solid and run_a == INF: run_a = xs[i]
+			if (not solid or i == xs.size() - 1) and run_a != INF:
+				var xb: float = xs[i]
+				if xb - run_a > 0.05:
+					_block(st, Vector3(run_a, fy, za), Vector3(xb, fy + H, zb))
+					boxes.append([root, AABB(Vector3(run_a, fy, za), Vector3(xb - run_a, H, zb - za))])
+				run_a = INF
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat("syn_wall")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "syn_" + k
+	root.add_child(mi)
+	# the low roof over the open part, dim strips down the halls, a red lamp by each door
+	for o in open:
+		var rc: Rect2 = (o as Rect2).intersection(Rect2(x0, z0, x1 - x0, z1 - z0))
+		if rc.size.x < 0.5 or rc.size.y < 0.5: continue
+		_box(root, Vector3(rc.get_center().x, fy + H + 0.2, rc.get_center().y), Vector3(rc.size.x, 0.4, rc.size.y), 0.0, mat("syn_ceil"))
+		_box(root, Vector3(rc.get_center().x, fy + 0.6, rc.get_center().y), Vector3(rc.size.x, 0.06, rc.size.y), 0.0, mat("syn_floor"))   # (his grimy deck plates)
+		var along_x := rc.size.x >= rc.size.y
+		var L := rc.size.x if along_x else rc.size.y
+		var n := maxi(1, int(L / Data.SYN_LAMP_EVERY))
+		for li in n:
+			var t := (li + 0.5) / n
+			var c := Vector2(lerpf(rc.position.x, rc.end.x, t), rc.get_center().y) if along_x else Vector2(rc.get_center().x, lerpf(rc.position.y, rc.end.y, t))
+			_box(root, Vector3(c.x, fy + H - 0.05, c.y), Vector3(2.4, 0.12, 0.35) if along_x else Vector3(0.35, 0.12, 2.4), 0.0, mat("dim"))
+	for d in dl:
+		if not (d["rooms"] as Array).has(k): continue
+		var m: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+		var top: float = float(d["base"]) + float(d["h"]) + 0.3
+		var at: float = d["at"]
+		var p := Vector3(at, top, m) if str(d["axis"]) == "x" else Vector3(m, top, at)
+		_box(root, p, Vector3(0.5, 0.25, 0.5), 0.0, mat("red"))
+	return true
+
+## A bulkhead block with its own UVs: the wall strip's height is the room's roof, its length repeats every
+## Data.SYN_STRIP_M metres, so every face shows bays at the bottom and vents and pipes at the top.
+static func _block(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+	var L: float = Data.SYN_STRIP_M
+	var faces := [
+		[Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(0, 0, -1)],
+		[Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z), Vector3(0, 0, 1)],
+		[Vector3(a.x, a.y, b.z), Vector3(a.x, a.y, a.z), Vector3(-1, 0, 0)],
+		[Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(1, 0, 0)]]
+	var h := b.y - a.y
+	for f in faces:
+		var p0: Vector3 = f[0]
+		var p1: Vector3 = f[1]
+		var n: Vector3 = f[2]
+		var u0 := (p0.x + p0.z) / L
+		var u1 := u0 + p0.distance_to(p1) / L
+		var up := Vector3(0, h, 0)
+		for v in [[p0, Vector2(u0, 1)], [p1 + up, Vector2(u1, 0)], [p1, Vector2(u1, 1)], [p0, Vector2(u0, 1)], [p0 + up, Vector2(u0, 0)], [p1 + up, Vector2(u1, 0)]]:
+			st.set_normal(n)
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
 
 static func _tube(st: SurfaceTool, p0: Vector3, p1: Vector3, r: float) -> void:
 	var ax := (p1 - p0).normalized()

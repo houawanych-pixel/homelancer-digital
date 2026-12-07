@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.404"
+const VERSION := "v13.405"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3719,6 +3719,14 @@ const WALL_PANEL_K := 0.75        # v13.402: one panel of the owner's wall art i
 const WALL_TINT := Color(0.82, 0.84, 0.86)
 const WALL_TINT_PILOT := Color(0.55, 0.57, 0.6)   # v13.404 (Syndrome reference): pilot halls and rooms are darker
 const SYN_PIPES := true
+const SYN_SHRINK := true          # v13.405 (owner: "Yes pilots room shrink"): big pilot rooms become Syndrome-sized spaces
+const SYN_ROOM := 22.0            # m: the room left in the middle (across the short way)
+const SYN_ROOM_ASPECT := 1.4      # ... a long room keeps a bit of its length
+const SYN_HALL := 5.0             # m: the halls from its doors (the pilot is 3.8 m tall)
+const SYN_CEIL := 7.5             # m: the low roof (raised to clear the tallest door)
+const SYN_STRIP_M := 30.0         # m: one length of the wall strip
+const SYN_LAMP_EVERY := 9.0       # m between dim roof lamps
+const SYN_WALL_TINT := Color(0.85, 0.83, 0.8)
 const SYN_DIM := Color(0.85, 0.72, 0.5)            # dim amber light strips in pilot spaces
 const SYN_DIM_ENERGY := 1.1
 const SYN_LIGHT_SPREAD := 2.0                      # roof lights this many times further apart in pilot spaces

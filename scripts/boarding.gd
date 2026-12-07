@@ -1301,6 +1301,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 						var rt := KitDress.room_type(str(R.get("label", "")))
 						if pil and rt == "other": rt = "pilot"
 						mi.material_override = KitDress.wall_mat(rt, Data.KIT_TILE_PILOT if pil else Data.KIT_TILE_MECH)
+			if not (Data.SYN_SHRINK and KitDress.shrink(root, boxes, k, R, by_room.get(k, []))): pass   # v13.405: Syndrome-sized pilot rooms
 			KitDress.dress(root, boxes, k, R, by_room.get(k, []))
 		for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
 	# the doors: two panels meeting in the middle that slide apart into the wall

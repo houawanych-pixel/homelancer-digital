@@ -3588,10 +3588,10 @@ func _run() -> void:
 				for pk in prs.slice(0, 3):
 					var pr: Array = Boarding.ROOMS[pk]["r"]
 					var alz := (float(pr[3]) - float(pr[2])) >= (float(pr[1]) - float(pr[0]))
-					var px := (float(pr[0]) + float(pr[1])) * 0.5 if alz else float(pr[0]) + (float(pr[1]) - float(pr[0])) * 0.15
-					var pz := float(pr[2]) + (float(pr[3]) - float(pr[2])) * 0.15 if alz else (float(pr[2]) + float(pr[3])) * 0.5
+					var px := (float(pr[0]) + float(pr[1])) * 0.5
+					var pz := (float(pr[2]) + float(pr[3])) * 0.5 + (Data.SYN_ROOM * 0.4 if alz else 0.0)
 					s.player.global_position = Vector3(px, Boarding.floor_of(pk, px, pz) + 1.0, pz)
-					s.player.rotation.y = PI if alz else -PI * 0.5
+					s.player.rotation.y = 0.0 if alz else -PI * 0.5
 					await _wait(1.0)
 					pshot += 1
 					await _capture("fb_%s_pilot_%d_%s" % [fid, pshot, pk])
