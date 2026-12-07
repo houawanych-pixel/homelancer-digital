@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.403"
+const VERSION := "v13.404"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3717,6 +3717,18 @@ const ODY_AMBIENT_ENERGY := 0.85
 const PROFILE_WALLS := true
 const WALL_PANEL_K := 0.75        # v13.402: one panel of the owner's wall art is this many kit tiles high
 const WALL_TINT := Color(0.82, 0.84, 0.86)
+const WALL_TINT_PILOT := Color(0.55, 0.57, 0.6)   # v13.404 (Syndrome reference): pilot halls and rooms are darker
+const SYN_PIPES := true
+const SYN_DIM := Color(0.85, 0.72, 0.5)            # dim amber light strips in pilot spaces
+const SYN_DIM_ENERGY := 1.1
+const SYN_LIGHT_SPREAD := 2.0                      # roof lights this many times further apart in pilot spaces
+const SYN_PIPE := Color(0.32, 0.34, 0.37)
+const SYN_PIPE2 := Color(0.55, 0.36, 0.2)          # a copper line in each bundle
+const SYN_CLAMP := Color(0.18, 0.19, 0.21)
+# the pipe bundle under the roof ledge: [height (share of the room), radius (tiles), out from the ledge (tiles), material]
+const SYN_BUNDLE := [[0.86, 0.045, 0.0, "pipe"], [0.82, 0.03, 0.1, "pipe2"], [0.78, 0.04, 0.02, "pipe"], [0.74, 0.025, 0.12, "pipe"]]
+const SYN_CLAMP_EVERY := 1.4                       # tiles between clamps
+const SYN_CLAMP_D := 0.24
 const FLOOR_SHEET_M := 32.0     # v13.403: the deck-plate sheet covers this many metres
 const FLOOR_TINT := Color(0.9, 0.9, 0.95)
 const CEIL_SHEET_M := 40.0

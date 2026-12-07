@@ -127,6 +127,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 	if Data.PROFILE_WALLS: D = T * (Data.PROFILE_DEPTH_HALL if hall else Data.PROFILE_DEPTH)
 	var runs := Boarding.wall_runs(R, dl)
 	if Data.PROFILE_WALLS: _profile_walls(root, k, R, runs, T, D, h, ol)
+	if pilot and Data.SYN_PIPES: _pipes(root, k, R, runs, T, D, h, ol, hall)   # v13.404: the Syndrome look in pilot spaces
 	var gi := 0
 	for run in runs:
 		var a: Vector2 = run[0]
@@ -257,6 +258,24 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.emission = Data.ODY_GLOW
 			m.emission_energy_multiplier = Data.ODY_GLOW_ENERGY
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"dim":
+			m.albedo_color = Data.SYN_DIM
+			m.emission_enabled = true
+			m.emission = Data.SYN_DIM
+			m.emission_energy_multiplier = Data.SYN_DIM_ENERGY
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"pipe":
+			m.albedo_color = Data.SYN_PIPE
+			m.metallic = 0.7
+			m.roughness = 0.35
+		"pipe2":
+			m.albedo_color = Data.SYN_PIPE2
+			m.metallic = 0.8
+			m.roughness = 0.3
+		"clamp":
+			m.albedo_color = Data.SYN_CLAMP
+			m.metallic = 0.5
+			m.roughness = 0.5
 		"warm":
 			m.albedo_color = Data.ODY_WARM
 			m.emission_enabled = true
@@ -329,7 +348,7 @@ static func wall_mat(t: String, T: float) -> Material:
 	if not ResourceLoader.exists(path): return mat("panel")
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(path)
-	m.albedo_color = Data.WALL_TINT
+	m.albedo_color = Data.WALL_TINT_PILOT if T <= Data.KIT_TILE_PILOT else Data.WALL_TINT   # (v13.404: pilot spaces darker)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / (T * Data.WALL_PANEL_K * 4.0)   # (4 panel rows to a sheet)
@@ -353,7 +372,7 @@ static func _box(root: Node3D, c: Vector3, size: Vector3, yaw: float, m: Materia
 
 static func _odyssey(root: Node3D, k: String, R: Dictionary, dl: Array, runs: Array, T: float, D: float, h: float, hall: bool, pilot: bool, sloped: bool) -> void:
 	var ol := Boarding.outline_of(R)
-	var glow := mat("glow")
+	var glow := mat("dim") if pilot else mat("glow")   # v13.404 (Syndrome): pilot spaces are dim
 	var sw: float = T * Data.ODY_STRIP_W
 	for run in runs:
 		var a: Vector2 = run[0]
@@ -366,7 +385,7 @@ static func _odyssey(root: Node3D, k: String, R: Dictionary, dl: Array, runs: Ar
 		if not Geometry2D.is_point_in_polygon(mid + nrm * 2.0, ol): nrm = -nrm
 		var yaw := -atan2(dir.y, dir.x)
 		var fy := Boarding.floor_of(k, mid.x, mid.y)
-		if not sloped:   # the floor strip, just off the wall's foot
+		if not sloped and not pilot:   # the floor strip, just off the wall's foot (none in a dim pilot space)
 			var p := mid + nrm * (D * 0.5 + T * Data.ODY_FLOOR_IN)
 			_box(root, Vector3(p.x, fy + sw * 0.25, p.y), Vector3(L - T * 0.2, sw * 0.5, sw), yaw, glow)
 		var q := mid + nrm * (D * 0.5 + T * Data.ODY_CEIL_IN)   # the ceiling strip, where the wall meets the roof
@@ -378,6 +397,7 @@ static func _odyssey(root: Node3D, k: String, R: Dictionary, dl: Array, runs: Ar
 	var z0: float = r[2]
 	var z1: float = r[3]
 	var step: float = T * (Data.ODY_BAR_EVERY_HALL if hall else Data.ODY_BAR_EVERY_ROOM)
+	if pilot: step *= Data.SYN_LIGHT_SPREAD
 	var along_z := (z1 - z0) >= (x1 - x0)
 	if hall:
 		var n := maxi(1, int(floor(((z1 - z0) if along_z else (x1 - x0)) / step)))
@@ -497,7 +517,9 @@ static func _profile_walls(root: Node3D, k: String, R: Dictionary, runs: Array, 
 	if not any: return
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = wall_mat(room_type(str(R.get("label", ""))), T)   # v13.402: the owner's own panel art
+	var rt := room_type(str(R.get("label", "")))
+	if T <= Data.KIT_TILE_PILOT and rt == "other": rt = "pilot"   # v13.404: pilot halls/rooms: pipes, cables, vents
+	mi.material_override = wall_mat(rt, T)   # v13.402: the owner's own panel art
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.name = "kitwall_" + k
 	root.add_child(mi)
@@ -506,6 +528,100 @@ static func _profile_walls(root: Node3D, k: String, R: Dictionary, runs: Array, 
 	rm.material_override = mat("rib")
 	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(rm)
+
+## v13.404 (owner: "Syndrome game use reference"): pilot halls and rooms get the tight ship look - bundles of pipes
+## running along every wall under the roof ledge, held by clamps, plus a run down the roof of a hall. Each pipe is an
+## eight-sided tube swept along the wall run; one mesh per material per room so it stays light on phones.
+static func _pipes(root: Node3D, k: String, R: Dictionary, runs: Array, T: float, Dp: float, h: float, ol: PackedVector2Array, hall: bool) -> void:
+	var sts := {"pipe": SurfaceTool.new(), "pipe2": SurfaceTool.new(), "clamp": SurfaceTool.new()}
+	for key in sts:
+		(sts[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+		(sts[key] as SurfaceTool).set_smooth_group(0)
+	var shelf: float = float(Data.PROFILE[2][0]) * Dp   # (the roof ledge the bundle tucks under)
+	var any := false
+	for run in runs:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var L := a.distance_to(b)
+		if L < T * 0.6: continue
+		var dir := (b - a) / L
+		var nrm := Vector2(-dir.y, dir.x)
+		var mid := (a + b) * 0.5
+		if not Geometry2D.is_point_in_polygon(mid + nrm * 2.0, ol): nrm = -nrm
+		var fy := Boarding.floor_of(k, mid.x, mid.y)
+		var a2 := a + dir * T * 0.15
+		var b2 := b - dir * T * 0.15
+		var i := 0
+		for pp in Data.SYN_BUNDLE:   # [height share, radius in tiles, out from the shelf in tiles, material]
+			var r: float = float(pp[1]) * T
+			var o := nrm * (shelf + float(pp[2]) * T + r)
+			var y := fy + float(pp[0]) * h
+			_tube(sts[str(pp[3])], Vector3(a2.x + o.x, y, a2.y + o.y), Vector3(b2.x + o.x, y, b2.y + o.y), r)
+			i += 1
+		var every: float = T * Data.SYN_CLAMP_EVERY
+		var nc := int(floor(L / every))
+		for c in nc:
+			var cp := a + dir * ((L - (nc - 1) * every) * 0.5 + c * every)
+			var top: float = float(Data.SYN_BUNDLE[0][0]) * h
+			var bot: float = float(Data.SYN_BUNDLE[Data.SYN_BUNDLE.size() - 1][0]) * h
+			var depth: float = T * Data.SYN_CLAMP_D
+			var q := cp + nrm * (shelf + depth * 0.5)
+			_boxq(sts["clamp"], Vector3(q.x, fy + (top + bot) * 0.5, q.y), Vector3(T * 0.06, top - bot + T * 0.16, depth), dir, nrm)
+		any = true
+	if hall:   # a big run down the middle of a hall's roof
+		var rr: Array = R["r"]
+		var along_z := (float(rr[3]) - float(rr[2])) >= (float(rr[1]) - float(rr[0]))
+		var cx := (float(rr[0]) + float(rr[1])) * 0.5
+		var cz := (float(rr[2]) + float(rr[3])) * 0.5
+		var p0 := Vector2(cx, float(rr[2]) + T * 0.2) if along_z else Vector2(float(rr[0]) + T * 0.2, cz)
+		var p1 := Vector2(cx, float(rr[3]) - T * 0.2) if along_z else Vector2(float(rr[1]) - T * 0.2, cz)
+		if Geometry2D.is_point_in_polygon(p0, ol) and Geometry2D.is_point_in_polygon(p1, ol):
+			var fy := Boarding.floor_of(k, cx, cz)
+			var off := Vector2(T * 0.18, 0) if along_z else Vector2(0, T * 0.18)
+			for s in [-1.0, 1.0]:
+				var o: Vector2 = off * s
+				_tube(sts["pipe"], Vector3(p0.x + o.x, fy + h - T * 0.12, p0.y + o.y), Vector3(p1.x + o.x, fy + h - T * 0.12, p1.y + o.y), T * 0.06)
+			any = true
+	if not any: return
+	for key in sts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (sts[key] as SurfaceTool).commit()
+		mi.material_override = mat(key)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "kit_" + key + "_" + k
+		root.add_child(mi)
+
+static func _tube(st: SurfaceTool, p0: Vector3, p1: Vector3, r: float) -> void:
+	var ax := (p1 - p0).normalized()
+	var u := ax.cross(Vector3.UP)
+	if u.length() < 0.01: u = ax.cross(Vector3.RIGHT)
+	u = u.normalized()
+	var v := ax.cross(u).normalized()
+	var N := 8
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var d0 := u * cos(a0) + v * sin(a0)
+		var d1 := u * cos(a1) + v * sin(a1)
+		st.set_normal(d0); st.add_vertex(p0 + d0 * r)
+		st.set_normal(d1); st.add_vertex(p1 + d1 * r)
+		st.set_normal(d0); st.add_vertex(p1 + d0 * r)
+		st.set_normal(d0); st.add_vertex(p0 + d0 * r)
+		st.set_normal(d1); st.add_vertex(p0 + d1 * r)
+		st.set_normal(d1); st.add_vertex(p1 + d1 * r)
+
+static func _boxq(st: SurfaceTool, c: Vector3, size: Vector3, dir: Vector2, nrm: Vector2) -> void:
+	var X := Vector3(dir.x, 0, dir.y) * size.x * 0.5
+	var Y := Vector3(0, size.y * 0.5, 0)
+	var Z := Vector3(nrm.x, 0, nrm.y) * size.z * 0.5
+	for f in [[X, Y, Z], [-X, Y, -Z], [Z, Y, -X], [-Z, Y, X], [Y, Z, X], [-Y, Z, -X]]:
+		var n: Vector3 = f[0]
+		var p: Vector3 = f[1]
+		var q: Vector3 = f[2]
+		var o := c + n
+		var w := n.normalized()
+		for vv in [o - p - q, o + p - q, o + p + q, o - p - q, o + p + q, o - p + q]:
+			st.set_normal(w); st.add_vertex(vv)
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, want: Vector3) -> void:
 	var n := (b - a).cross(c - a)

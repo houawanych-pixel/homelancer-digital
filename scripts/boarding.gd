@@ -1296,6 +1296,11 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 					for i in ol.size():
 						near = minf(near, cxz.distance_to(Geometry2D.get_closest_point_to_segment(cxz, ol[i], ol[(i + 1) % ol.size()])))
 					if R.has("flow") or near < WALL * 3.0 or not Geometry2D.is_point_in_polygon(cxz, ol): mi.queue_free()   # (a hall has no pillars: all its slanted panels go)
+					else:   # v13.404: the pillars and columns that stay wear the room's panel art too (they read as bare white boxes)
+						var pil := str(R.get("kind", "")) == "pilot"
+						var rt := KitDress.room_type(str(R.get("label", "")))
+						if pil and rt == "other": rt = "pilot"
+						mi.material_override = KitDress.wall_mat(rt, Data.KIT_TILE_PILOT if pil else Data.KIT_TILE_MECH)
 			KitDress.dress(root, boxes, k, R, by_room.get(k, []))
 		for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
 	# the doors: two panels meeting in the middle that slide apart into the wall

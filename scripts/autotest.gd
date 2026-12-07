@@ -3578,6 +3578,23 @@ func _run() -> void:
 				s._fleet_card(1, c0)
 				await _wait(1.2)
 				_check("%s: the YELLOW door stays shut without the card, opens with it" % fid, shut_ok and float(kd["open"]) > 0.8, "%s %s" % [shut_ok, kd["open"]])
+				# v13.404: a look inside the pilot spaces (the Syndrome look): stand at the end of the longest pilot hall/room
+				var prs: Array = []
+				for pk in Boarding.ROOMS:
+					var PR: Dictionary = Boarding.ROOMS[pk]
+					if str(PR.get("kind", "")) == "pilot": prs.append(pk)
+				prs.sort_custom(func(x, y): var rx: Array = Boarding.ROOMS[x]["r"]; var ry: Array = Boarding.ROOMS[y]["r"]; return maxf(float(rx[1]) - float(rx[0]), float(rx[3]) - float(rx[2])) > maxf(float(ry[1]) - float(ry[0]), float(ry[3]) - float(ry[2])))
+				var pshot := 0
+				for pk in prs.slice(0, 3):
+					var pr: Array = Boarding.ROOMS[pk]["r"]
+					var alz := (float(pr[3]) - float(pr[2])) >= (float(pr[1]) - float(pr[0]))
+					var px := (float(pr[0]) + float(pr[1])) * 0.5 if alz else float(pr[0]) + (float(pr[1]) - float(pr[0])) * 0.15
+					var pz := float(pr[2]) + (float(pr[3]) - float(pr[2])) * 0.15 if alz else (float(pr[2]) + float(pr[3])) * 0.5
+					s.player.global_position = Vector3(px, Boarding.floor_of(pk, px, pz) + 1.0, pz)
+					s.player.rotation.y = PI if alz else -PI * 0.5
+					await _wait(1.0)
+					pshot += 1
+					await _capture("fb_%s_pilot_%d_%s" % [fid, pshot, pk])
 				# the card carriers really carry them
 				var carrier: Dictionary = s.enemies.filter(func(e): return e.has("card"))[0]
 				s._destroy_unit(carrier)
