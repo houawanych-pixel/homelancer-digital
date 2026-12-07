@@ -154,7 +154,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 				elif not hall and i % 3 == 1: nm = "wall-window-frame"
 				_put(bag, nm, _fit(nm, Vector3(p.x, fy + row * rh, p.y), yaw, Vector3(w, rh, D)))
 		# --- props along this wall, facing into the room (rooms only: halls stay clear for the mech)
-		if hall or L < T * 2.5: continue
+		if hall or L < T * 2.5 or not Data.KIT_PROPS: continue
 		var list: Array = PROPS[room_type(str(R.get("label", "")))]
 		var clear: float = T * Data.KIT_DOOR_CLEAR_K
 		var step := T * Data.KIT_PROP_EVERY
@@ -181,7 +181,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 	#     in clusters on a grid, aisles of several tiles between them and the doorways kept clear
 	var r2: Array = R["r"]
 	var gx: float = T * Data.KIT_ISLAND_EVERY
-	if not hall and float(r2[1]) - float(r2[0]) > gx * 1.6 and float(r2[3]) - float(r2[2]) > gx * 1.6:
+	if Data.KIT_PROPS and not hall and float(r2[1]) - float(r2[0]) > gx * 1.6 and float(r2[3]) - float(r2[2]) > gx * 1.6:
 		var list2: Array = PROPS[room_type(str(R.get("label", "")))]
 		var nx2 := int(floor((float(r2[1]) - float(r2[0])) / gx))
 		var nz2 := int(floor((float(r2[3]) - float(r2[2])) / gx))
@@ -300,6 +300,29 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.metallic = 0.1
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats[kind] = m
+	return m
+
+## v13.402 (owner: "I don't feel like I'm inside a space station or a battleship"): the extruded walls wear the owner's
+## own station panel art (his nine texture sheets cut into tiles: hull, hangar, engineering, bridge, security, quarters,
+## medbay, hydroponics, station), one panel sheet per room type, mostly plain panels with a few vents, pipes and screens.
+## One row of the sheet is one wall panel, Data.WALL_PANEL_K tiles high, mapped in world space so every room lines up.
+static func wall_mat(t: String, T: float) -> Material:
+	var key := "wall:%s:%d" % [t, int(T)]
+	if _mats.has(key): return _mats[key]
+	var path := "res://assets/kit/walls/%s.jpg" % t
+	if not ResourceLoader.exists(path): path = "res://assets/kit/walls/other.jpg"
+	if not ResourceLoader.exists(path): return mat("panel")
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(path)
+	m.albedo_color = Data.WALL_TINT
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / (T * Data.WALL_PANEL_K * 4.0)   # (4 panel rows to a sheet)
+	m.roughness = 0.45
+	m.metallic = 0.2
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[key] = m
 	return m
 
 static func _box(root: Node3D, c: Vector3, size: Vector3, yaw: float, m: Material) -> void:
@@ -459,7 +482,7 @@ static func _profile_walls(root: Node3D, k: String, R: Dictionary, runs: Array, 
 	if not any: return
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = mat("panel")
+	mi.material_override = wall_mat(room_type(str(R.get("label", ""))), T)   # v13.402: the owner's own panel art
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.name = "kitwall_" + k
 	root.add_child(mi)
