@@ -38,7 +38,7 @@ static func piece(name: String) -> Array:
 						m2.albedo_color.a = 1.0
 						m2.roughness = Data.ODY_FLOOR_ROUGH
 						m2.metallic = Data.ODY_FLOOR_METAL
-						_sheet_on(m2, "clean_floor" if skin() == "clean" else "floor", Data.FLOOR_SHEET_M, Color(1, 1, 1) if skin() == "clean" else Data.FLOOR_TINT)   # v13.403: the owner's deck plates
+						_sheet_on(m2, "clean_floor" if skin() == "clean" else "floor", Data.FLOOR_SHEET_M * (2.0 if skin() == "clean" else 1.0), Color(1, 1, 1) if skin() == "clean" else Data.FLOOR_TINT)   # v13.403: the owner's deck plates
 					elif name.begins_with("wall"):   # clean white panels
 						m2.albedo_color = m2.albedo_color.lerp(Color.WHITE, Data.ODY_WALL_WHITE)
 						m2.roughness = Data.ODY_WALL_ROUGH
@@ -326,11 +326,11 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.albedo_color = Data.ODY_DECK
 			m.roughness = Data.ODY_FLOOR_ROUGH
 			m.metallic = Data.ODY_FLOOR_METAL
-			_sheet_on(m, "clean_floor" if clean else "floor", Data.FLOOR_SHEET_M, Color(1, 1, 1) if clean else Data.FLOOR_TINT)   # v13.403
+			_sheet_on(m, "clean_floor" if clean else "floor", Data.FLOOR_SHEET_M * (2.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.FLOOR_TINT)   # v13.403
 		"ceil":
 			m.albedo_color = Data.ODY_CEIL
 			m.roughness = 0.6
-			_sheet_on(m, "clean_ceiling" if clean else "ceiling", Data.CEIL_SHEET_M, Color(1, 1, 1) if clean else Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
+			_sheet_on(m, "clean_ceiling" if clean else "ceiling", Data.CEIL_SHEET_M * (3.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
 		"panel", "rib":   # the extruded wall: white panels with dark seams a tile apart (the ribs a darker grey)
 			var S := 128
 			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
@@ -368,7 +368,23 @@ static func _sheet_on(m: StandardMaterial3D, sheet: String, metres: float, tint:
 	m.uv1_scale = Vector3.ONE / metres
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
-static func wall_mat(t: String, T: float) -> Material:
+static func wall_mat(t: String, T: float, h := 0.0, fy := 0.0) -> Material:
+	if skin() == "clean" and h > 1.0 and T > Data.KIT_TILE_PILOT:   # v13.407: a big clean room's wall is ONE row of full-height bays
+		var sk := "wallstrip:%d:%d" % [int(h * 10.0), int(fy * 10.0)]
+		if _mats.has(sk): return _mats[sk]
+		var ms := StandardMaterial3D.new()
+		ms.albedo_texture = load("res://assets/kit/walls/clean_wall.jpg")
+		ms.uv1_triplanar = true
+		ms.uv1_world_triplanar = true
+		var bh: float = h * Data.CLEAN_BAY_H   # (one strip of bays fills this much of the wall's height, from the floor)
+		ms.uv1_scale = Vector3(1.0 / (bh * 4.0), 1.0 / bh, 1.0 / (bh * 4.0))
+		ms.uv1_offset = Vector3(0, fy / bh, 0)
+		ms.roughness = 0.4
+		ms.metallic = 0.2
+		ms.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		ms.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[sk] = ms
+		return ms
 	var key := "wall:%s:%d:%s" % [t, int(T), skin()]
 	if _mats.has(key): return _mats[key]
 	var path := "res://assets/kit/walls/%s.jpg" % ("clean" if skin() == "clean" else t)
@@ -547,7 +563,7 @@ static func _profile_walls(root: Node3D, k: String, R: Dictionary, runs: Array, 
 	mi.mesh = st.commit()
 	var rt := room_type(str(R.get("label", "")))
 	if T <= Data.KIT_TILE_PILOT and rt == "other": rt = "pilot"   # v13.404: pilot halls/rooms: pipes, cables, vents
-	mi.material_override = wall_mat(rt, T)   # v13.402: the owner's own panel art
+	mi.material_override = wall_mat(rt, T, h, Boarding.floor_of(k, (float(R["r"][0]) + float(R["r"][1])) * 0.5, (float(R["r"][2]) + float(R["r"][3])) * 0.5))   # v13.402: the owner's own panel art
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.name = "kitwall_" + k
 	root.add_child(mi)
