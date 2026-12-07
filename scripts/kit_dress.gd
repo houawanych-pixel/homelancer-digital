@@ -38,6 +38,7 @@ static func piece(name: String) -> Array:
 						m2.albedo_color.a = 1.0
 						m2.roughness = Data.ODY_FLOOR_ROUGH
 						m2.metallic = Data.ODY_FLOOR_METAL
+						_sheet_on(m2, "floor", Data.FLOOR_SHEET_M, Data.FLOOR_TINT)   # v13.403: the owner's deck plates
 					elif name.begins_with("wall"):   # clean white panels
 						m2.albedo_color = m2.albedo_color.lerp(Color.WHITE, Data.ODY_WALL_WHITE)
 						m2.roughness = Data.ODY_WALL_ROUGH
@@ -278,9 +279,11 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.albedo_color = Data.ODY_DECK
 			m.roughness = Data.ODY_FLOOR_ROUGH
 			m.metallic = Data.ODY_FLOOR_METAL
+			_sheet_on(m, "floor", Data.FLOOR_SHEET_M, Data.FLOOR_TINT)   # v13.403
 		"ceil":
 			m.albedo_color = Data.ODY_CEIL
 			m.roughness = 0.6
+			_sheet_on(m, "ceiling", Data.CEIL_SHEET_M, Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
 		"panel", "rib":   # the extruded wall: white panels with dark seams a tile apart (the ribs a darker grey)
 			var S := 128
 			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
@@ -306,6 +309,18 @@ static func mat(kind: String) -> StandardMaterial3D:
 ## own station panel art (his nine texture sheets cut into tiles: hull, hangar, engineering, bridge, security, quarters,
 ## medbay, hydroponics, station), one panel sheet per room type, mostly plain panels with a few vents, pipes and screens.
 ## One row of the sheet is one wall panel, Data.WALL_PANEL_K tiles high, mapped in world space so every room lines up.
+## v13.403 (owner: the hold and hangar shots "bad" - black floor, white roof, wallpaper walls): the floor and the roof
+## wear the owner's dark deck-plate and roof panels too, mapped in world space.
+static func _sheet_on(m: StandardMaterial3D, sheet: String, metres: float, tint: Color) -> void:
+	var path := "res://assets/kit/walls/%s.jpg" % sheet
+	if not ResourceLoader.exists(path): return
+	m.albedo_texture = load(path)
+	m.albedo_color = tint
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / metres
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
 static func wall_mat(t: String, T: float) -> Material:
 	var key := "wall:%s:%d" % [t, int(T)]
 	if _mats.has(key): return _mats[key]

@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.402"
+const VERSION := "v13.403"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3715,8 +3715,12 @@ const ODY_AMBIENT_ENERGY := 0.85
 # [inward (part of PROFILE_DEPTH x tile), height (part of the room's height)], from the roof down to the deck:
 # down a little, out to the side, down, angled out like a stair, down, sloped back, down to the deck.
 const PROFILE_WALLS := true
-const WALL_PANEL_K := 0.45        # v13.402: one panel of the owner's wall art is this many kit tiles high
-const WALL_TINT := Color(1, 1, 1)
+const WALL_PANEL_K := 0.75        # v13.402: one panel of the owner's wall art is this many kit tiles high
+const WALL_TINT := Color(0.82, 0.84, 0.86)
+const FLOOR_SHEET_M := 32.0     # v13.403: the deck-plate sheet covers this many metres
+const FLOOR_TINT := Color(0.9, 0.9, 0.95)
+const CEIL_SHEET_M := 40.0
+const CEIL_TINT := Color(0.8, 0.82, 0.86)
 const KIT_PROPS := false   # v13.402: the Kenney props scaled to mech size read as big orange blobs: off until real ones are made
 const PROFILE := [[0.0, 1.0], [0.0, 0.9], [0.35, 0.9], [0.35, 0.72], [0.85, 0.6], [0.85, 0.32], [0.45, 0.2], [0.45, 0.0]]
 const PROFILE_LIGHTS := [2]        # the ledges that get a light line under them (index into PROFILE)
