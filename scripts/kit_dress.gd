@@ -38,7 +38,7 @@ static func piece(name: String) -> Array:
 						m2.albedo_color.a = 1.0
 						m2.roughness = Data.ODY_FLOOR_ROUGH
 						m2.metallic = Data.ODY_FLOOR_METAL
-						_sheet_on(m2, "floor", Data.FLOOR_SHEET_M, Data.FLOOR_TINT)   # v13.403: the owner's deck plates
+						_sheet_on(m2, "clean_floor" if skin() == "clean" else "floor", Data.FLOOR_SHEET_M, Color(1, 1, 1) if skin() == "clean" else Data.FLOOR_TINT)   # v13.403: the owner's deck plates
 					elif name.begins_with("wall"):   # clean white panels
 						m2.albedo_color = m2.albedo_color.lerp(Color.WHITE, Data.ODY_WALL_WHITE)
 						m2.roughness = Data.ODY_WALL_ROUGH
@@ -248,8 +248,16 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 ## yellow-and-black striped frames on every doorway with a light over it. Plain boxes with shared glow materials:
 ## the level merge folds them into a handful of meshes (no big model like the Odyssey 2's own 4 MB file).
 static var _mats := {}
+## v13.406 (owner: "Unity should look more like this" - his clean white and blue sheets; the grimy ones are "like a
+## facility ... a scary one"): the faction of the ship being built picks its skin (Data.SHIP_SKIN). "grime" = the
+## Syndrome-style sheets, "clean" = the white-and-blue ones.
+static var FACTION := ""
+static func skin() -> String:
+	return str(Data.SHIP_SKIN.get(FACTION.to_lower(), Data.SHIP_SKIN_DEFAULT))
 static func mat(kind: String) -> StandardMaterial3D:
-	if _mats.has(kind): return _mats[kind]
+	var ck := kind + "|" + skin()
+	if _mats.has(ck): return _mats[ck]
+	var clean := skin() == "clean"
 	var m := StandardMaterial3D.new()
 	match kind:
 		"glow":
@@ -259,9 +267,9 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = Data.ODY_GLOW_ENERGY
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"dim":
-			m.albedo_color = Data.SYN_DIM
+			m.albedo_color = Data.CLEAN_LAMP if clean else Data.SYN_DIM
 			m.emission_enabled = true
-			m.emission = Data.SYN_DIM
+			m.emission = Data.CLEAN_LAMP if clean else Data.SYN_DIM
 			m.emission_energy_multiplier = Data.SYN_DIM_ENERGY
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"pipe":
@@ -277,17 +285,17 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.metallic = 0.5
 			m.roughness = 0.5
 		"syn_wall":
-			m.albedo_texture = load("res://assets/kit/walls/syn_wall.jpg")
-			m.albedo_color = Data.SYN_WALL_TINT
+			m.albedo_texture = load("res://assets/kit/walls/%s.jpg" % ("clean_wall" if clean else "syn_wall"))
+			m.albedo_color = Color(1, 1, 1) if clean else Data.SYN_WALL_TINT
 			m.roughness = 0.6
 			m.metallic = 0.3
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		"syn_ceil":
-			_sheet_on(m, "syn_ceiling", 12.0, Color(0.85, 0.85, 0.85))
+			_sheet_on(m, "clean_ceiling" if clean else "syn_ceiling", 12.0, Color(1, 1, 1) if clean else Color(0.85, 0.85, 0.85))
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"syn_floor":
-			_sheet_on(m, "syn_floor", 10.0, Color(0.9, 0.88, 0.85))
+			_sheet_on(m, "clean_floor" if clean else "syn_floor", 10.0, Color(1, 1, 1) if clean else Color(0.9, 0.88, 0.85))
 			m.roughness = 0.5
 			m.metallic = 0.4
 		"red":
@@ -318,11 +326,11 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.albedo_color = Data.ODY_DECK
 			m.roughness = Data.ODY_FLOOR_ROUGH
 			m.metallic = Data.ODY_FLOOR_METAL
-			_sheet_on(m, "floor", Data.FLOOR_SHEET_M, Data.FLOOR_TINT)   # v13.403
+			_sheet_on(m, "clean_floor" if clean else "floor", Data.FLOOR_SHEET_M, Color(1, 1, 1) if clean else Data.FLOOR_TINT)   # v13.403
 		"ceil":
 			m.albedo_color = Data.ODY_CEIL
 			m.roughness = 0.6
-			_sheet_on(m, "ceiling", Data.CEIL_SHEET_M, Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
+			_sheet_on(m, "clean_ceiling" if clean else "ceiling", Data.CEIL_SHEET_M, Color(1, 1, 1) if clean else Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
 		"panel", "rib":   # the extruded wall: white panels with dark seams a tile apart (the ribs a darker grey)
 			var S := 128
 			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
@@ -341,7 +349,7 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.roughness = 0.35
 			m.metallic = 0.1
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mats[kind] = m
+	_mats[ck] = m
 	return m
 
 ## v13.402 (owner: "I don't feel like I'm inside a space station or a battleship"): the extruded walls wear the owner's
@@ -361,14 +369,14 @@ static func _sheet_on(m: StandardMaterial3D, sheet: String, metres: float, tint:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 static func wall_mat(t: String, T: float) -> Material:
-	var key := "wall:%s:%d" % [t, int(T)]
+	var key := "wall:%s:%d:%s" % [t, int(T), skin()]
 	if _mats.has(key): return _mats[key]
-	var path := "res://assets/kit/walls/%s.jpg" % t
+	var path := "res://assets/kit/walls/%s.jpg" % ("clean" if skin() == "clean" else t)
 	if not ResourceLoader.exists(path): path = "res://assets/kit/walls/other.jpg"
 	if not ResourceLoader.exists(path): return mat("panel")
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(path)
-	m.albedo_color = Data.WALL_TINT_PILOT if T <= Data.KIT_TILE_PILOT else Data.WALL_TINT   # (v13.404: pilot spaces darker)
+	m.albedo_color = Color(1, 1, 1) if skin() == "clean" else (Data.WALL_TINT_PILOT if T <= Data.KIT_TILE_PILOT else Data.WALL_TINT)   # (v13.404: pilot spaces darker; v13.406: clean ships bright)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / (T * Data.WALL_PANEL_K * 4.0)   # (4 panel rows to a sheet)

@@ -2151,6 +2151,7 @@ func setup_boarding(info: Dictionary) -> void:
 	var fac := str(info["faction"])
 	var tint: Color = Factions.def(fac).get("primary_color", Color(0.9, 0.7, 0.3))
 	Boarding.PANEL_FACTION = fac if Data.FACTION_PANELS else ""   # v13.265: its own wall panels
+	KitDress.FACTION = fac   # v13.406: its skin (Unity clean white and blue)
 	_build_board_env(tint)
 	var far := Vector3(0, -1000000, 0)
 	planet = _placeholder(sys["planet"]["name"], "planet", far, sys["planet"])
