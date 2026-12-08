@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.408"
+const VERSION := "v13.409"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3719,9 +3719,21 @@ const WALL_PANEL_K := 0.75        # v13.402: one panel of the owner's wall art i
 const WALL_TINT := Color(0.82, 0.84, 0.86)
 const WALL_TINT_PILOT := Color(0.55, 0.57, 0.6)   # v13.404 (Syndrome reference): pilot halls and rooms are darker
 const SYN_PIPES := true
-const SHIP_SKIN := {"unity": "clean"}   # v13.406 (owner: "Unity should look more like this"): white and blue for Unity
+const SHIP_SKIN := {"unity": "clean", "imperium": "imperial"}   # v13.408: Imperium = grey-black Imperial (his grey sheets, yellow taken out) until his own sheet   # v13.406 (owner: "Unity should look more like this"): white and blue for Unity
+const IMPERIAL_STRIP := {"other": 6.66, "medical": 5.24, "engine": 6.66, "hangar": 2.59, "command": 5.97, "armory": 5.34, "quarters": 3.55, "cargo": 6.66}   # v13.409: the owner's Imperial wall strips: width / height of each
 const SHIP_SKIN_DEFAULT := "grime"     # the Syndrome-style sheets ("like a facility ... a scary one") for the rest for now
 const CLEAN_LAMP := Color(0.75, 0.95, 1.0)
+# v13.408 (owner, on Syndrome's halls: "not square ... look how unique the shape is ... the way it lines up to the glass")
+const HALL_KICK := 0.9            # m: the slanted kick panel along the floor
+const HALL_SLANT := 1.8           # m: the slanted upper wall into the roof
+const HALL_PANE := 2.4            # m: one panel of the upper slant
+const HALL_GLASS_EVERY := 3       # every 3rd panel of the upper slant is glass
+const HALL_FRAME_EVERY := 4.5     # m between heavy frames across a hall
+const HALL_FRAME_D := 0.6         # m: a frame's depth
+const HALL_FRAME_S := 0.35        # m: how far a frame stands in from the walls
+const SYN_GLASS := Color(0.25, 0.45, 0.6)
+const FRAME_CLEAN := Color(0.62, 0.65, 0.7)
+const FRAME_GRIME := Color(0.28, 0.27, 0.26)
 const CLEAN_BAY_H := 1.0   # v13.407: the clean bay strip fills the whole wall height in big rooms (no stacked wallpaper)
 const SYN_SHRINK := true          # v13.405 (owner: "Yes pilots room shrink"): big pilot rooms become Syndrome-sized spaces
 const SYN_ROOM := 22.0            # m: the room left in the middle (across the short way)

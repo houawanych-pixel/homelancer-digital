@@ -1103,10 +1103,9 @@
    ],
    "o": "h",
    "rooms": [
-    "Flight Control",
     "Lift A"
    ],
-   "type": "pilot",
+   "type": "mech",
    "key": 0
   },
   {
@@ -1152,8 +1151,8 @@
  "counts": {
   "mech_rooms": 5,
   "pilot_rooms": 29,
-  "mech_doors": 28,
-  "pilot_doors": 59,
+  "mech_doors": 29,
+  "pilot_doors": 58,
   "locked": {
    "OPEN": 77,
    "YELLOW": 3,

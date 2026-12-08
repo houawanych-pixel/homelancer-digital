@@ -264,6 +264,26 @@ def deck(dk):
             t = best[1]; fixed.append([round(t, 1), y, o] if o == "h" else [x, round(t, 1), o])
         else: fixed.append([x, y, o]); print("  ! %s door at %.0f,%.0f looks onto nothing" % (own[0], x, y))
     uniq = fixed
+    # v13.409 (owner's room art: angled armoured corners, not boxes): every room's corners are cut at 45 deg, as far as
+    # its doors allow (a door keeps T clear of the cut); lifts stay square (the car)
+    for nm, g in list(rooms.items()):
+        if kinds.get(nm) == "lift": continue
+        x0, y0_, x1, y1 = g.bounds; w, h = x1 - x0, y1 - y0_
+        cmax = min(16.0, 0.14 * min(w, h))
+        if cmax < 3: continue
+        cut = []
+        for cx_, cy_, sx, sy in ((x0, y0_, 1, 1), (x1, y0_, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1)):
+            c = cmax
+            for dx, dy, o in uniq:
+                if o == "h" and abs(dy - cy_) < 1.5 and x0 - 1 <= dx <= x1 + 1: c = min(c, abs(dx - cx_) - planlib.DOOR / 2 - T)
+                if o == "v" and abs(dx - cx_) < 1.5 and y0_ - 1 <= dy <= y1 + 1: c = min(c, abs(dy - cy_) - planlib.DOOR / 2 - T)
+            cut.append(max(0.0, c))
+        pts = []
+        for (cx_, cy_, sx, sy), c in zip(((x0, y0_, 1, 1), (x1, y0_, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1)), cut):
+            if c < 2: pts.append((cx_, cy_))
+            elif sx == sy: pts += [(cx_, cy_ + sy * c), (cx_ + sx * c, cy_)]
+            else: pts += [(cx_ + sx * c, cy_), (cx_, cy_ + sy * c)]
+        rooms[nm] = Polygon(pts).buffer(0)
     lifts = [list(map(lambda v: round(v, 1), rooms[n].centroid.coords[0])) for n in rooms if kinds[n] == "lift"]
     return rooms, halls, uniq, kinds, lifts
 

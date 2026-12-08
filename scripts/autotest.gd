@@ -3250,6 +3250,52 @@ func _run() -> void:
 			_check("%s flies top up (up %.2f)" % [v["id"], vn.global_transform.basis.y.y], vn.global_transform.basis.y.y > 0.9, "")
 		_finish_group()
 		return
+	if _flag("HL_ROOMLOOK"):   # v13.409: stand in named rooms of a fleet ship and look round (HL_ROOMLOOK_SHIP, HL_ROOMLOOK="ARMORY,BARRACKS")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship(OS.get_environment("HL_ROOMLOOK_SHIP") if OS.get_environment("HL_ROOMLOOK_SHIP") != "" else "imperium_capital", "sabotage", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
+		await _wait(1.5)
+		var s := _sp()
+		if Data.FLEET_MECH: s.eject(); await _wait(0.5)
+		for e in s.enemies: if is_instance_valid(e.get("node")): (e["node"] as Node3D).visible = false
+		var names: PackedStringArray = OS.get_environment("HL_ROOMLOOK").to_upper().split(",") if OS.get_environment("HL_ROOMLOOK") not in ["", "1"] else PackedStringArray(["ARMORY"])
+		var seen := 0
+		for nm in names:
+			for rk in Boarding.ROOMS:
+				var RR: Dictionary = Boarding.ROOMS[rk]
+				if str(RR.get("label", "")).to_upper() != nm: continue
+				var r: Array = RR["r"]
+				var c := Vector3((float(r[0]) + float(r[1])) * 0.5, 0, (float(r[2]) + float(r[3])) * 0.5)
+				var fy := float(RR["y"][0])
+				if OS.get_environment("HL_ROOMLOOK_DUMP") != "":
+					for nd in s.get_tree().get_nodes_in_group("__none__"): pass
+					var stack: Array = [s]
+					while not stack.is_empty():
+						var nn: Node = stack.pop_back()
+						for ch in nn.get_children(): stack.append(ch)
+						if nn is MeshInstance3D and str(nn.get_meta("room", "")) == rk:
+							var mm: Material = (nn as MeshInstance3D).material_override
+							var tx := ""
+							if mm is StandardMaterial3D and (mm as StandardMaterial3D).albedo_texture: tx = (mm as StandardMaterial3D).albedo_texture.resource_path
+							var bb := (nn as MeshInstance3D).global_transform * (nn as MeshInstance3D).get_aabb()
+							print("DUMP %s %s tex=%s col=%s at=%s size=%s" % [nn.name, mm.get_class() if mm else "null", tx, (mm as StandardMaterial3D).albedo_color if mm is StandardMaterial3D else "-", bb.get_center().snapped(Vector3.ONE), bb.size.snapped(Vector3.ONE)])
+				for i in 4:
+					var a := i * PI * 0.5 + PI * 0.25
+					var back := Vector3(-sin(a), 0, -cos(a)) * minf(float(r[1]) - float(r[0]), float(r[3]) - float(r[2])) * 0.32
+					for f in 20:
+						s.player.global_position = Vector3(c.x - back.x, fy + 3.0, c.z - back.z)
+						s.yaw = a
+						if f == 0 and s.has_method("_fleet_show_deck"): s._fleet_show_deck()
+						await get_tree().process_frame
+					await _wait(0.4)
+					await _capture("room_%s_%d" % [nm.to_lower().replace(" ", "_"), i])
+				seen += 1
+				break
+		_check("stood in the rooms (%d of %d)" % [seen, names.size()], seen == names.size(), "")
+		_finish_group()
+		return
 	if _flag("HL_DOORLOOK"):   # v13.177 (owner): look at fleet doors from the hallway: card colours, one door per hallway
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

@@ -38,7 +38,7 @@ static func piece(name: String) -> Array:
 						m2.albedo_color.a = 1.0
 						m2.roughness = Data.ODY_FLOOR_ROUGH
 						m2.metallic = Data.ODY_FLOOR_METAL
-						_sheet_on(m2, "clean_floor" if skin() == "clean" else "floor", Data.FLOOR_SHEET_M * (2.0 if skin() == "clean" else 1.0), Color(1, 1, 1) if skin() == "clean" else Data.FLOOR_TINT)   # v13.403: the owner's deck plates
+						_sheet_on(m2, skin() + "_floor" if skin() != "grime" else "floor", Data.FLOOR_SHEET_M * (2.0 if skin() != "grime" else 1.0), Color(1, 1, 1) if skin() != "grime" else Data.FLOOR_TINT)   # v13.403: the owner's deck plates
 					elif name.begins_with("wall"):   # clean white panels
 						m2.albedo_color = m2.albedo_color.lerp(Color.WHITE, Data.ODY_WALL_WHITE)
 						m2.roughness = Data.ODY_WALL_ROUGH
@@ -257,7 +257,8 @@ static func skin() -> String:
 static func mat(kind: String) -> StandardMaterial3D:
 	var ck := kind + "|" + skin()
 	if _mats.has(ck): return _mats[ck]
-	var clean := skin() == "clean"
+	var clean := skin() != "grime"   # (v13.408: any bright skin: clean or imperial)
+	var sp: String = skin() + "_" if skin() != "grime" else ""
 	var m := StandardMaterial3D.new()
 	match kind:
 		"glow":
@@ -285,19 +286,32 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.metallic = 0.5
 			m.roughness = 0.5
 		"syn_wall":
-			m.albedo_texture = load("res://assets/kit/walls/%s.jpg" % ("clean_wall" if clean else "syn_wall"))
+			m.albedo_texture = load("res://assets/kit/walls/%s.jpg" % (sp + "wall" if clean else "syn_wall"))
 			m.albedo_color = Color(1, 1, 1) if clean else Data.SYN_WALL_TINT
 			m.roughness = 0.6
 			m.metallic = 0.3
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		"syn_ceil":
-			_sheet_on(m, "clean_ceiling" if clean else "syn_ceiling", 12.0, Color(1, 1, 1) if clean else Color(0.85, 0.85, 0.85))
+			_sheet_on(m, sp + "ceiling" if clean else "syn_ceiling", 12.0, Color(1, 1, 1) if clean else Color(0.85, 0.85, 0.85))
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"syn_floor":
-			_sheet_on(m, "clean_floor" if clean else "syn_floor", 10.0, Color(1, 1, 1) if clean else Color(0.9, 0.88, 0.85))
+			_sheet_on(m, sp + "floor" if clean else "syn_floor", 10.0, Color(1, 1, 1) if clean else Color(0.9, 0.88, 0.85))
 			m.roughness = 0.5
 			m.metallic = 0.4
+		"glass":
+			m.albedo_color = Data.SYN_GLASS
+			m.emission_enabled = true
+			m.emission = Data.SYN_GLASS
+			m.emission_energy_multiplier = 0.35
+			m.metallic = 0.9
+			m.roughness = 0.08
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"frame":
+			m.albedo_color = Data.FRAME_CLEAN if clean else Data.FRAME_GRIME
+			m.metallic = 0.6
+			m.roughness = 0.35
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"red":
 			m.albedo_color = Color(1.0, 0.15, 0.1)
 			m.emission_enabled = true
@@ -326,11 +340,11 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.albedo_color = Data.ODY_DECK
 			m.roughness = Data.ODY_FLOOR_ROUGH
 			m.metallic = Data.ODY_FLOOR_METAL
-			_sheet_on(m, "clean_floor" if clean else "floor", Data.FLOOR_SHEET_M * (2.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.FLOOR_TINT)   # v13.403
+			_sheet_on(m, sp + "floor" if clean else "floor", Data.FLOOR_SHEET_M * (2.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.FLOOR_TINT)   # v13.403
 		"ceil":
 			m.albedo_color = Data.ODY_CEIL
 			m.roughness = 0.6
-			_sheet_on(m, "clean_ceiling" if clean else "ceiling", Data.CEIL_SHEET_M * (3.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
+			_sheet_on(m, sp + "ceiling" if clean else "ceiling", Data.CEIL_SHEET_M * (3.0 if clean else 1.0), Color(1, 1, 1) if clean else Data.CEIL_TINT)   # v13.403: dark panelled roof, not a white sheet
 		"panel", "rib":   # the extruded wall: white panels with dark seams a tile apart (the ribs a darker grey)
 			var S := 128
 			var img := Image.create(S, S, true, Image.FORMAT_RGB8)
@@ -369,11 +383,28 @@ static func _sheet_on(m: StandardMaterial3D, sheet: String, metres: float, tint:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 static func wall_mat(t: String, T: float, h := 0.0, fy := 0.0) -> Material:
-	if skin() == "clean" and h > 1.0 and T > Data.KIT_TILE_PILOT:   # v13.407: a big clean room's wall is ONE row of full-height bays
-		var sk := "wallstrip:%d:%d" % [int(h * 10.0), int(fy * 10.0)]
+	if skin() == "imperial" and h > 1.0:   # v13.409: the owner's Imperial wall strips (grey, red stripe), one per room type, one strip up the whole wall
+		var tt := t if Data.IMPERIAL_STRIP.has(t) else "other"
+		var ik := "impstrip:%s:%d:%d" % [tt, int(h * 10.0), int(fy * 10.0)]
+		if _mats.has(ik): return _mats[ik]
+		var im := StandardMaterial3D.new()
+		im.albedo_texture = load("res://assets/kit/walls/imperial_%s.jpg" % tt)
+		im.uv1_triplanar = true
+		im.uv1_world_triplanar = true
+		var asp: float = Data.IMPERIAL_STRIP[tt]
+		im.uv1_scale = Vector3(1.0 / (h * asp), 1.0 / h, 1.0 / (h * asp))
+		im.uv1_offset = Vector3(0, fy / h, 0)
+		im.roughness = 0.5
+		im.metallic = 0.25
+		im.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		im.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[ik] = im
+		return im
+	if skin() != "grime" and h > 1.0 and T > Data.KIT_TILE_PILOT:   # v13.407: a big clean room's wall is ONE row of full-height bays
+		var sk := "wallstrip:%d:%d:%s" % [int(h * 10.0), int(fy * 10.0), skin()]
 		if _mats.has(sk): return _mats[sk]
 		var ms := StandardMaterial3D.new()
-		ms.albedo_texture = load("res://assets/kit/walls/clean_wall.jpg")
+		ms.albedo_texture = load("res://assets/kit/walls/%s_wall.jpg" % skin())
 		ms.uv1_triplanar = true
 		ms.uv1_world_triplanar = true
 		var bh: float = h * Data.CLEAN_BAY_H   # (one strip of bays fills this much of the wall's height, from the floor)
@@ -387,12 +418,12 @@ static func wall_mat(t: String, T: float, h := 0.0, fy := 0.0) -> Material:
 		return ms
 	var key := "wall:%s:%d:%s" % [t, int(T), skin()]
 	if _mats.has(key): return _mats[key]
-	var path := "res://assets/kit/walls/%s.jpg" % ("clean" if skin() == "clean" else t)
+	var path := "res://assets/kit/walls/%s.jpg" % (skin() if skin() != "grime" else t)
 	if not ResourceLoader.exists(path): path = "res://assets/kit/walls/other.jpg"
 	if not ResourceLoader.exists(path): return mat("panel")
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(path)
-	m.albedo_color = Color(1, 1, 1) if skin() == "clean" else (Data.WALL_TINT_PILOT if T <= Data.KIT_TILE_PILOT else Data.WALL_TINT)   # (v13.404: pilot spaces darker; v13.406: clean ships bright)
+	m.albedo_color = Color(1, 1, 1) if skin() != "grime" else (Data.WALL_TINT_PILOT if T <= Data.KIT_TILE_PILOT else Data.WALL_TINT)   # (v13.404: pilot spaces darker; v13.406: clean ships bright)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / (T * Data.WALL_PANEL_K * 4.0)   # (4 panel rows to a sheet)
@@ -714,6 +745,9 @@ static func shrink(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arr
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mat("syn_wall")
+	if skin() == "imperial":   # v13.409: the room's own Imperial strip on the shrunk room's walls too
+		var srt := room_type(str(R.get("label", "")))
+		mi.material_override = wall_mat(srt, Data.KIT_TILE_PILOT, H, fy)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.name = "syn_" + k
 	root.add_child(mi)
@@ -737,7 +771,101 @@ static func shrink(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arr
 		var at: float = d["at"]
 		var p := Vector3(at, top, m) if str(d["axis"]) == "x" else Vector3(m, top, at)
 		_box(root, p, Vector3(0.5, 0.25, 0.5), 0.0, mat("red"))
+	_hall_shape(root, open, Rect2(x0, z0, x1 - x0, z1 - z0), fy, H, ol)
 	return true
+
+## v13.408 (owner, on Syndrome: "they're not square ... look how unique the shape is ... the way it lines up to the
+## glass"): the halls and the little room get an angled section - a slanted kick panel along the floor, a slanted
+## upper wall that holds a strip of glass every so often, and heavy angled frames across the halls - wherever the
+## side is solid (never across a doorway or a junction).
+static func _hall_shape(root: Node3D, open: Array, room: Rect2, fy: float, H: float, ol: PackedVector2Array) -> void:
+	var walls := SurfaceTool.new()
+	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass := SurfaceTool.new()
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var frames := SurfaceTool.new()
+	frames.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cb: float = Data.HALL_KICK
+	var ct: float = Data.HALL_SLANT
+	var openp := func(p: Vector2) -> bool:
+		if not room.has_point(p) or not Geometry2D.is_point_in_polygon(p, ol): return true   # (outside the room: a door)
+		for o in open: if (o as Rect2).has_point(p): return true
+		return false
+	var any_g := false
+	for o in open:
+		var rc: Rect2 = (o as Rect2).intersection(room)
+		if rc.size.x < 1.0 or rc.size.y < 1.0: continue
+		var along_x := rc.size.x >= rc.size.y
+		var L := rc.size.x if along_x else rc.size.y
+		var W := rc.size.y if along_x else rc.size.x
+		var hall := W < Data.SYN_HALL * 1.7
+		var a0: float = rc.position.x if along_x else rc.position.y
+		var c0: float = rc.position.y if along_x else rc.position.x
+		var P := func(t: float, u: float, y: float) -> Vector3:   # along, across, up
+			return Vector3(t, fy + y, u) if along_x else Vector3(u, fy + y, t)
+		var step := 0.5
+		for side in [0, 1]:
+			var u_w: float = c0 if side == 0 else c0 + W
+			var inward: float = 1.0 if side == 0 else -1.0
+			var run_s := INF
+			var n := int(ceil(L / step))
+			var seg := 0
+			for i in n + 1:
+				var t := a0 + minf(i * step, L)
+				var q := Vector2(t, u_w - inward * 0.3) if along_x else Vector2(u_w - inward * 0.3, t)
+				var solid: bool = i < n and not openp.call(q)
+				if solid and run_s == INF: run_s = t
+				if (not solid or i == n) and run_s != INF:
+					var t1 := t
+					if t1 - run_s > 1.0:
+						var ub := u_w + inward * cb
+						var ut := u_w + inward * ct
+						# kick panel: from the wall foot up and in
+						_quad4(walls, P.call(run_s, ub, 0.0), P.call(t1, ub, 0.0), P.call(t1, u_w, cb), P.call(run_s, u_w, cb))
+						# upper slant: from the wall up near the roof, in to the roof; glass panes set in it
+						var gl := 0.0
+						var tt := run_s
+						while tt < t1 - 0.1:
+							var te := minf(tt + Data.HALL_PANE, t1)
+							var is_glass := (seg % Data.HALL_GLASS_EVERY) == 1 and te - tt > Data.HALL_PANE * 0.8
+							_quad4(glass if is_glass else walls, P.call(tt, u_w, H - ct), P.call(te, u_w, H - ct), P.call(te, ut, H), P.call(tt, ut, H))
+							if is_glass: any_g = true
+							seg += 1
+							tt = te
+					run_s = INF
+		if hall:   # heavy angled frames across the hall
+			var k := Data.HALL_FRAME_EVERY
+			var nf := int(floor(L / k))
+			for fi in nf:
+				var t := a0 + (L - (nf - 1) * k) * 0.5 + fi * k
+				var ql := Vector2(t, c0 - 0.3) if along_x else Vector2(c0 - 0.3, t)
+				var qr := Vector2(t, c0 + W + 0.3) if along_x else Vector2(c0 + W + 0.3, t)
+				if openp.call(ql) or openp.call(qr): continue
+				var d: float = Data.HALL_FRAME_D * 0.5
+				var s0 := Data.HALL_FRAME_S
+				var inner := [Vector2(c0 + s0, 0.0), Vector2(c0 + s0, cb + s0), Vector2(c0 + s0, H - ct - s0 * 0.5), Vector2(c0 + ct + s0, H - s0),
+					Vector2(c0 + W - ct - s0, H - s0), Vector2(c0 + W - s0, H - ct - s0 * 0.5), Vector2(c0 + W - s0, cb + s0), Vector2(c0 + W - s0, 0.0)]
+				var outer := [Vector2(c0, 0.0), Vector2(c0, cb), Vector2(c0, H - ct), Vector2(c0 + ct, H), Vector2(c0 + W - ct, H), Vector2(c0 + W, H - ct), Vector2(c0 + W, cb), Vector2(c0 + W, 0.0)]
+				for j in inner.size() - 1:
+					var oa: Vector2 = outer[j]
+					var ob: Vector2 = outer[j + 1]
+					var ia: Vector2 = inner[j]
+					var ib: Vector2 = inner[j + 1]
+					for f in [-d, d]:
+						_quad4(frames, P.call(t + f, oa.x, oa.y), P.call(t + f, ob.x, ob.y), P.call(t + f, ib.x, ib.y), P.call(t + f, ia.x, ia.y))
+					_quad4(frames, P.call(t - d, ia.x, ia.y), P.call(t - d, ib.x, ib.y), P.call(t + d, ib.x, ib.y), P.call(t + d, ia.x, ia.y))
+	for pair in [[walls, wall_mat("pilot", Data.KIT_TILE_PILOT)], [frames, mat("frame")], [glass, mat("glass")]]:
+		if pair[0] == glass and not any_g: continue
+		var st: SurfaceTool = pair[0]
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = pair[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+
+static func _quad4(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for v in [a, b, c, a, c, d]: st.add_vertex(v)
 
 ## A bulkhead block with its own UVs: the wall strip's height is the room's roof, its length repeats every
 ## Data.SYN_STRIP_M metres, so every face shows bays at the bottom and vents and pipes at the top.

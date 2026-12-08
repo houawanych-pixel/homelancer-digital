@@ -35,7 +35,7 @@
   "C": "Reactor Core",
   "A_gate": "Engine Room",
   "card_yellow": "Damage Locker Annex",
-  "card_red": "Sensor Room",
+  "card_red": "Prow Sensors",
   "entry": "Hangar Bay",
   "way_out": "Launch Lock",
   "note": "owner's boarding formula (tools/trace/fleet_formula.py)"
@@ -43,7 +43,7 @@
  "entry": {
   "room": "Hangar Bay",
   "at": [
-   529,
+   528,
    825
   ]
  },
@@ -51,7 +51,7 @@
   "room": "Launch Lock",
   "at": [
    529,
-   203
+   204
   ]
  },
  "locks": [
@@ -65,7 +65,7 @@
   },
   {
    "door": [
-    437.2,
+    619.8,
     237.2
    ],
    "key": 2,
@@ -73,15 +73,23 @@
   },
   {
    "door": [
-    396.6,
-    290.4
+    601.0,
+    274.5
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    442.6,
+    661.9,
+    290.2
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    614.4,
     302.4
    ],
    "key": 2,
@@ -142,7 +150,7 @@
    "room": "Damage Locker Annex",
    "at": [
     685,
-    338
+    340
    ]
   },
   {
@@ -150,15 +158,15 @@
    "room": "Engine Room",
    "at": [
     529,
-    1360
+    1359
    ]
   },
   {
    "key": 3,
-   "room": "Sensor Room",
+   "room": "Prow Sensors",
    "at": [
-    426,
-    269
+    632,
+    270
    ]
   }
  ],
@@ -191,7 +199,7 @@
  "room_guards": {
   "Reactor Core": 2,
   "Engine Room": 2,
-  "Sensor Room": 2
+  "Prow Sensors": 2
  },
  "room_level": {
   "Hangar Bay": 0,
@@ -208,14 +216,14 @@
   "Supply Room": 0,
   "Airlock Vestibule (aft port)": 0,
   "Spares Store": 0,
-  "Sensor Room": 2,
+  "Sensor Room": 0,
   "Damage Control": 0,
   "Watch Office": 0,
   "Armory": 0,
   "Barracks": 0,
   "Mech Tech Office": 0,
   "Brig Checkpoint": 0,
-  "Prow Sensors": 0,
+  "Prow Sensors": 2,
   "Damage Locker Annex": 0,
   "Galley Annex": 0,
   "Damage Locker": 0,
