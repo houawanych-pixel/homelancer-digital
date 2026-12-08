@@ -629,7 +629,7 @@
     "Sensor Room"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -653,7 +653,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 2
   },
   {
    "at": [
@@ -704,7 +704,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 2
   },
   {
    "at": [
@@ -926,7 +926,7 @@
     "Sensor Room"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -938,7 +938,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 2
   },
   {
    "at": [
@@ -974,7 +974,7 @@
     "Sensor Room"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -1010,7 +1010,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 2
   },
   {
    "at": [
@@ -1154,9 +1154,9 @@
   "mech_doors": 29,
   "pilot_doors": 58,
   "locked": {
-   "OPEN": 77,
+   "OPEN": 76,
    "YELLOW": 3,
-   "ORANGE": 6,
+   "ORANGE": 7,
    "RED": 1
   }
  }

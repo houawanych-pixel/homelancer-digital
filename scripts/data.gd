@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.409"
+const VERSION := "v13.410"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3721,6 +3721,8 @@ const WALL_TINT_PILOT := Color(0.55, 0.57, 0.6)   # v13.404 (Syndrome reference)
 const SYN_PIPES := true
 const SHIP_SKIN := {"unity": "clean", "imperium": "imperial"}   # v13.408: Imperium = grey-black Imperial (his grey sheets, yellow taken out) until his own sheet   # v13.406 (owner: "Unity should look more like this"): white and blue for Unity
 const IMPERIAL_STRIP := {"other": 6.66, "medical": 5.24, "engine": 6.66, "hangar": 2.59, "command": 5.97, "armory": 5.34, "quarters": 3.55, "cargo": 6.66}   # v13.409: the owner's Imperial wall strips: width / height of each
+const IMPERIAL_MECH := {"other": 2.05, "hangar": 1.74, "cargo": 1.57, "engine": 1.35}   # v13.410: the owner's mech-size Imperial walls: width / height
+const IMPERIAL_MECH_TILE := 48.0   # one mech-size deck / roof tile covers this much
 const SHIP_SKIN_DEFAULT := "grime"     # the Syndrome-style sheets ("like a facility ... a scary one") for the rest for now
 const CLEAN_LAMP := Color(0.75, 0.95, 1.0)
 # v13.408 (owner, on Syndrome's halls: "not square ... look how unique the shape is ... the way it lines up to the glass")

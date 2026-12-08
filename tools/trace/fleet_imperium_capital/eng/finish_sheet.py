@@ -93,5 +93,17 @@ while q:
     nb += [k2 for e in elev if k in e["rooms"] for k2 in e["rooms"] if k2 not in seen and k2 in R]
     for k2 in nb: seen.add(k2); q.append(k2)
 cut = [R[k]["label"] + " " + k for k in R if k not in seen and not R[k].get("flow") and not R[k].get("conn")]
+# v13.410: the other decks' rooms carry the sheet's own kind too (light green = pilot: low roof, pilot-size panels;
+# dark green = mech), and a pilot room's doorway is a pilot door. (to_deck_json only knows the main deck's kinds.)
+KD = {k.upper(): v for k, v in json.load(open(os.path.join(HERE, "overrides.json")))["kinds"].items()}
+for k, v in R.items():
+    if v.get("flow") or v.get("conn") or v.get("kind") or k == "sbay" or v.get("lift"): continue
+    kd = KD.get(v.get("label", ""), "pilot")
+    if kd == "lift": continue
+    v["kind"] = kd
+    if kd == "pilot": v.update({"pilot": True, "h": 12.0})
+for k, v in R.items():
+    if v.get("conn") and not v.get("kind") and R.get(v.get("door_to", ""), {}).get("kind") == "pilot":
+        v.update({"kind": "pilot", "pilot": True, "h": 12.0, "label": "PILOT DOOR"})
 json.dump(D, open(p, "w"), separators=(",", ":"))
 print("overlaps left:", left, "\nrooms not reached:", cut)

@@ -1289,8 +1289,8 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				var bb := mi.transform * mi.get_aabb()
 				var cxz := Vector2(bb.get_center().x, bb.get_center().z)
 				if mi.material_override == trim and bb.get_center().y < ylo + h * 0.5: mi.queue_free()
-				elif mi.material_override == deck_m: mi.material_override = KitDress.mat("deck")   # v13.399: the Odyssey 2 look (a dark shiny deck, a light roof)
-				elif mi.material_override == roof_m: mi.material_override = KitDress.mat("ceil")
+				elif mi.material_override == deck_m: mi.material_override = KitDress.mat("deck_mech" if KitDress.skin() == "imperial" and str(R.get("kind", "")) != "pilot" else "deck")   # v13.399: the Odyssey 2 look (a dark shiny deck, a light roof); v13.410: mech-size Imperial sheets
+				elif mi.material_override == roof_m: mi.material_override = KitDress.mat("ceil_mech" if KitDress.skin() == "imperial" and str(R.get("kind", "")) != "pilot" else "ceil")
 				elif mi.material_override == wall_m:
 					var near := INF
 					for i in ol.size():

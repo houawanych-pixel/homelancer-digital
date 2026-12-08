@@ -103,7 +103,7 @@ static func dress(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Arra
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = hash(k)
 	# --- the floor: big kit tiles over the room (the old deck stays under them, so the outline's edges are never open)
-	if not sloped:
+	if not sloped and not (skin() == "imperial" and not pilot):   # (v13.410: a mech-size Imperial deck shows the owner's own deck sheet, no kit tiles over it)
 		var F: float = T * Data.KIT_FLOOR_K
 		var r: Array = R["r"]
 		var y0: float = minf(float(R["y"][0]), float(R["y"][1]))
@@ -336,6 +336,13 @@ static func mat(kind: String) -> StandardMaterial3D:
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE / Data.ODY_HAZARD_M
 			m.roughness = 0.5
+		"deck_mech":   # v13.410: the owner's mech-size Imperial deck (pad frames, grates, plates), four tiles as one sheet
+			m.roughness = 0.5
+			m.metallic = 0.3
+			_sheet_on(m, "imperial_mech_floor", Data.IMPERIAL_MECH_TILE * 2.0, Color(1, 1, 1))
+		"ceil_mech":
+			m.roughness = 0.6
+			_sheet_on(m, "imperial_mech_ceiling", Data.IMPERIAL_MECH_TILE * 2.0, Color(1, 1, 1))
 		"deck":
 			m.albedo_color = Data.ODY_DECK
 			m.roughness = Data.ODY_FLOOR_ROUGH
@@ -383,6 +390,23 @@ static func _sheet_on(m: StandardMaterial3D, sheet: String, metres: float, tint:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 static func wall_mat(t: String, T: float, h := 0.0, fy := 0.0) -> Material:
+	if skin() == "imperial" and h > 1.0 and T > Data.KIT_TILE_PILOT:   # v13.410: a mech-size room gets the owner's MECH-size Imperial wall (red frames), one tile up the whole wall
+		var mt := t if Data.IMPERIAL_MECH.has(t) else "other"
+		var mk := "impmech:%s:%d:%d" % [mt, int(h * 10.0), int(fy * 10.0)]
+		if _mats.has(mk): return _mats[mk]
+		var mm := StandardMaterial3D.new()
+		mm.albedo_texture = load("res://assets/kit/walls/imperial_mech_%s.jpg" % mt)
+		mm.uv1_triplanar = true
+		mm.uv1_world_triplanar = true
+		var ma: float = Data.IMPERIAL_MECH[mt]
+		mm.uv1_scale = Vector3(1.0 / (h * ma), 1.0 / h, 1.0 / (h * ma))
+		mm.uv1_offset = Vector3(0, fy / h, 0)
+		mm.roughness = 0.55
+		mm.metallic = 0.25
+		mm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[mk] = mm
+		return mm
 	if skin() == "imperial" and h > 1.0:   # v13.409: the owner's Imperial wall strips (grey, red stripe), one per room type, one strip up the whole wall
 		var tt := t if Data.IMPERIAL_STRIP.has(t) else "other"
 		var ik := "impstrip:%s:%d:%d" % [tt, int(h * 10.0), int(fy * 10.0)]
