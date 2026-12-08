@@ -1,161 +1,94 @@
 {
  "ship": "imperium_capital",
  "rooms": {
-  "Bridge Command Deck": "pilot",
-  "Command Corridor": "pilot",
-  "CIC (Combat Information Center)": "mech",
   "Hangar Bay": "mech",
-  "Vehicle Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
   "Engine Room": "mech",
-  "Sensors Suite": "pilot",
-  "Briefing Room": "pilot",
-  "Sensor Lockers (port)": "pilot",
-  "Sensor Lockers (starboard)": "pilot",
-  "Crew Quarters (port)": "mech",
-  "Crew Quarters (starboard)": "mech",
-  "Lift (port)": "lift",
-  "Lift (starboard)": "lift",
-  "Galley & Mess": "pilot",
-  "Medbay": "pilot",
-  "Weapon Control (port)": "pilot",
-  "Weapon Control (starboard)": "pilot",
-  "Armory (port)": "pilot",
-  "Armory (starboard)": "pilot",
-  "Barracks Lockers (port)": "pilot",
-  "Barracks Lockers (starboard)": "pilot",
-  "Barracks (port)": "mech",
-  "Barracks (starboard)": "mech",
-  "Cargo Hold A": "mech",
-  "Cargo Hold B": "mech",
-  "Coolant Plant (port)": "pilot",
-  "Coolant Plant (starboard)": "pilot",
-  "Aft Lift (port)": "lift",
-  "Aft Lift (starboard)": "lift"
+  "Launch Lock": "mech",
+  "Mech Hall": "mech",
+  "Tool Crib": "pilot",
+  "Gym": "pilot",
+  "Suit Lockers": "pilot",
+  "Workshop": "pilot",
+  "Security Post": "pilot",
+  "Flight Control": "pilot",
+  "Parts Storage": "pilot",
+  "Supply Room": "pilot",
+  "Airlock Vestibule (aft port)": "pilot",
+  "Spares Store": "pilot",
+  "Sensor Room": "pilot",
+  "Damage Control": "pilot",
+  "Watch Office": "pilot",
+  "Armory": "pilot",
+  "Barracks": "pilot",
+  "Mech Tech Office": "pilot",
+  "Brig Checkpoint": "pilot",
+  "Prow Sensors": "pilot",
+  "Damage Locker Annex": "pilot",
+  "Galley Annex": "pilot",
+  "Damage Locker": "pilot",
+  "Pilot Lounge": "pilot",
+  "Ready Room": "pilot",
+  "Maint Closet": "pilot",
+  "Airlock Vestibule (aft starboard)": "pilot",
+  "Med Station": "pilot",
+  "Head": "pilot",
+  "Locker Room": "pilot",
+  "Storage": "pilot",
+  "Lift A": "lift",
+  "Lift B": "lift",
+  "Lift D": "lift",
+  "Lift C": "lift",
+  "Reactor Core": "mech"
  },
  "rooms_base": {
-  "Bridge Command Deck": "pilot",
-  "Command Corridor": "pilot",
-  "CIC (Combat Information Center)": "mech",
   "Hangar Bay": "mech",
-  "Vehicle Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
   "Engine Room": "mech",
-  "Sensors Suite": "pilot",
-  "Briefing Room": "pilot",
-  "Sensor Lockers (port)": "pilot",
-  "Sensor Lockers (starboard)": "pilot",
-  "Crew Quarters (port)": "mech",
-  "Crew Quarters (starboard)": "mech",
-  "Lift (port)": "lift",
-  "Lift (starboard)": "lift",
-  "Galley & Mess": "pilot",
-  "Medbay": "pilot",
-  "Weapon Control (port)": "pilot",
-  "Weapon Control (starboard)": "pilot",
-  "Armory (port)": "pilot",
-  "Armory (starboard)": "pilot",
-  "Barracks Lockers (port)": "pilot",
-  "Barracks Lockers (starboard)": "pilot",
-  "Barracks (port)": "mech",
-  "Barracks (starboard)": "mech",
-  "Cargo Hold A": "mech",
-  "Cargo Hold B": "mech",
-  "Coolant Plant (port)": "pilot",
-  "Coolant Plant (starboard)": "pilot",
-  "Aft Lift (port)": "lift",
-  "Aft Lift (starboard)": "lift"
+  "Launch Lock": "mech",
+  "Mech Hall": "mech",
+  "Tool Crib": "pilot",
+  "Gym": "pilot",
+  "Suit Lockers": "pilot",
+  "Workshop": "pilot",
+  "Security Post": "pilot",
+  "Flight Control": "pilot",
+  "Parts Storage": "pilot",
+  "Supply Room": "pilot",
+  "Airlock Vestibule (aft port)": "pilot",
+  "Spares Store": "pilot",
+  "Sensor Room": "pilot",
+  "Damage Control": "pilot",
+  "Watch Office": "pilot",
+  "Armory": "pilot",
+  "Barracks": "pilot",
+  "Mech Tech Office": "pilot",
+  "Brig Checkpoint": "pilot",
+  "Prow Sensors": "pilot",
+  "Damage Locker Annex": "pilot",
+  "Galley Annex": "pilot",
+  "Damage Locker": "pilot",
+  "Pilot Lounge": "pilot",
+  "Ready Room": "pilot",
+  "Maint Closet": "pilot",
+  "Airlock Vestibule (aft starboard)": "pilot",
+  "Med Station": "pilot",
+  "Head": "pilot",
+  "Locker Room": "pilot",
+  "Storage": "pilot",
+  "Lift A": "lift",
+  "Lift B": "lift",
+  "Lift D": "lift",
+  "Lift C": "lift",
+  "Reactor Core": "mech"
  },
- "cut_off_red": [
-  "Bridge Command Deck"
- ],
+ "cut_off_red": [],
  "doors": [
   {
    "at": [
-    506,
-    248
+    564.8,
+    1188.8
    ],
-   "o": "h",
+   "o": "v",
    "rooms": [
-    "Bridge Command Deck",
-    "Command Corridor"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    506,
-    336
-   ],
-   "o": "h",
-   "rooms": [
-    "Command Corridor",
-    "CIC (Combat Information Center)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    506,
-    450
-   ],
-   "o": "h",
-   "rooms": [
-    "CIC (Combat Information Center)"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    506,
-    622
-   ],
-   "o": "h",
-   "rooms": [
-    "Hangar Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    464,
-    896
-   ],
-   "o": "h",
-   "rooms": [
-    "Hangar Bay",
-    "Vehicle Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    548,
-    896
-   ],
-   "o": "h",
-   "rooms": [
-    "Hangar Bay",
-    "Vehicle Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    506,
-    1150
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck",
     "Reactor Core"
    ],
    "type": "mech",
@@ -163,249 +96,279 @@
   },
   {
    "at": [
-    506,
-    1258
+    369.0,
+    604.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Workshop"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    690.9,
+    604.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Galley Annex"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    518.4,
+    1047.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Armory"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    541.5,
+    1047.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Barracks"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    529.0,
+    1239.1
    ],
    "o": "h",
    "rooms": [
-    "Reactor Core",
     "Engine Room"
    ],
    "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    486,
-    286
-   ],
-   "o": "v",
-   "rooms": [
-    "Command Corridor",
-    "Sensors Suite"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    415,
-    388
-   ],
-   "o": "h",
-   "rooms": [
-    "Sensor Lockers (port)",
-    "Crew Quarters (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    424,
-    433
-   ],
-   "o": "v",
-   "rooms": [
-    "Crew Quarters (port)"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    482,
-    478
-   ],
-   "o": "v",
-   "rooms": [
-    "Lift (port)"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    348,
-    509
-   ],
-   "o": "h",
-   "rooms": [],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    339,
-    597
-   ],
-   "o": "h",
-   "rooms": [
-    "Galley & Mess"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    397,
-    597
-   ],
-   "o": "h",
-   "rooms": [
-    "Galley & Mess"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    300,
-    613
-   ],
-   "o": "h",
-   "rooms": [
-    "Weapon Control (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    310,
-    690
-   ],
-   "o": "v",
-   "rooms": [
-    "Weapon Control (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    311,
-    740
-   ],
-   "o": "v",
-   "rooms": [
-    "Armory (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    213,
-    708
-   ],
-   "o": "v",
-   "rooms": [],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    159,
-    788
-   ],
-   "o": "h",
-   "rooms": [
-    "Barracks (port)"
-   ],
-   "type": "mech",
    "key": 1
   },
   {
    "at": [
-    190,
-    840
+    306.6,
+    738.8
    ],
    "o": "v",
    "rooms": [
-    "Barracks (port)"
-   ],
-   "type": "mech",
-   "key": 1
-  },
-  {
-   "at": [
-    326,
-    939
-   ],
-   "o": "v",
-   "rooms": [
-    "Cargo Hold A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    358,
-    969
-   ],
-   "o": "v",
-   "rooms": [
-    "Vehicle Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    406,
-    1000
-   ],
-   "o": "h",
-   "rooms": [
-    "Vehicle Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    487,
-    1019
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    205,
-    1056
-   ],
-   "o": "h",
-   "rooms": [
-    "Coolant Plant (port)"
+    "Parts Storage"
    ],
    "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    753.2,
+    739.2
+   ],
+   "o": "v",
+   "rooms": [
+    "Pilot Lounge"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    609.7,
+    1037.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Barracks"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    450.2,
+    1035.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Armory"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    458.9,
+    671.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    601.0,
+    405.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Brig Checkpoint"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    648.9,
+    576.9
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Tech Office"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    411.1,
+    577.9
+   ],
+   "o": "v",
+   "rooms": [
+    "Damage Control"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    458.9,
+    671.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    601.0,
+    582.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Mech Tech Office"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    279.1,
+    1027.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Suit Lockers"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    754.7,
+    898.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Med Station"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    779.4,
+    1026.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Storage"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    528.0,
+    240.1
+   ],
+   "o": "h",
+   "rooms": [
+    "Launch Lock",
+    "Mech Hall"
+   ],
+   "type": "mech",
    "key": 2
   },
   {
    "at": [
-    341,
-    845
+    303.8,
+    898.6
    ],
-   "o": "h",
+   "o": "v",
    "rooms": [
-    "Aft Lift (port)"
+    "Flight Control"
    ],
-   "type": "mech",
+   "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    376,
-    823
+    644.5,
+    432.0
    ],
    "o": "v",
+   "rooms": [
+    "Brig Checkpoint"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    413.9,
+    432.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Watch Office"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    528.6,
+    718.6
+   ],
+   "o": "h",
    "rooms": [
     "Hangar Bay"
    ],
@@ -414,234 +377,717 @@
   },
   {
    "at": [
-    526.0,
-    286
+    740.2,
+    1116.4
    ],
    "o": "v",
    "rooms": [
-    "Command Corridor",
-    "Briefing Room"
+    "Ready Room"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    597.0,
-    388
+    319.7,
+    1115.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Supply Room"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    586.5,
+    1251.1
+   ],
+   "o": "v",
+   "rooms": [
+    "Engine Room"
+   ],
+   "type": "mech",
+   "key": 1
+  },
+  {
+   "at": [
+    471.9,
+    1251.1
+   ],
+   "o": "v",
+   "rooms": [
+    "Engine Room"
+   ],
+   "type": "mech",
+   "key": 1
+  },
+  {
+   "at": [
+    738.8,
+    1018.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Maint Closet"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    319.7,
+    1020.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Security Post"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    642.6,
+    718.6
    ],
    "o": "h",
    "rooms": [
-    "Sensor Lockers (starboard)",
-    "Crew Quarters (starboard)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    588.0,
-    433
-   ],
-   "o": "v",
-   "rooms": [
-    "Crew Quarters (starboard)"
+    "Hangar Bay",
+    "Lift D"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    530.0,
-    478
+    292.1,
+    1129.4
    ],
    "o": "v",
    "rooms": [
-    "Lift (starboard)"
+    "Gym"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    413.6,
+    718.6
+   ],
+   "o": "h",
+   "rooms": [
+    "Hangar Bay",
+    "Lift B"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    664.0,
-    509
+    413.6,
+    931.8
    ],
    "o": "h",
-   "rooms": [],
+   "rooms": [
+    "Hangar Bay"
+   ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    673.0,
-    597
-   ],
-   "o": "h",
-   "rooms": [
-    "Medbay"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    615.0,
-    597
-   ],
-   "o": "h",
-   "rooms": [
-    "Medbay"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    712.0,
-    613
-   ],
-   "o": "h",
-   "rooms": [
-    "Weapon Control (starboard)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    702.0,
-    690
+    766.3,
+    1129.4
    ],
    "o": "v",
    "rooms": [
-    "Weapon Control (starboard)"
+    "Locker Room"
    ],
    "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    642.6,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    729.5,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Med Station",
+    "Lift C"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    326.8,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Flight Control",
+    "Lift A"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    367.6,
+    1103.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Supply Room"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    366.1,
+    1030.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Security Post"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    692.4,
+    1104.4
+   ],
+   "o": "v",
+   "rooms": [
+    "Ready Room"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    382.1,
+    399.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Spares Store"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    692.4,
+    1030.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Maint Closet"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    456.0,
+    221.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Launch Lock"
+   ],
+   "type": "mech",
+   "key": 2
+  },
+  {
+   "at": [
+    437.2,
+    237.2
+   ],
+   "o": "h",
+   "rooms": [
+    "Sensor Room"
+   ],
+   "type": "pilot",
+   "key": 2
+  },
+  {
+   "at": [
+    602.5,
+    221.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Launch Lock"
+   ],
+   "type": "mech",
+   "key": 2
+  },
+  {
+   "at": [
+    619.8,
+    237.2
+   ],
+   "o": "h",
+   "rooms": [
+    "Prow Sensors"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    683.6,
+    404.9
+   ],
+   "o": "v",
+   "rooms": [
+    "Damage Locker"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    335.6,
+    986.9
+   ],
+   "o": "h",
+   "rooms": [
+    "Security Post",
+    "Lift A"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    458.9,
+    671.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    601.0,
+    274.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Prow Sensors"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    721.4,
+    986.9
+   ],
+   "o": "h",
+   "rooms": [
+    "Maint Closet",
+    "Lift C"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    274.8,
+    1163.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Tool Crib",
+    "Gym"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    377.7,
+    675.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    682.2,
+    675.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift D"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    458.9,
+    689.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    601.0,
+    689.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Mech Hall",
+    "Lift D"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    371.9,
+    963.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift A"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    628.6,
+    660.6
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Tech Office",
+    "Lift D"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    689.5,
+    962.2
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift C"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    428.4,
+    660.6
+   ],
+   "o": "h",
+   "rooms": [
+    "Damage Control",
+    "Lift B"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    684.7,
+    369.1
+   ],
+   "o": "h",
+   "rooms": [
+    "Damage Locker Annex"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    695.6,
+    390.9
+   ],
+   "o": "h",
+   "rooms": [
+    "Damage Locker"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    722.6,
+    1166.6
+   ],
+   "o": "h",
+   "rooms": [
+    "Airlock Vestibule (aft starboard)"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    336.7,
+    1166.6
+   ],
+   "o": "h",
+   "rooms": [
+    "Airlock Vestibule (aft port)"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    699.6,
+    1183.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Airlock Vestibule (aft starboard)"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    360.3,
+    1183.6
+   ],
+   "o": "v",
+   "rooms": [
+    "Airlock Vestibule (aft port)"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    370.0,
+    335.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Spares Store"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    396.6,
+    290.4
+   ],
+   "o": "v",
+   "rooms": [
+    "Sensor Room"
+   ],
+   "type": "pilot",
+   "key": 2
+  },
+  {
+   "at": [
+    661.9,
+    290.2
+   ],
+   "o": "v",
+   "rooms": [
+    "Prow Sensors"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    675.0,
+    320.2
+   ],
+   "o": "v",
+   "rooms": [
+    "Damage Locker Annex"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    528.6,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    442.6,
+    302.4
+   ],
+   "o": "h",
+   "rooms": [
+    "Sensor Room"
+   ],
+   "type": "pilot",
+   "key": 2
+  },
+  {
+   "at": [
+    443.0,
+    345.9
+   ],
+   "o": "h",
+   "rooms": [
+    "Watch Office"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    614.4,
+    345.9
+   ],
+   "o": "h",
+   "rooms": [
+    "Brig Checkpoint"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    614.4,
+    302.4
+   ],
+   "o": "h",
+   "rooms": [
+    "Prow Sensors"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    357.4,
+    711.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Parts Storage"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    377.7,
+    704.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift B"
+   ],
+   "type": "mech",
    "key": 0
   },
   {
    "at": [
     701.0,
-    740
+    713.2
    ],
    "o": "v",
    "rooms": [
-    "Armory (starboard)"
+    "Pilot Lounge"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    799.0,
-    708
-   ],
-   "o": "v",
-   "rooms": [],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    853.0,
-    788
-   ],
-   "o": "h",
-   "rooms": [
-    "Barracks (starboard)"
-   ],
-   "type": "mech",
-   "key": 2
-  },
-  {
-   "at": [
-    822.0,
-    840
+    682.2,
+    704.5
    ],
    "o": "v",
    "rooms": [
-    "Barracks (starboard)"
+    "Lift D"
    ],
    "type": "mech",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
-    686.0,
-    939
+    313.9,
+    971.9
    ],
    "o": "v",
    "rooms": [
-    "Cargo Hold B"
+    "Lift A"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    654.0,
-    969
+    744.5,
+    973.4
    ],
    "o": "v",
    "rooms": [
-    "Vehicle Bay"
+    "Lift C"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    606.0,
-    1000
-   ],
-   "o": "h",
-   "rooms": [
-    "Vehicle Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    525.0,
-    1019
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    807.0,
-    1056
-   ],
-   "o": "h",
-   "rooms": [
-    "Coolant Plant (starboard)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    671.0,
-    845
-   ],
-   "o": "h",
-   "rooms": [
-    "Aft Lift (starboard)"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    636.0,
-    823
+    367.6,
+    919.8
    ],
    "o": "v",
    "rooms": [
@@ -649,20 +1095,70 @@
    ],
    "type": "mech",
    "key": 0
+  },
+  {
+   "at": [
+    359.9,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Flight Control",
+    "Lift A"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    646.6,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    711.4,
+    931.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Med Station",
+    "Lift C"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    769.2,
+    1175.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Head"
+   ],
+   "type": "pilot",
+   "key": 0
   }
  ],
- "entry": "Crew Quarters (port)",
+ "entry": "Hangar Bay",
  "mech_rooms_unreached": [],
  "counts": {
-  "mech_rooms": 12,
-  "pilot_rooms": 16,
-  "mech_doors": 30,
-  "pilot_doors": 18,
+  "mech_rooms": 5,
+  "pilot_rooms": 29,
+  "mech_doors": 28,
+  "pilot_doors": 59,
   "locked": {
-   "OPEN": 40,
-   "YELLOW": 2,
-   "ORANGE": 3,
-   "RED": 3
+   "OPEN": 77,
+   "YELLOW": 3,
+   "ORANGE": 6,
+   "RED": 1
   }
  }
 }

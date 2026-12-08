@@ -1,266 +1,309 @@
 {
- "wreck": [
-  {
-   "at": [
-    205,
-    960
-   ],
-   "across": "h",
-   "why": "the port outer run: a side way, never the only way"
-  }
- ],
+ "wreck": [],
+ "patrols": [],
  "lifts": [
   {
-   "room": "Lift (port)",
+   "room": "Lift A",
    "at": [
-    466,
-    478
+    343,
+    958
    ]
   },
   {
-   "room": "Lift (starboard)",
+   "room": "Lift B",
    "at": [
-    546,
-    478
+    418,
+    690
+   ]
+  },
+  {
+   "room": "Lift C",
+   "at": [
+    717,
+    959
+   ]
+  },
+  {
+   "room": "Lift D",
+   "at": [
+    642,
+    690
    ]
   }
  ],
- "patrols": [
-  {
-   "room": "Hangar Bay",
-   "path": [
-    [
-     420,
-     680
-    ],
-    [
-     420,
-     850
-    ],
-    [
-     592,
-     850
-    ],
-    [
-     592,
-     680
-    ]
-   ]
-  },
-  {
-   "room": "Vehicle Bay",
-   "path": [
-    [
-     400,
-     950
-    ],
-    [
-     612,
-     950
-    ]
-   ]
-  },
-  {
-   "room": "Engineering Deck",
-   "path": [
-    [
-     450,
-     1060
-    ],
-    [
-     562,
-     1060
-    ]
-   ]
-  }
- ],
- "room_guards": {
-  "Vehicle Bay": 3,
-  "Engineering Deck": 2,
-  "CIC (Combat Information Center)": 2,
-  "Bridge Command Deck": 3,
-  "Reactor Core": 2,
-  "Engine Room": 1,
-  "Weapon Control (port)": 1,
-  "Armory (starboard)": 1,
-  "Barracks (starboard)": 2,
-  "Galley & Mess": 1,
-  "Medbay": 1,
-  "Cargo Hold A": 1,
-  "Crew Quarters (port)": 1,
-  "Sensors Suite": 1,
-  "Barracks (port)": 2,
-  "Coolant Plant (port)": 2
- },
  "formula": {
-  "C": "Engineering Deck",
-  "A_gate": "Barracks (port)",
-  "card_yellow": "Coolant Plant (starboard)",
-  "card_red": "Coolant Plant (port)",
-  "entry": "Crew Quarters (port)",
-  "way_out": "Barracks (starboard)",
+  "C": "Reactor Core",
+  "A_gate": "Engine Room",
+  "card_yellow": "Damage Locker Annex",
+  "card_red": "Sensor Room",
+  "entry": "Hangar Bay",
+  "way_out": "Launch Lock",
   "note": "owner's boarding formula (tools/trace/fleet_formula.py)"
  },
  "entry": {
-  "room": "Crew Quarters (port)",
+  "room": "Hangar Bay",
   "at": [
-   373,
-   449
+   529,
+   825
   ]
  },
  "exit": {
-  "room": "Barracks (starboard)",
+  "room": "Launch Lock",
   "at": [
-   875,
-   844
+   529,
+   203
   ]
  },
  "locks": [
   {
    "door": [
-    506,
-    1150
+    564.8,
+    1188.8
    ],
    "key": 3,
-   "why": "the objective (Engineering Deck)"
+   "why": "the objective (Reactor Core)"
   },
   {
    "door": [
-    487,
-    1019
-   ],
-   "key": 3,
-   "why": "the objective (Engineering Deck)"
-  },
-  {
-   "door": [
-    525.0,
-    1019
-   ],
-   "key": 3,
-   "why": "the objective (Engineering Deck)"
-  },
-  {
-   "door": [
-    205,
-    1056
+    437.2,
+    237.2
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    853.0,
-    788
+    396.6,
+    290.4
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    822.0,
-    840
+    442.6,
+    302.4
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    159,
-    788
+    528.0,
+    240.1
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    456.0,
+    221.6
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    602.5,
+    221.6
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    529.0,
+    1239.1
    ],
    "key": 1,
-   "why": "the orange card's room (Barracks (port))"
+   "why": "the orange card's room (Engine Room)"
   },
   {
    "door": [
-    190,
-    840
+    586.5,
+    1251.1
    ],
    "key": 1,
-   "why": "the orange card's room (Barracks (port))"
+   "why": "the orange card's room (Engine Room)"
+  },
+  {
+   "door": [
+    471.9,
+    1251.1
+   ],
+   "key": 1,
+   "why": "the orange card's room (Engine Room)"
   }
  ],
  "guards": [
   {
    "key": 1,
-   "room": "Coolant Plant (starboard)",
+   "room": "Damage Locker Annex",
    "at": [
-    774,
-    1103
+    685,
+    338
    ]
   },
   {
    "key": 2,
-   "room": "Barracks (port)",
+   "room": "Engine Room",
    "at": [
-    136,
-    844
+    529,
+    1360
    ]
   },
   {
    "key": 3,
-   "room": "Coolant Plant (port)",
+   "room": "Sensor Room",
    "at": [
-    237,
-    1103
+    426,
+    269
    ]
   }
  ],
  "targets": {
   "sabotage": {
-   "room": "Engineering Deck",
+   "room": "Reactor Core",
    "at": [
-    506,
-    1081
+    528,
+    1168
    ],
    "key": 3
   },
   "capture": {
-   "room": "Engineering Deck",
+   "room": "Reactor Core",
    "at": [
-    506,
-    1081
+    528,
+    1168
    ],
    "key": 3
   },
   "rescue": {
-   "room": "Engineering Deck",
+   "room": "Reactor Core",
    "at": [
-    506,
-    1081
+    528,
+    1168
    ],
    "key": 3
   }
  },
+ "room_guards": {
+  "Reactor Core": 2,
+  "Engine Room": 2,
+  "Sensor Room": 2
+ },
  "room_level": {
-  "Bridge Command Deck": 0,
-  "Command Corridor": 0,
-  "CIC (Combat Information Center)": 0,
   "Hangar Bay": 0,
-  "Vehicle Bay": 0,
-  "Engineering Deck": 3,
-  "Reactor Core": 3,
-  "Engine Room": 3,
-  "Sensors Suite": 0,
-  "Briefing Room": 0,
-  "Sensor Lockers (port)": 0,
-  "Sensor Lockers (starboard)": 0,
-  "Crew Quarters (port)": 0,
-  "Crew Quarters (starboard)": 0,
-  "Galley & Mess": 0,
-  "Medbay": 0,
-  "Weapon Control (port)": 0,
-  "Weapon Control (starboard)": 0,
-  "Armory (port)": 0,
-  "Armory (starboard)": 0,
-  "Barracks Lockers (port)": 1,
-  "Barracks Lockers (starboard)": 2,
-  "Barracks (port)": 1,
-  "Barracks (starboard)": 2,
-  "Cargo Hold A": 0,
-  "Cargo Hold B": 0,
-  "Coolant Plant (port)": 2,
-  "Coolant Plant (starboard)": 0
+  "Engine Room": 1,
+  "Launch Lock": 2,
+  "Mech Hall": 0,
+  "Tool Crib": 0,
+  "Gym": 0,
+  "Suit Lockers": 0,
+  "Workshop": 0,
+  "Security Post": 0,
+  "Flight Control": 0,
+  "Parts Storage": 0,
+  "Supply Room": 0,
+  "Airlock Vestibule (aft port)": 0,
+  "Spares Store": 0,
+  "Sensor Room": 2,
+  "Damage Control": 0,
+  "Watch Office": 0,
+  "Armory": 0,
+  "Barracks": 0,
+  "Mech Tech Office": 0,
+  "Brig Checkpoint": 0,
+  "Prow Sensors": 0,
+  "Damage Locker Annex": 0,
+  "Galley Annex": 0,
+  "Damage Locker": 0,
+  "Pilot Lounge": 0,
+  "Ready Room": 0,
+  "Maint Closet": 0,
+  "Airlock Vestibule (aft starboard)": 0,
+  "Med Station": 0,
+  "Head": 0,
+  "Locker Room": 0,
+  "Storage": 0,
+  "Reactor Core": 3
+ },
+ "elevators": [
+  {
+   "decks": [
+    "lower2",
+    "lower",
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    343,
+    958
+   ],
+   "label": "LIFT A",
+   "need": {
+    "upper2": 3
+   }
+  },
+  {
+   "decks": [
+    "lower2",
+    "lower",
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    418,
+    690
+   ],
+   "label": "LIFT B",
+   "need": {
+    "upper2": 3
+   }
+  },
+  {
+   "decks": [
+    "lower2",
+    "lower",
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    717,
+    959
+   ],
+   "label": "LIFT C",
+   "need": {
+    "upper2": 3
+   }
+  },
+  {
+   "decks": [
+    "lower2",
+    "lower",
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    642,
+    690
+   ],
+   "label": "LIFT D",
+   "need": {
+    "upper2": 3
+   }
+  }
+ ],
+ "deck_names": {
+  "lower2": "LOWER 2 - CARGO / MAGAZINE",
+  "lower": "LOWER - VEHICLE BAY / DETENTION",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER - CREW / BRIDGE",
+  "upper2": "UPPER 2 - COMMAND"
  }
 }

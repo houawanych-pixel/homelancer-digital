@@ -3504,10 +3504,14 @@ func _run() -> void:
 								s.player.global_position = lp
 								await get_tree().process_frame
 							await _wait(1.5)
+							await _until(func(): return not s.lift_choice().is_empty(), 10.0)   # (the car comes to your deck first)
 							var keep_c: Array = (s.board["fleet"]["cards"] as Array).duplicate()
 							var up_need: bool = not (e["need"] as Dictionary).is_empty()
-							var blocked_up: bool = not s.lift_go(1) if up_need and st0.size() > 1 and not s._fleet_has(1) else true
-							rides.append("upper needs yellow %s" % blocked_up)
+							# v13.408: the deck above may be open (a ship's lift through all five decks): then the car just goes
+							var nd_up: int = int((e["need"] as Dictionary).get(str(st0[2][0]), 0)) if st0.size() > 2 else 1
+							var went: bool = s.lift_go(1) if up_need and st0.size() > 1 and not s._fleet_has(1) else false
+							rides.append("upper needs yellow %s" % ((not went) if nd_up > 0 else true))
+							if went: await _until(func(): return not bool(e["ride"]), 10.0)
 							for i in (s.board["fleet"]["cards"] as Array).size(): s.board["fleet"]["cards"][i] = true
 							for dir in [1, -1]:
 								for i in st0.size():
