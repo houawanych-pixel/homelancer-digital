@@ -1,0 +1,95 @@
+{
+ "sheet": "deck_stack_sheet.png",
+ "k": 0.7,
+ "panel_h": 1290,
+ "ghost": [
+  214,
+  222,
+  230
+ ],
+ "panels": {
+  "upper2": [
+   3485
+  ],
+  "upper": [
+   6296
+  ],
+  "main": [
+   9131
+  ],
+  "lower": [
+   11966
+  ],
+  "lower2": [
+   14777
+  ]
+ },
+ "entry": "Hangar Bay",
+ "names": {
+  "main": {
+   "HANGAR BOARDING BAY": "Hangar Bay",
+   "480,800": "Engine Room"
+  },
+  "upper": {
+   "CIC": "CIC",
+   "ENGINE ROOM": "Engine Room Gallery",
+   "GUN CONTROL": "Gun Control 1",
+   "360,800": "Engine Room Gallery"
+  },
+  "upper2": {
+   "ENGINE ROOM": "Engine Room Top",
+   "460,800": "Engine Room Top"
+  },
+  "lower": {
+   "QI) BRIEFING ROOM 3": "Briefing Room 3"
+  },
+  "lower2": {
+   "24) LIFE SUPPORT": "Life Support",
+   "BARRACKS": "Barracks 1",
+   "BRIEFING ROOM": "Briefing Room 1",
+   "DROP POD BAY": "Drop Pod Bay 1",
+   "860,80": "Port Wing Store"
+  }
+ },
+ "skip": [
+  "Engine Room Gallery",
+  "Port Wing Store"
+ ],
+ "extra_ways": {},
+ "reactor": {},
+ "shaft_names": {
+  "Lift A": "Lift C",
+  "Lift C": "Core Lift"
+ },
+ "deck_names": {
+  "lower2": "LOWER 2 - BARRACKS",
+  "lower": "LOWER - DROP PODS / MESS",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER - CREW / CIC",
+  "upper2": "UPPER 2 - BRIDGE"
+ },
+ "margins_are_floor": false,
+ "min_way": 3,
+ "bridge": 70,
+ "reach": 140,
+ "straight_ways": true,
+ "doors": {
+  "main": [
+   [
+    272,
+    1178,
+    "h"
+   ]
+  ]
+ },
+ "ways_src": {
+  "main": [
+   [
+    252,
+    1174,
+    298,
+    1190
+   ]
+  ]
+ }
+}

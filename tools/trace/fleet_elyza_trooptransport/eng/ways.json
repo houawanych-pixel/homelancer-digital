@@ -1,567 +1,289 @@
 {
  "ship": "elyza_trooptransport",
  "rooms": {
-  "Bridge": "pilot",
-  "Sensors Suite": "pilot",
-  "Command & Control": "mech",
-  "Troop Bay": "mech",
-  "Vehicle / Dropship Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
-  "Engine Room": "mech",
-  "Sensor Store A": "pilot",
-  "Sensor Store B": "pilot",
-  "Briefing Room": "pilot",
-  "Comms Center": "pilot",
-  "Armory": "mech",
-  "Medbay": "mech",
-  "Lift A": "lift",
-  "Lift B": "lift",
-  "Barracks A": "mech",
-  "Barracks B": "mech",
-  "Ready Room A": "mech",
-  "Ready Room B": "mech",
-  "Lockers A": "mech",
-  "Lockers B": "mech",
-  "Deploy Bay A": "mech",
-  "Deploy Bay B": "mech",
-  "Maint. Bay": "mech",
-  "Supply Depot": "mech"
+  "Mech Bay": "mech",
+  "Hangar Bay": "mech",
+  "Mech Armory": "mech",
+  "Assault Staging": "pilot",
+  "Engine Control": "pilot",
+  "Parts Store": "pilot",
+  "Troop Armory 3": "pilot",
+  "Troop Armory 2": "pilot",
+  "Engine Room": "pilot",
+  "Barracks 5": "pilot",
+  "Barracks 4": "pilot",
+  "Pilot Lockers": "pilot",
+  "Flight Control": "pilot",
+  "Lift C": "lift",
+  "Core Lift": "lift",
+  "Lift B": "lift"
  },
  "rooms_base": {
-  "Bridge": "pilot",
-  "Sensors Suite": "pilot",
-  "Command & Control": "mech",
-  "Troop Bay": "mech",
-  "Vehicle / Dropship Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
-  "Engine Room": "mech",
-  "Sensor Store A": "pilot",
-  "Sensor Store B": "pilot",
-  "Briefing Room": "pilot",
-  "Comms Center": "pilot",
-  "Armory": "mech",
-  "Medbay": "mech",
-  "Lift A": "lift",
-  "Lift B": "lift",
-  "Barracks A": "mech",
-  "Barracks B": "mech",
-  "Ready Room A": "mech",
-  "Ready Room B": "mech",
-  "Lockers A": "mech",
-  "Lockers B": "mech",
-  "Deploy Bay A": "mech",
-  "Deploy Bay B": "mech",
-  "Maint. Bay": "mech",
-  "Supply Depot": "mech"
+  "Mech Bay": "mech",
+  "Hangar Bay": "mech",
+  "Mech Armory": "mech",
+  "Assault Staging": "pilot",
+  "Engine Control": "pilot",
+  "Parts Store": "pilot",
+  "Troop Armory 3": "pilot",
+  "Troop Armory 2": "pilot",
+  "Engine Room": "pilot",
+  "Barracks 5": "pilot",
+  "Barracks 4": "pilot",
+  "Pilot Lockers": "pilot",
+  "Flight Control": "pilot",
+  "Lift C": "lift",
+  "Core Lift": "lift",
+  "Lift B": "lift"
  },
  "cut_off_red": [],
  "doors": [
   {
    "at": [
-    494,
-    197
+    578.2,
+    1177.5
    ],
    "o": "h",
    "rooms": [
-    "Bridge",
-    "Sensors Suite"
-   ],
-   "type": "pilot",
-   "key": 2
-  },
-  {
-   "at": [
-    494,
-    285
-   ],
-   "o": "h",
-   "rooms": [
-    "Sensors Suite"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    494,
-    319
-   ],
-   "o": "h",
-   "rooms": [
-    "Command & Control"
+    "Hangar Bay"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    494,
-    435
+    578.4,
+    1208.3
    ],
    "o": "h",
    "rooms": [
-    "Command & Control"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    494,
-    1095
-   ],
-   "o": "h",
-   "rooms": [
-    "Vehicle / Dropship Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    494,
-    1113
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    494,
-    1240
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck",
-    "Reactor Core"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    494,
-    1336
-   ],
-   "o": "h",
-   "rooms": [
-    "Reactor Core",
     "Engine Room"
    ],
-   "type": "mech",
-   "key": 2
+   "type": "pilot",
+   "key": 0
   },
   {
    "at": [
-    470,
-    573
+    538.9,
+    453.7
    ],
    "o": "h",
    "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    470,
-    937
-   ],
-   "o": "h",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    454,
-    257
-   ],
-   "o": "v",
-   "rooms": [
-    "Sensors Suite",
-    "Sensor Store A"
+    "Barracks 5"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    424,
-    298
+    411.2,
+    940.2
    ],
    "o": "h",
    "rooms": [
-    "Sensor Store A"
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    631.5,
+    601.4
+   ],
+   "o": "h",
+   "rooms": [
+    "Pilot Lockers"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    412,
-    330
+    345.2,
+    940.2
    ],
-   "o": "v",
+   "o": "h",
    "rooms": [
-    "Briefing Room"
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    699.9,
+    924.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Armory"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    699.2,
+    940.2
+   ],
+   "o": "h",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    339.6,
+    924.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    342.6,
+    595.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Parts Store"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    436,
-    377
+    132.10000000000002,
+    876.6
    ],
    "o": "v",
    "rooms": [
-    "Command & Control"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    412,
-    452
-   ],
-   "o": "v",
-   "rooms": [
-    "Armory"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    368,
-    553
-   ],
-   "o": "h",
-   "rooms": [
-    "Armory"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    468,
-    470
-   ],
-   "o": "h",
-   "rooms": [
-    "Lift A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    468,
-    510
-   ],
-   "o": "h",
-   "rooms": [
-    "Lift A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    356,
-    615
-   ],
-   "o": "v",
-   "rooms": [
-    "Barracks A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    330,
-    730
-   ],
-   "o": "h",
-   "rooms": [
-    "Barracks A",
-    "Ready Room A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    232,
-    785
-   ],
-   "o": "v",
-   "rooms": [
-    "Ready Room A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    356,
-    780
-   ],
-   "o": "v",
-   "rooms": [
-    "Ready Room A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    230,
-    877
-   ],
-   "o": "v",
-   "rooms": [
-    "Lockers A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    356,
-    897
-   ],
-   "o": "v",
-   "rooms": [
-    "Lockers A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    380,
-    650
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    380,
-    752
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    380,
-    867
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    268,
-    1065
-   ],
-   "o": "v",
-   "rooms": [
-    "Vehicle / Dropship Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    310,
-    962
-   ],
-   "o": "h",
-   "rooms": [
-    "Vehicle / Dropship Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    310,
-    1115
-   ],
-   "o": "h",
-   "rooms": [
-    "Maint. Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    372,
-    1168
-   ],
-   "o": "v",
-   "rooms": [
-    "Maint. Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    397,
-    1168
-   ],
-   "o": "v",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    410,
-    1113
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    447,
-    1272
-   ],
-   "o": "v",
-   "rooms": [
-    "Reactor Core"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    190,
-    870
-   ],
-   "o": "v",
-   "rooms": [
-    "Deploy Bay A"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    534.0,
-    257
-   ],
-   "o": "v",
-   "rooms": [
-    "Sensors Suite",
-    "Sensor Store B"
+    "Assault Staging"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    564.0,
-    298
+    449.2,
+    247.3
    ],
-   "o": "h",
+   "o": "v",
    "rooms": [
-    "Sensor Store B"
+    "Troop Armory 2"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    576.0,
-    330
+    516.4,
+    232.6
    ],
    "o": "v",
    "rooms": [
-    "Comms Center"
+    "Barracks 4"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    552.0,
-    377
-   ],
-   "o": "v",
-   "rooms": [
-    "Command & Control"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    576.0,
-    452
-   ],
-   "o": "v",
-   "rooms": [
-    "Medbay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    620.0,
-    553
+    391.4,
+    468.4
    ],
    "o": "h",
    "rooms": [
-    "Medbay"
+    "Troop Armory 3"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    232.2,
+    1246.8
+   ],
+   "o": "h",
+   "rooms": [
+    "Engine Control"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    594.9,
+    777.1
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Armory"
    ],
    "type": "mech",
    "key": 0
   },
   {
    "at": [
-    520.0,
-    470
+    370.6,
+    776.4
    ],
    "o": "h",
+   "rooms": [
+    "Mech Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    872.5,
+    928.3
+   ],
+   "o": "h",
+   "rooms": [
+    "Flight Control"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    309.9,
+    1228.7
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift C"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    466.1,
+    586.6999999999999
+   ],
+   "o": "h",
+   "rooms": [
+    "Core Lift"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    858.7,
+    873.1
+   ],
+   "o": "v",
    "rooms": [
     "Lift B"
    ],
@@ -570,234 +292,29 @@
   },
   {
    "at": [
-    520.0,
-    510
+    272.2,
+    1178
    ],
    "o": "h",
    "rooms": [
-    "Lift B"
+    "Hangar Bay"
    ],
    "type": "mech",
    "key": 0
-  },
-  {
-   "at": [
-    632.0,
-    615
-   ],
-   "o": "v",
-   "rooms": [
-    "Barracks B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    658.0,
-    730
-   ],
-   "o": "h",
-   "rooms": [
-    "Barracks B",
-    "Ready Room B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    756.0,
-    785
-   ],
-   "o": "v",
-   "rooms": [
-    "Ready Room B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    632.0,
-    780
-   ],
-   "o": "v",
-   "rooms": [
-    "Ready Room B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    758.0,
-    877
-   ],
-   "o": "v",
-   "rooms": [
-    "Lockers B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    632.0,
-    897
-   ],
-   "o": "v",
-   "rooms": [
-    "Lockers B"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    608.0,
-    650
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    608.0,
-    752
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    608.0,
-    867
-   ],
-   "o": "v",
-   "rooms": [
-    "Troop Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    720.0,
-    1065
-   ],
-   "o": "v",
-   "rooms": [
-    "Vehicle / Dropship Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    678.0,
-    962
-   ],
-   "o": "h",
-   "rooms": [
-    "Vehicle / Dropship Bay"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    678.0,
-    1115
-   ],
-   "o": "h",
-   "rooms": [
-    "Supply Depot"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    616.0,
-    1168
-   ],
-   "o": "v",
-   "rooms": [
-    "Supply Depot"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    591.0,
-    1168
-   ],
-   "o": "v",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    578.0,
-    1113
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    541.0,
-    1272
-   ],
-   "o": "v",
-   "rooms": [
-    "Reactor Core"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    798.0,
-    870
-   ],
-   "o": "v",
-   "rooms": [
-    "Deploy Bay B"
-   ],
-   "type": "mech",
-   "key": 1
   }
  ],
- "entry": "Armory",
+ "entry": "Hangar Bay",
  "mech_rooms_unreached": [],
  "counts": {
-  "mech_rooms": 18,
-  "pilot_rooms": 6,
-  "mech_doors": 52,
-  "pilot_doors": 8,
+  "mech_rooms": 3,
+  "pilot_rooms": 10,
+  "mech_doors": 12,
+  "pilot_doors": 10,
   "locked": {
-   "OPEN": 49,
-   "YELLOW": 1,
-   "ORANGE": 2,
-   "RED": 8
+   "OPEN": 22,
+   "YELLOW": 0,
+   "ORANGE": 0,
+   "RED": 0
   }
  }
 }

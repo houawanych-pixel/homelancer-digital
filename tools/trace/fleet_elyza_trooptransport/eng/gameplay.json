@@ -1,297 +1,218 @@
 {
- "wreck": [
-  {
-   "at": [
-    771,
-    1010
-   ],
-   "across": "h",
-   "why": "outer hall B -> vehicle bay: a side way round, never the only way"
-  }
- ],
+ "wreck": [],
+ "patrols": [],
  "lifts": [
   {
-   "room": "Lift A",
+   "room": "Lift C",
    "at": [
-    459,
-    490
+    341,
+    1248
+   ]
+  },
+  {
+   "room": "Core Lift",
+   "at": [
+    482,
+    558
    ]
   },
   {
    "room": "Lift B",
    "at": [
-    529,
-    490
+    828,
+    893
    ]
   }
  ],
- "patrols": [
-  {
-   "room": "Troop Bay",
-   "path": [
-    [
-     420,
-     620
-    ],
-    [
-     420,
-     900
-    ],
-    [
-     570,
-     900
-    ],
-    [
-     570,
-     620
-    ]
-   ]
-  },
-  {
-   "room": "Vehicle / Dropship Bay",
-   "path": [
-    [
-     320,
-     1030
-    ],
-    [
-     670,
-     1030
-    ]
-   ]
-  },
-  {
-   "room": "Engineering Deck",
-   "path": [
-    [
-     430,
-     1160
-    ],
-    [
-     560,
-     1160
-    ]
-   ]
-  },
-  {
-   "room": "Command & Control",
-   "path": [
-    [
-     470,
-     360
-    ],
-    [
-     520,
-     400
-    ]
-   ]
-  }
- ],
- "room_guards": {
-  "Troop Bay": 3,
-  "Vehicle / Dropship Bay": 2,
-  "Engineering Deck": 2,
-  "Command & Control": 2,
-  "Bridge": 2,
-  "Reactor Core": 1,
-  "Ready Room A": 1,
-  "Armory": 1,
-  "Medbay": 1,
-  "Barracks B": 1,
-  "Lockers A": 1,
-  "Supply Depot": 1,
-  "Deploy Bay B": 2
- },
- "derived_from": "imperium_trooptransport",
  "formula": {
-  "C": "Troop Bay",
-  "A_gate": "Deploy Bay B",
-  "card_yellow": "Sensor Store A",
-  "card_red": "Bridge",
-  "entry": "Armory",
-  "way_out": "Engine Room",
+  "C": "Mech Armory",
+  "A_gate": "Flight Control",
+  "card_yellow": "Assault Staging",
+  "card_red": "Barracks 4",
+  "entry": "Hangar Bay",
+  "way_out": "Troop Armory 2",
   "note": "owner's boarding formula (tools/trace/fleet_formula.py)"
  },
  "entry": {
-  "room": "Armory",
+  "room": "Hangar Bay",
   "at": [
-   358,
-   498
+   484,
+   1058
   ]
  },
  "exit": {
-  "room": "Engine Room",
+  "room": "Troop Armory 2",
   "at": [
-   494,
-   1404
+   412,
+   304
   ]
  },
  "locks": [
   {
    "door": [
-    470,
-    573
+    699.9,
+    924.8
    ],
    "key": 3,
-   "why": "the objective (Troop Bay)"
+   "why": "the objective (Mech Armory)"
   },
   {
    "door": [
-    470,
-    937
+    594.9,
+    777.1
    ],
    "key": 3,
-   "why": "the objective (Troop Bay)"
+   "why": "the objective (Mech Armory)"
   },
   {
    "door": [
-    380,
-    650
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    380,
-    752
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    380,
-    867
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    608.0,
-    650
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    608.0,
-    752
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    608.0,
-    867
-   ],
-   "key": 3,
-   "why": "the objective (Troop Bay)"
-  },
-  {
-   "door": [
-    494,
-    197
+    516.4,
+    232.6
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    494,
-    1336
+    449.2,
+    247.3
    ],
    "key": 2,
    "why": "the red card / the way out"
   },
   {
    "door": [
-    798.0,
-    870
+    872.5,
+    928.3
    ],
    "key": 1,
-   "why": "the orange card's room (Deploy Bay B)"
+   "why": "the orange card's room (Flight Control)"
   }
  ],
  "guards": [
   {
    "key": 1,
-   "room": "Sensor Store A",
+   "room": "Assault Staging",
    "at": [
-    428,
-    259
+    104,
+    925
    ]
   },
   {
    "key": 2,
-   "room": "Deploy Bay B",
+   "room": "Flight Control",
    "at": [
-    839,
-    845
+    879,
+    967
    ]
   },
   {
    "key": 3,
-   "room": "Bridge",
+   "room": "Barracks 4",
    "at": [
-    494,
-    147
+    557,
+    291
    ]
   }
  ],
  "targets": {
   "sabotage": {
-   "room": "Troop Bay",
+   "room": "Mech Armory",
    "at": [
-    494,
-    755
+    664,
+    850
    ],
    "key": 3
   },
   "capture": {
-   "room": "Troop Bay",
+   "room": "Mech Armory",
    "at": [
-    494,
-    755
+    664,
+    850
    ],
    "key": 3
   },
   "rescue": {
-   "room": "Troop Bay",
+   "room": "Mech Armory",
    "at": [
-    494,
-    755
+    664,
+    850
    ],
    "key": 3
   }
  },
+ "room_guards": {
+  "Mech Armory": 2,
+  "Flight Control": 2,
+  "Barracks 4": 2
+ },
  "room_level": {
-  "Bridge": 2,
-  "Sensors Suite": 0,
-  "Command & Control": 0,
-  "Troop Bay": 3,
-  "Vehicle / Dropship Bay": 0,
-  "Engineering Deck": 0,
-  "Reactor Core": 0,
-  "Engine Room": 2,
-  "Sensor Store A": 0,
-  "Sensor Store B": 0,
-  "Briefing Room": 0,
-  "Comms Center": 0,
-  "Armory": 0,
-  "Medbay": 0,
-  "Barracks A": 0,
-  "Barracks B": 0,
-  "Ready Room A": 0,
-  "Ready Room B": 0,
-  "Lockers A": 0,
-  "Lockers B": 0,
-  "Deploy Bay A": 0,
-  "Deploy Bay B": 1,
-  "Maint. Bay": 0,
-  "Supply Depot": 0
+  "Mech Bay": 0,
+  "Hangar Bay": 0,
+  "Mech Armory": 3,
+  "Assault Staging": 0,
+  "Engine Control": 0,
+  "Parts Store": 0,
+  "Troop Armory 3": 0,
+  "Troop Armory 2": 2,
+  "Engine Room": 0,
+  "Barracks 5": 0,
+  "Barracks 4": 2,
+  "Pilot Lockers": 0,
+  "Flight Control": 1
+ },
+ "elevators": [
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper"
+   ],
+   "at": [
+    482,
+    558
+   ],
+   "label": "CORE LIFT",
+   "need": {}
+  },
+  {
+   "decks": [
+    "lower2",
+    "lower",
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    828,
+    893
+   ],
+   "label": "LIFT B",
+   "need": {
+    "upper2": 3
+   }
+  },
+  {
+   "decks": [
+    "main",
+    "upper",
+    "upper2"
+   ],
+   "at": [
+    341,
+    1248
+   ],
+   "label": "LIFT C",
+   "need": {
+    "upper2": 3
+   }
+  }
+ ],
+ "deck_names": {
+  "lower2": "LOWER 2 - BARRACKS",
+  "lower": "LOWER - DROP PODS / MESS",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER - CREW / CIC",
+  "upper2": "UPPER 2 - BRIDGE"
  }
 }
