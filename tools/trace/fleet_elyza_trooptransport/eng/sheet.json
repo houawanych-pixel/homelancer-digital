@@ -121,6 +121,7 @@
    "_mech": 9.0,
    "Hangar Bay": 12.0,
    "Bridge": 3.4
-  }
+  },
+  "glb": "assets/ships/fleet/elyza_fleet_trooptransport.glb"
  }
 }

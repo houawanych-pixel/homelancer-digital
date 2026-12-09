@@ -46,6 +46,43 @@ cols = np.where(sm.any(0))[0]
 TOPZ = {int(c): (ZPX - (sy0 + np.argmax(sm[:, c]))) / PPM for c in cols}
 def hull_top_z(xm):
     c = int(round(xm * PPM + X0)); c = min(max(c, cols.min()), cols.max()); return TOPZ.get(c, 0.0)
+BOTZ = {int(c): (ZPX - (sy0 + sm.shape[0] - 1 - np.argmax(sm[::-1, c]))) / PPM for c in cols}
+# the hull in 3D from both views (not the top view pushed up): at every point inside the top outline the hull is as
+# tall as the side view says at that station, rounded off toward the outline (full height on the deepest line, none at the rim)
+GR = float(RS.get("grid", 0.2)); ZMID = float(RS.get("z_mid", 24.5))
+gx = np.arange(HULL_TOP[:, 0].min() - 1, HULL_TOP[:, 0].max() + 1 + GR, GR); gy = np.arange(HULL_TOP[:, 1].min() - 1, HULL_TOP[:, 1].max() + 1 + GR, GR)
+mk = np.zeros((len(gy), len(gx)), np.uint8)
+cv2.fillPoly(mk, [np.round(np.c_[(HULL_TOP[:, 0] - gx[0]) / GR, (HULL_TOP[:, 1] - gy[0]) / GR]).astype(np.int32)], 1)
+ZTOP = np.full(mk.shape, -np.inf); ZBOT = np.full(mk.shape, np.inf)
+if RS.get("glb"):
+    # the ship's own model is the hull: its outer skin seen from above and from below, at the sheet's scale
+    # (model: nose at -Z, up +Y; sheet: x from the stern, port is minus y)
+    import trimesh
+    gm = trimesh.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", RS["glb"]), force="mesh")
+    V = np.array(gm.vertices); F = np.array(gm.faces); sc = (HULL_TOP[:, 0].max() - HULL_TOP[:, 0].min()) / (V[:, 2].max() - V[:, 2].min())
+    P = np.c_[(V[:, 2].max() - V[:, 2]) * sc + HULL_TOP[:, 0].min(), -V[:, 0] * sc, (V[:, 1] - V[:, 1].min()) * sc + HULL_SIDE[:, 1].min()]
+    for tri in P[F]:
+        j0, j1 = int(np.floor((tri[:, 0].min() - gx[0]) / GR)), int(np.ceil((tri[:, 0].max() - gx[0]) / GR))
+        i0, i1 = int(np.floor((tri[:, 1].min() - gy[0]) / GR)), int(np.ceil((tri[:, 1].max() - gy[0]) / GR))
+        j0, i0 = max(j0, 0), max(i0, 0); j1, i1 = min(j1, len(gx) - 1), min(i1, len(gy) - 1)
+        if j1 < j0 or i1 < i0: continue
+        X, Y = np.meshgrid(gx[j0:j1 + 1], gy[i0:i1 + 1])
+        (ax_, ay_, az_), (bx_, by_, bz_), (cx_, cy_, cz_) = tri
+        den = (by_ - cy_) * (ax_ - cx_) + (cx_ - bx_) * (ay_ - cy_)
+        if abs(den) < 1e-9: continue
+        w0 = ((by_ - cy_) * (X - cx_) + (cx_ - bx_) * (Y - cy_)) / den; w1 = ((cy_ - ay_) * (X - cx_) + (ax_ - cx_) * (Y - cy_)) / den; w2 = 1 - w0 - w1
+        ins = (w0 >= -0.02) & (w1 >= -0.02) & (w2 >= -0.02)
+        if not ins.any(): continue
+        Z = w0 * az_ + w1 * bz_ + w2 * cz_
+        zt = ZTOP[i0:i1 + 1, j0:j1 + 1]; zb = ZBOT[i0:i1 + 1, j0:j1 + 1]
+        zt[ins] = np.maximum(zt[ins], Z[ins]); zb[ins] = np.minimum(zb[ins], Z[ins])
+    mk = np.isfinite(ZTOP).astype(np.uint8); mk = ndi.binary_closing(mk, iterations=2).astype(np.uint8) & np.isfinite(ZTOP)
+    ZTOP = np.where(mk > 0, ZTOP, np.nan); ZBOT = np.where(mk > 0, ZBOT, np.nan)
+    HULL_MODEL = (P, F)
+def hull_z(x, y):
+    i = int(round((y - gy[0]) / GR)); j = int(round((x - gx[0]) / GR))
+    if i < 0 or j < 0 or i >= len(gy) or j >= len(gx) or not mk[i, j]: return ZMID, ZMID
+    return float(ZTOP[i, j]), float(ZBOT[i, j])
 LEN = HULL_TOP[:, 0].max() - HULL_TOP[:, 0].min(); BEAM = HULL_TOP[:, 1].max() - HULL_TOP[:, 1].min()
 HGT = HULL_SIDE[:, 1].max() - HULL_SIDE[:, 1].min()
 
@@ -64,7 +101,8 @@ def profile(r):
     """side profile of the room (x, z): flat floor, ceiling at its height but never above the hull's inside"""
     x0, x1 = r["pts"][:, 0].min(), r["pts"][:, 0].max()
     xs = np.linspace(x0, x1, 40)
-    top = np.array([min(r["fz"] + r["h"], hull_top_z(x) - SKIN) for x in xs])
+    yc = (r["pts"][:, 1].min() + r["pts"][:, 1].max()) / 2
+    top = np.array([min(r["fz"] + r["h"], hull_z(x, yc)[0] - SKIN) for x in xs])
     top = np.maximum(top, r["fz"] + 2.2)
     # straighten: the ceiling is flat where it can be, and one straight slope where the hull cuts it
     full = r["fz"] + r["h"]
@@ -100,8 +138,10 @@ def clean(ax):
 
 def card(fig, gs, r):
     pts = r["pts"]; x0, x1, y0, y1 = pts[:, 0].min(), pts[:, 0].max(), pts[:, 1].min(), pts[:, 1].max()
-    L, W = x1 - x0, y1 - y0; col = colour(r["kind"]); prof, cut = profile(r); prof = np.array(prof)
-    hmax, hmin = prof[:, 1].max() - r["fz"], min(prof[-1][1], prof[2][1]) - r["fz"]
+    L, W = x1 - x0, y1 - y0; col = colour(r["kind"]); prof, _c = profile(r); prof = np.array(prof)
+    cz = [hull_z(x, y)[0] - SKIN - r["fz"] for x, y in pts]; bz = [r["fz"] - hull_z(x, y)[1] - SKIN for x, y in pts]
+    hmax = min(r["h"], max(max(cz), 2.2)); hmin = max(min(min(cz), r["h"]), 0.0); cut = hmin < r["h"] - 0.05
+    r["low"] = hmin; r["floor_gap"] = min(bz)
     pad = max(L, W, hmax) * 0.22 + 1.2
     # top view
     ax = fig.add_subplot(gs[0]); clean(ax)
@@ -120,14 +160,15 @@ def card(fig, gs, r):
     figure(ax, x0 + min(0.8, L * 0.2), r["fz"], PILOT_H, "pilot", "white")
     if r["kind"] == "mech" or hmax >= MECH_H: figure(ax, x0 + min(4.0, L * 0.45), r["fz"], MECH_H, "mech", "#ff9d3c")
     dim(ax, (x1 + pad * 0.45, r["fz"]), (x1 + pad * 0.45, r["fz"] + hmax), "%.1f m" % hmax, rotation=90)
-    if cut: ax.text(x0, r["fz"] + hmax + pad * 0.45, "ceiling follows the hull: %.1f m at the low end" % hmin, color="#ffb86b", fontsize=7, va="center")
+    if cut: ax.text(x0, r["fz"] + hmax + pad * 0.45, ("ceiling follows the hull: %.1f m at its lowest corner" % hmin) if hmin >= 2.0 else ("DOES NOT FIT: the hull leaves %.1f m here" % hmin), color="#ffb86b", fontsize=7, va="center")
     ax.set_title("SIDE", color="#8fa3b8", fontsize=8, loc="left", pad=2)
     # isometric view of the room
     ax = fig.add_subplot(gs[2]); clean(ax)
     fl = [iso(x, y, r["fz"]) for x, y in pts]
     ax.add_patch(MP(fl, closed=True, fc=col + "33", ec=col, lw=1.0))
     def top_z(x): return float(np.interp(x, [p[0] for p in sorted([tuple(q) for q in prof[2:]])], [p[1] for p in sorted([tuple(q) for q in prof[2:]])]))
-    tp = [iso(x, y, top_z(x)) for x, y in pts]
+    def ceil_at(x, y): return max(r["fz"] + 2.2, min(r["fz"] + r["h"], hull_z(x, y)[0] - SKIN))
+    tp = [iso(x, y, ceil_at(x, y)) for x, y in pts]
     for (a, b) in zip(fl, tp): ax.plot([a[0], b[0]], [a[1], b[1]], color=col, lw=0.8)
     ax.add_patch(MP(tp, closed=True, fc=col + "22", ec=col, lw=1.4))
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -164,7 +205,7 @@ def deck_sheet(dk):
         y = outer[i].get_position(fig).y1
         fig.text(0.02, y + 0.22 / (1.2 + 3.1 * n), "%s    %s room    %.1f x %.1f x %.1f m%s" % (r["name"].upper(), {"mech": "MECH", "lift": "LIFT"}.get(r["kind"], "PILOT"), L, W, H, "   (sloped ceiling)" if cut else ""),
                  color=colour(r["kind"]), fontsize=11, weight="bold", va="bottom")
-        rows.append((dk, r["name"], r["kind"], round(L, 1), round(W, 1), round(H, 1), cut))
+        rows.append((dk, r["name"], r["kind"], round(L, 1), round(W, 1), round(H, 1), bool(cut), round(r["low"], 1), round(r["floor_gap"], 1)))
     p = os.path.join(OUT, "%s - rooms - %s.png" % (RS["file"], dk)); fig.savefig(p, dpi=105, facecolor=BG); plt.close(fig); print(p, n, "rooms")
     return rows
 
@@ -208,6 +249,8 @@ def ship_sheet():
     p = os.path.join(OUT, "%s - ship and decks.png" % RS["file"]); fig.savefig(p, dpi=105, facecolor=BG); plt.close(fig); print(p)
 
 os.makedirs(OUT, exist_ok=True)
+np.savez_compressed(os.path.join(OUT, "hull_field.npz"), gx=gx, gy=gy, mask=mk, ztop=ZTOP, zbot=ZBOT, hull_top=HULL_TOP, hull_side=HULL_SIDE)
+json.dump({"skin": SKIN, "floor_z": FLOOR, "decks": DECKS, "deck_names": DNAME, "rooms": [{"deck": r["deck"], "name": r["name"], "kind": r["kind"], "fz": r["fz"], "h": r["h"], "pts": r["pts"].tolist()} for r in ROOMS]}, open(os.path.join(OUT, "build.json"), "w"))
 print("hull %.1f x %.1f x %.1f m" % (LEN, BEAM, HGT))
 ship_sheet()
 allrows = []
