@@ -3638,8 +3638,39 @@ func _update_cutter(_dt: float) -> void:
 	im.surface_end()
 var _board_alarm: Array = []
 var _board_path: Node3D = null
+## v13.416 (owner: "add a key card door scene for the pilot's room ... a camera view of your character moving into the
+## door ... using a key card to get in"): on foot at a card door (and the first pilot door of a boarding) the camera
+## cuts to the side, the pilot reaches out to the reader (the real "interact" clip), the door opens, you go on.
+var card_scene := {}
+var card_scenes := 0
+func _card_scene_step(dt: float) -> void:
+	if card_scene.is_empty(): return
+	var d: Dictionary = card_scene["d"]
+	card_scene["t"] = float(card_scene["t"]) + dt
+	var t := float(card_scene["t"])
+	var dur := float(card_scene["dur"])
+	var to: Vector3 = (d["center"] as Vector3) - player.global_position
+	to.y = 0.0
+	if to.length() > 0.5: _face(to.normalized())
+	vel = Vector3.ZERO
+	if pilot_rig != null and is_instance_valid(pilot_rig.body): pilot_rig.act("interact", t / dur)
+	if t >= dur * 0.5 and not bool(card_scene.get("said", false)):
+		card_scene["said"] = true
+		var need := int(card_scene["need"])
+		message.emit("%s CARD ACCEPTED" % ShipInterior.KEY_NAME[need] if need > 0 else "ACCESS GRANTED")
+		Sfx.play("button", -3.0, 1.6)
+	if t >= dur:
+		card_scene = {}
+		controls = true
+
+func _door_is_pilot(d: Dictionary) -> bool:
+	for rk in d.get("rooms", []):
+		if bool((Boarding.ROOMS.get(rk, {}) as Dictionary).get("pilot", false)): return true
+	return false
+
 func _board_doors(dt: float) -> void:
 	var pp := player.global_position
+	_card_scene_step(dt)
 	_update_cutter(dt)
 	for d in board_doors:
 		if d.has("wreck"):   # v13.73: a doorway jammed open behind wreckage: the wreck is the wall until it's cut
@@ -3657,6 +3688,14 @@ func _board_doors(dt: float) -> void:
 			board["card_msg"] = 4.0
 			message.emit("%s CARD NEEDED: a guard on this ship carries it%s." % [ShipInterior.KEY_NAME[need], " (or punch the code in at the floor pad)" if d.has("pads") else ""])
 		var want := 0.0 if shut or not near else 1.0
+		if card_scene.is_empty() and want > 0.0 and float(d["open"]) < 0.05 and not d.has("card_seen") and (escape_pilot or on_foot) and pilot_rig != null and controls \
+				and Vector2(pp.x - (d["center"] as Vector3).x, pp.z - (d["center"] as Vector3).z).length() < Data.PILOT_H * 5.0 \
+				and (need > 0 or (card_scenes == 0 and _door_is_pilot(d))):
+			d["card_seen"] = true
+			card_scenes += 1
+			card_scene = {"d": d, "t": 0.0, "dur": Data.CARD_SCENE_T, "need": need}
+			controls = false
+		if not card_scene.is_empty() and is_same(card_scene["d"], d): want = 0.0 if float(card_scene["t"]) < float(card_scene["dur"]) * 0.55 else 1.0
 		d["open"] = move_toward(float(d["open"]), want, dt * (Data.STATION_DOOR_SPEED if _streams() else 1.6))   # v13.233: station doors slide slower (time for the next rooms)
 		# v13.177 (owner: "I didn't see the colour doors for the different access"): a card door's whole panel wears its
 		# card's colour (yellow / orange / red) until you can go through; a locked / sealed one is red
@@ -13599,6 +13638,19 @@ func _update_camera(dt: float, snap: bool) -> void:
 	if is_instance_valid(player): _cam_prev_ship = player.global_position
 	if not door_film.is_empty() and is_instance_valid(cam):   # v13.333
 		_door_film(dt)
+		return
+	if not card_scene.is_empty() and is_instance_valid(cam) and is_instance_valid(player):   # v13.416: the key-card scene: over the shoulder, from the side
+		var cc: Vector3 = (card_scene["d"] as Dictionary)["center"]
+		var p0 := player.global_position
+		var fw := Vector3(cc.x - p0.x, 0.0, cc.z - p0.z)
+		fw = fw.normalized() if fw.length() > 0.5 else Vector3(0, 0, -1)
+		var rt := fw.cross(Vector3.UP)
+		var hh: float = esc_h()
+		var feet := p0 - Vector3(0, Data.PILOT_FEET_BELOW, 0)   # (the pilot's body stands this far under the player point)
+		var cpos := feet - fw * hh * 1.7 + rt * hh * 1.1 + Vector3(0, hh * 0.95, 0)
+		cam.global_position = cam.global_position.lerp(cpos, clampf(dt * 7.0, 0.0, 1.0))
+		var look := feet + fw * hh * 0.9 + Vector3(0, hh * 0.7, 0)
+		if cam.global_position.distance_to(look) > 0.5: cam.look_at(look, Vector3.UP)
 		return
 	if not dock_film.is_empty() and is_instance_valid(cam):   # v13.391
 		_dock_film(dt)

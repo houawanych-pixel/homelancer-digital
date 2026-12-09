@@ -3271,6 +3271,37 @@ func _run() -> void:
 		await _capture("preview_aboard")
 		_finish_group()
 		return
+	if _flag("HL_CARDSCENE"):   # v13.416: the key-card door scene (on foot at a pilot door)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship("imperium_capital", "visit", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
+		await _wait(1.5)
+		var s := _sp()
+		if Data.FLEET_MECH: s.eject(); await _wait(0.8)
+		var dd := {}
+		for d in s.board_doors:
+			if s._door_is_pilot(d) and int(d.get("key", 0)) == 0 and not d.has("wreck") and absf((d["center"] as Vector3).y - s.player.global_position.y) < 40.0: dd = d; break
+		var c: Vector3 = dd["center"] if not dd.is_empty() else Vector3.ZERO
+		var off := Vector3(Data.PILOT_H * 3.0, 0, 0) if str(dd.get("axis", "x")) == "x" else Vector3(0, 0, Data.PILOT_H * 3.0)
+		var started := false
+		for sgn in [1.0, -1.0]:
+			s.player.global_position = c + off * sgn + Vector3(0, 3.0, 0)
+			s.vel = Vector3.ZERO
+			await _until(func(): return not s.card_scene.is_empty(), 2.0)
+			if not s.card_scene.is_empty(): started = true; break
+		_check("card scene: on foot at a pilot door the scene starts, controls held", started and not s.controls, str(dd.get("rooms", [])))
+		await _wait(Data.CARD_SCENE_T * 0.45)
+		await _capture("card_scene_reach")
+		await _wait(Data.CARD_SCENE_T * 0.35)
+		await _capture("card_scene_open")
+		await _until(func(): return s.card_scene.is_empty(), 4.0)
+		await _wait(0.6)
+		_check("card scene: it ends, the door is open, controls back", s.card_scene.is_empty() and s.controls and float(dd.get("open", 0.0)) > 0.5, str(dd.get("open", 0.0)))
+		await _capture("card_scene_after")
+		_finish_group()
+		return
 	if _flag("HL_ROOMLOOK"):   # v13.409: stand in named rooms of a fleet ship and look round (HL_ROOMLOOK_SHIP, HL_ROOMLOOK="ARMORY,BARRACKS")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

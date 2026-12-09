@@ -103,6 +103,8 @@ static func move_pose(kind: String, f: float) -> Array:
 			return [p, -turn if kind == "flip" else turn]
 		"roll":
 			return [sample("ual_roll", 0.1 + f * 1.25), 0.0]
+		"interact":   # v13.416: the hand out to a panel / card reader (the real "interact" clip, start to end)
+			return [sample("ual_interact", f * (length("ual_interact") - 0.02)), 0.0]
 	return [{}, 0.0]
 
 ## Bone names on the different humanoid rigs, ours first.
