@@ -91,5 +91,36 @@
     1190
    ]
   ]
+ },
+ "room_sheets": {
+  "title": "ELYZA TROOP TRANSPORT",
+  "file": "Elyza Troop Transport",
+  "px_per_m": 29.03,
+  "x0": 120,
+  "ax": 483.5,
+  "y0": 40.0,
+  "nose": 2209,
+  "cys": 644.0,
+  "side_rows": [
+   2150,
+   3270
+  ],
+  "z0_row": 3224,
+  "pitch": 4.0,
+  "skin": 0.6,
+  "floor_z": {
+   "lower2": 14.0,
+   "lower": 18.0,
+   "main": 22.0,
+   "upper": 26.0,
+   "upper2": 30.0
+  },
+  "height": {
+   "_pilot": 3.0,
+   "_lift": 4.0,
+   "_mech": 9.0,
+   "Hangar Bay": 12.0,
+   "Bridge": 3.4
+  }
  }
 }
