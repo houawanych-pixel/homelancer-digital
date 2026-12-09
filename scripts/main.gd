@@ -723,6 +723,25 @@ func _board_job_spawn(j: Dictionary) -> void:
 	j["spot"]["pos"] = SystemBuilder.inside_cells(j["spot"]["pos"])   # v13.146 (owner: "no mission ever goes off the map"): never in the border squares
 	var pt: Dictionary = j["spot"]
 	board_ship = SpaceSystem._fleet_standin(e)
+	# v13.412 (owner: "when I got to the ship, it wasn't a GLB ship, but a plain ship"): the model comes in the fleet
+	# pack; if that hasn't landed yet, ask for it and swap the flat stand-in for the real ship when it does
+	if FleetCatalog.has_model(str(e["id"])) and not FleetCatalog.model_ready(str(e["id"])):
+		var pk0 := FleetCatalog.pack_of(str(e["faction"]))
+		Packs.request(pk0)
+		var ship0: Node3D = board_ship
+		var swap := func(pk: String) -> void:
+			if pk != pk0 or not is_instance_valid(ship0) or not FleetCatalog.model_ready(str(e["id"])): return
+			var fresh := SpaceSystem._fleet_standin(e)
+			for ch in ship0.get_children():
+				if ch is CollisionObject3D or ch is Area3D: continue
+				ch.queue_free()
+			for ch in fresh.get_children():
+				fresh.remove_child(ch)
+				ship0.add_child(ch)
+			for mk in ["radius", "hit_half", "placeholder"]:
+				if fresh.has_meta(mk): ship0.set_meta(mk, fresh.get_meta(mk))
+			fresh.queue_free()
+		Packs.pack_ready.connect(swap)
 	board_ship.name = str(e["name"]).validate_node_name()   # v13.10: its own name on the GPS (it is the mission)
 	board_ship.set_meta("kind", "board_target")
 	space.add_child(board_ship)
