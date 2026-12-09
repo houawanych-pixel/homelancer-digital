@@ -874,7 +874,7 @@ func _objective() -> String:
 func _on_hud(id: String) -> void:
 	if state != "flight": return
 	if hud.fl_tap(id): return   # v6.7: the contact list and ship panel
-	if id in ["start", "select", "pm_resume", "pm_tips"] or id.begins_with("pm_slot_"):   # v11.25 (owner): the pause menu
+	if id in ["start", "select", "pm_resume", "pm_tips", "pm_prev_pick", "pm_prev_go"] or id.begins_with("pm_slot_"):   # v11.25 (owner): the pause menu
 		_pause_input(id)
 		return
 	if space.cloaked and not (id in ["hold", "cloak", "kill", "engine_kill", "view", "radar", "fullscreen", "scan", "scan_close", "hangup", "side_l", "side_r", "call_pick"]):   # v10.6 (owner): cloaked, every tool is locked: you only fly and look around
@@ -2588,12 +2588,29 @@ func set_paused(on: bool) -> void:
 	if space != null: space.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	hud.queue_redraw()
 
+## v13.411: the ships PREVIEW DECKS can walk: every fleet ship with decks built, the Imperium's first.
+func preview_ships() -> Array:
+	var out: Array = []
+	for id in FleetCatalog.all():
+		if fleet_deck_ready(str(id)): out.append(str(id))
+	out.sort_custom(func(a, b): return (0 if str(a).begins_with("imperium") else 1) < (0 if str(b).begins_with("imperium") else 1) if str(a).begins_with("imperium") != str(b).begins_with("imperium") else str(a) < str(b))
+	return out
+
 func _pause_input(id: String) -> void:
 	if id in ["start", "select"]: set_paused(not hud.pause_menu)
 	elif id == "pm_resume": set_paused(false)
 	elif id == "pm_tips":   # v12.61: Evee's tips on / off
 		GS.tips_on = not GS.tips_on
 		hud.flash_message("Evee's tips: %s" % ("ON (until you know them)" if GS.tips_on else "OFF"))
+	elif id == "pm_prev_pick":   # v13.411: the next ship with decks built (the Imperium's first)
+		var ids: Array = preview_ships()
+		if not ids.is_empty(): hud.preview_pick = str(ids[(ids.find(hud.preview_pick) + 1) % ids.size()])
+	elif id == "pm_prev_go":   # v13.411 (owner): straight onto that ship's decks as a guest: calm, no guards after you; back to the bay to leave
+		if not fleet_deck_ready(hud.preview_pick): hud.flash_message("That ship's decks aren't built yet.")
+		elif space.boarding or space.surface_mode: hud.flash_message("PREVIEW works from open space: leave here first.")
+		else:
+			set_paused(false)
+			board_fleet_ship(hud.preview_pick, "visit", {})
 	elif id.begins_with("pm_slot_"):
 		var k := int(id.substr(8))
 		var order: Array = Data.SLOT_ITEMS.keys()

@@ -3250,6 +3250,27 @@ func _run() -> void:
 			_check("%s flies top up (up %.2f)" % [v["id"], vn.global_transform.basis.y.y], vn.global_transform.basis.y.y > 0.9, "")
 		_finish_group()
 		return
+	if _flag("HL_PREVIEW"):   # v13.411: the pause menu's PREVIEW DECKS button
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main._on_hud("start")
+		await _wait(0.5)
+		await _capture("preview_menu")
+		var ids: Array = main.preview_ships()
+		_check("preview: the pause menu lists ships with decks (%d), the Imperium capital first" % ids.size(), ids.size() > 1 and str(ids[0]).begins_with("imperium") and main.hud.preview_pick == "imperium_capital", str(ids.slice(0, 4)))
+		main._on_hud("pm_prev_pick")
+		var nxt: String = main.hud.preview_pick
+		main.hud.preview_pick = "imperium_capital"
+		_check("preview: tap the ship name = the next ship", nxt != "imperium_capital", nxt)
+		main._on_hud("pm_prev_go")
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
+		await _wait(2.0)
+		var sp := _sp()
+		_check("preview: aboard the Imperium capital as a guest, not paused", sp.boarding and str(sp.board["fleet"]["kind"]) == "visit" and not main.hud.pause_menu, str(sp.board["fleet"]["kind"]))
+		await _capture("preview_aboard")
+		_finish_group()
+		return
 	if _flag("HL_ROOMLOOK"):   # v13.409: stand in named rooms of a fleet ship and look round (HL_ROOMLOOK_SHIP, HL_ROOMLOOK="ARMORY,BARRACKS")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

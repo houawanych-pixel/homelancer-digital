@@ -859,6 +859,7 @@ const DOWN_KEEP := ["start", "select", "goto", "dock", "board", "target", "scan"
 ## v11.25 (owner): the pause menu (START / SELECT): the flight stops; each weapon slot can take any weapon (the NUKE
 ## too); RESUME carries on.
 var pause_menu := false
+var preview_pick := "imperium_capital"   # v13.411: the ship the pause menu's PREVIEW DECKS walks
 func pause_rect() -> Rect2:
 	var w := minf(S.x - 40.0, 620.0)
 	var h := minf(S.y - 40.0, 380.0)
@@ -871,6 +872,9 @@ func _pause_buttons() -> void:
 	for k in GS.slots.size():
 		buttons["pm_slot_%d" % k] = Rect2(r.position.x + 10.0 + k * (bw + 10.0), r.position.y + 110.0, bw, 120.0)
 	buttons["pm_resume"] = Rect2(r.position.x + r.size.x * 0.5 - 120.0, r.end.y - 74.0, 240.0, 56.0)
+	# v13.411 (owner: "a preview check button. It'll be faster"): pick a ship (tap = the next one) and walk its decks as a guest
+	buttons["pm_prev_pick"] = Rect2(r.position.x + 12.0, r.end.y - 136.0, r.size.x - 24.0 - 190.0, 50.0)
+	buttons["pm_prev_go"] = Rect2(r.end.x - 12.0 - 180.0, r.end.y - 136.0, 180.0, 50.0)
 	buttons["pm_tips"] = Rect2(r.position.x + 12.0, r.end.y - 74.0, minf(150.0, r.size.x * 0.5 - 136.0), 56.0)   # v12.61: Evee's tips on / off
 
 func _draw_pause() -> void:
@@ -893,6 +897,9 @@ func _draw_pause() -> void:
 		_prompt_btn(buttons["pm_resume"], "RESUME", GREEN, held.has("pm_resume"))
 	if buttons.has("pm_tips"):
 		_prompt_btn(buttons["pm_tips"], "TIPS: %s" % ("ON" if GS.tips_on else "OFF"), CYAN, held.has("pm_tips"))
+	if buttons.has("pm_prev_pick"):
+		_prompt_btn(buttons["pm_prev_pick"], "SHIP: %s  (tap: next)" % str(FleetCatalog.get_entry(preview_pick).get("name", preview_pick)).to_upper(), Color(0.75, 0.4, 1.0), held.has("pm_prev_pick"))
+		_prompt_btn(buttons["pm_prev_go"], "PREVIEW DECKS", GOLD, held.has("pm_prev_go"))
 
 ## START / SELECT under the radar: little angled tabs.
 func _draw_start_select() -> void:
