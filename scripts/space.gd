@@ -2171,7 +2171,8 @@ func setup_boarding(info: Dictionary) -> void:
 	_board_tint = tint
 	_built_decks = {}
 	var dy0 := INF
-	if Boarding.STACKED and bool(Boarding.INFO.get("station", false)):   # v13.227: a station builds the deck you start on; the others when you ride a lift to them
+	var many_decks: bool = ((Boarding.INFO.get("fleet", {}) as Dictionary).get("decks", {}) as Dictionary).size() >= 4   # v13.414 (owner: "the deck that you're going to start on ... using the elevator as a loading screen, like Metal Gear Solid"): a big ship too
+	if Boarding.STACKED and (bool(Boarding.INFO.get("station", false)) or many_decks):   # v13.227: a station builds the deck you start on; the others when you ride a lift to them
 		dy0 = Boarding.deck_y(Boarding.START_AT)
 		_built_decks[dy0] = true
 	var built: Dictionary = Boarding.build(root, tint, dy0)
