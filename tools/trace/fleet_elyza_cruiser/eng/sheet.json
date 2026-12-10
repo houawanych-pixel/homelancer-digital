@@ -186,6 +186,16 @@
    "upper3": 34.0,
    "upper4": 38.0
   },
-  "mech_clear_m": 7.0
+  "mech_clear_m": 7.0,
+  "lift_names": {
+   "Lift A": [
+    -0.2,
+    51.0
+   ],
+   "Core Lift": [
+    -0.1,
+    37.0
+   ]
+  }
  }
 }

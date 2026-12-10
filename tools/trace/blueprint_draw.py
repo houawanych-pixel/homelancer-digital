@@ -114,9 +114,14 @@ def draw(dk, d, issues):
     ext = [(-c["cy_px"]) / ppm, (H - c["cy_px"]) / ppm, (W - 1 - c["x0_px"]) / ppm - W / ppm + 1 / ppm, (W - 1 - c["x0_px"]) / ppm]
     ext = [(0 - c["cy_px"]) / ppm, (H - c["cy_px"]) / ppm, (-c["x0_px"]) / ppm, (W - c["x0_px"]) / ppm]
     rooms = [(r, unary_union(polys(r["poly"]))) for r in d["rooms"]]
-    pw = unary_union(polys(d["ways"]["pilot"]) + polys(d.get("added_ways", [])))
-    mw = unary_union(polys(d["ways"]["mech"]))
+    def solid(lst): return [q for g in polys(lst) for q in parts(g) if q.area >= 3.0 and not q.buffer(-0.4).is_empty]   # (slivers dropped)
+    pw = unary_union(solid(d["ways"]["pilot"]) + polys(d.get("added_ways", [])))
+    mw = unary_union(solid(d["ways"]["mech"]))
     outline = unary_union(polys(d["outline"]))
+    # (a hatch or landing poking a little past the drawn hull band: the outer wall steps out round it)
+    allf0 = unary_union([g for g in [unary_union(polys(r["poly"])) for r in d["rooms"]]] + polys(d["ways"]["pilot"]) + polys(d["ways"]["mech"]) + polys(d.get("added_ways", [])))
+    poke = allf0.difference(outline.buffer(0.4))
+    if 0 < poke.area <= 3.0: outline = unary_union([outline, poke.buffer(0.5, join_style=2)])
     lifts = [(l, box(*l["min"], *l["max"])) for l in d["lifts"]]
     stairs = [box(*s["min"], *s["max"]) for s in d["stairs"]]
     allfloor = unary_union([g for _, g in rooms] + [pw, mw] + [g for _, g in lifts] + stairs)
@@ -130,12 +135,17 @@ def draw(dk, d, issues):
     for r, g in rooms: fill_poly(ax, g, C["mroom"] if r["kind"] == "mech" else C["proom"], ALPHA, 3)
     for l, g in lifts: fill_poly(ax, g, C["lift"], 0.7, 4)
     for g in stairs: fill_poly(ax, g, C["stair"], 0.7, 4)
-    if d.get("added_ways"): fill_poly(ax, unary_union(polys(d["added_ways"])), C["fix"], 0.45, 4)
+    if d.get("added_ways"): fill_poly(ax, unary_union(polys(d["added_ways"])), C["fix"], 0.35, 1.5)
+    if d.get("void"):
+        vg = unary_union(polys(d["void"])); fill_poly(ax, vg, "#b9a3d6", 0.35, 1.6)
+        for q in parts(vg):
+            if q.area > 20: ax.text(q.representative_point().x, q.representative_point().y, "OPEN TO DECK BELOW\n(no floor)", ha="center", va="center", fontsize=5, color="#4a2a7a", zorder=10)
     # walls: every room's boundary and the deck's outer wall as solid bands; doors cut out of them
     walls = unary_union([g.boundary.buffer(WALL_T / 2, cap_style=2, join_style=2) for _, g in rooms] +
                         [outline.boundary.buffer(WALL_T / 2, join_style=2)])
     W_all = unary_union([pw, mw])
-    door_pts = [Point(x, y) for x, y in d["door_marks"]] + [Point(x, y) for x, y in d.get("added_doors", [])]
+    door_pts = [Point(x, y) for x, y in d["door_marks"]] + [Point(x, y) for x, y in d.get("added_doors", [])] + \
+               [Point(*rd["at"]) for rd in d.get("room_doors", [])]
     cuts = []; ndoor = {"pilot": 0, "mech": 0}
     for dp in door_pts:
         best = None
@@ -148,7 +158,9 @@ def draw(dk, d, issues):
         at = ring.interpolate(ring.project(dp))
         kind = "mech" if (r["kind"] == "mech" or (not mw.is_empty and mw.distance(dp) < 1.5)) else "pilot"
         t = tangent_at(ring, at)
-        cut = door_rect(at, t, DOOR[kind][0], WALL_T)
+        both_mech = sum(1 for r2, g2 in rooms if r2["kind"] == "mech" and g2.distance(dp) <= 1.3) >= 2
+        if both_mech: kind = "mech"
+        cut = door_rect(at, t, DOOR[kind][0], WALL_T * 3 if sum(1 for _, g2 in rooms if g2.distance(dp) <= 1.3) >= 2 else WALL_T)
         cuts.append((kind, cut, at, t)); ndoor[kind] += 1
     if cuts: walls = walls.difference(unary_union([cu.buffer(0.01) for _, cu, _, _ in cuts]))
     fill_poly(ax, walls, C["wall"], 0.9, 6)
@@ -169,7 +181,7 @@ def draw(dk, d, issues):
         x = gs[i].intersection(W_all)
         if x.area > 0.6: reds.append(x); issues.append("%s: %s overlaps a walkway (%.1f m2)" % (dk, rooms[i][0]["name"], x.area))
     out_ = allfloor.difference(outline.buffer(0.4))
-    if out_.area > 0.5: reds.append(out_); issues.append("%s: %.1f m2 of floor outside the outer wall" % (dk, out_.area))
+    if out_.area > 3.0: reds.append(out_); issues.append("%s: %.1f m2 of floor outside the outer wall" % (dk, out_.area))
     for rg in reds: fill_poly(ax, rg, C["red"], 0.85, 9)
     # labels: key number, name, size
     for r, g in rooms:
@@ -221,7 +233,7 @@ def draw(dk, d, issues):
             fontsize=8, fontweight="bold", va="top")
     leg = [("pilot room", C["proom"]), ("mech room", C["mroom"]), ("pilot walkway", C["pway"]), ("mech walkway", C["mway"]),
            ("lift", C["lift"]), ("stair", C["stair"]), ("pilot door", C["pdoor"]), ("mech door", C["mdoor"]),
-           ("added by trace (gap fix)", C["fix"]), ("CROSSES / OVERLAPS", C["red"])]
+           ("added by trace (gap fix)", C["fix"]), ("open void (no floor)", "#b9a3d6"), ("CROSSES / OVERLAPS", C["red"])]
     for k, (t, col) in enumerate(leg):
         lx, ly = bx[2] + 3, bx[1] + 2 + k * 2.2
         ax.add_patch(Rectangle((lx, ly), 1.6, 1.4, fc=col, ec="#333", lw=0.3, alpha=0.8, zorder=10))

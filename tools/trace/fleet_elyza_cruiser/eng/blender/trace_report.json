@@ -1,0 +1,76 @@
+{
+ "upper4": {
+  "rooms": 19,
+  "pilot_ways": 1,
+  "mech_ways": 0,
+  "lifts": [
+   "S1",
+   "S2"
+  ],
+  "stairs": 2,
+  "door_marks": 25
+ },
+ "upper3": {
+  "rooms": 20,
+  "pilot_ways": 5,
+  "mech_ways": 0,
+  "lifts": [
+   "S1",
+   "S3",
+   "S4",
+   "S2"
+  ],
+  "stairs": 4,
+  "door_marks": 27
+ },
+ "upper2": {
+  "rooms": 21,
+  "pilot_ways": 4,
+  "mech_ways": 0,
+  "lifts": [
+   "S1",
+   "S3",
+   "S4",
+   "S2"
+  ],
+  "stairs": 4,
+  "door_marks": 37
+ },
+ "upper": {
+  "rooms": 23,
+  "pilot_ways": 6,
+  "mech_ways": 0,
+  "lifts": [
+   "S1",
+   "S3",
+   "S4",
+   "S2"
+  ],
+  "stairs": 4,
+  "door_marks": 36
+ },
+ "main": {
+  "rooms": 18,
+  "pilot_ways": 5,
+  "mech_ways": 2,
+  "lifts": [
+   "S1",
+   "S3",
+   "S4",
+   "S2"
+  ],
+  "stairs": 4,
+  "door_marks": 31
+ },
+ "lower": {
+  "rooms": 22,
+  "pilot_ways": 4,
+  "mech_ways": 0,
+  "lifts": [
+   "S1",
+   "S2"
+  ],
+  "stairs": 2,
+  "door_marks": 37
+ }
+}

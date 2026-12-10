@@ -1,0 +1,68 @@
+{
+ "decks": {
+  "upper4": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 1,
+   "lifts": [
+    "Lift B",
+    "Lift C"
+   ]
+  },
+  "upper3": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 2,
+   "lifts": [
+    "Lift B",
+    "Core Lift",
+    "Lift A",
+    "Lift C"
+   ]
+  },
+  "upper2": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 1,
+   "lifts": [
+    "Lift B",
+    "Core Lift",
+    "Lift A",
+    "Lift C"
+   ]
+  },
+  "upper": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 1,
+   "lifts": [
+    "Lift B",
+    "Core Lift",
+    "Lift A",
+    "Lift C"
+   ]
+  },
+  "main": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 1,
+   "lifts": [
+    "Lift B",
+    "Core Lift",
+    "Lift A",
+    "Lift C"
+   ]
+  },
+  "lower": {
+   "no_door": [],
+   "door_not_on_way": [],
+   "way_pieces": 1,
+   "lifts": [
+    "Lift B",
+    "Lift C"
+   ]
+  }
+ },
+ "lift_moves": [],
+ "mech_headroom": []
+}

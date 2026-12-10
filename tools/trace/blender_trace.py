@@ -121,6 +121,7 @@ def door_ticks(p, rooms_m, ways_m):
 
 DECKS = BCFG.get("order") or list(PANELS.keys())
 SHAFTS = {}
+VOTES = {}
 report = {}
 for dk in DECKS:
     y0 = PANELS[dk]; p = img[y0:y0 + PH]
@@ -129,7 +130,10 @@ for dk in DECKS:
     mk = {c: ndi.binary_opening(near(p, v, TOL.get(c, 45)), iterations=1) for c, v in COL.items()}
     # deck outline: everything drawn for this deck (not the page and not the ghost of the other decks), notches kept
     deckm = ~near(p, BG, 18) & ~near(p, GHOST, 14)
-    deckm[-170:] = False                                   # (scale bar and room key)
+    # (the scale bar and room key sit under the plan: cut below the lowest drawn floor, never through a wing tip)
+    anyfloor = mk["proom"] | mk["mroom"] | mk["pway"] | mk["mway"] | mk["lift"]
+    low = int(np.where(anyfloor.any(1))[0].max()) + 12
+    deckm[low:] = False
     deckm = ndi.binary_opening(deckm, iterations=2)
     deckm = ndi.binary_fill_holes(ndi.binary_closing(deckm, iterations=4))
     lab, n = ndi.label(deckm)
@@ -175,10 +179,23 @@ for dk in DECKS:
         yy, xx = np.where(cl == i)
         if len(xx) < 600: continue
         cx, cy = (xx.min() + xx.max()) / 2, (yy.min() + yy.max()) / 2
+        # one shaft = one spot on every deck; its letter is voted from Grok's "LIFT X" labels at the end
         nm = None
         for k, (sx, sy) in SHAFTS.items():
             if abs(sx - cx) < 40 and abs(sy - cy) < 40: nm = k
-        if nm is None: nm = "Lift " + "ABCDEFGH"[len(SHAFTS)]; SHAFTS[nm] = (cx, cy)
+        if nm is None: nm = "S%d" % (len(SHAFTS) + 1); SHAFTS[nm] = (cx, cy)
+        ry0, ry1 = max(0, yy.min() - 30), min(p.shape[0], yy.max() + 30); rx0, rx1 = max(0, xx.min() - 30), min(p.shape[1], xx.max() + 30)
+        g_ = cv2.resize(cv2.cvtColor(p[ry0:ry1, rx0:rx1].astype(np.uint8), cv2.COLOR_RGB2GRAY), None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        for rot in (None, cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE):
+            gi = g_ if rot is None else cv2.rotate(g_, rot)
+            txt_ = pytesseract.image_to_string(gi, config="--psm 11").upper()
+            for mt in re.finditer(r"LIFT ?([A-H])\b", txt_): VOTES.setdefault(nm, []).append(mt.group(1))
+            if "CORE" in txt_: VOTES.setdefault(nm, []).append("CORE")
+        if not VOTES.get(nm):    # (label further off: a wider look)
+            ry0, ry1 = max(0, yy.min() - 80), min(p.shape[0], yy.max() + 80); rx0, rx1 = max(0, xx.min() - 80), min(p.shape[1], xx.max() + 80)
+            g_ = cv2.resize(cv2.cvtColor(p[ry0:ry1, rx0:rx1].astype(np.uint8), cv2.COLOR_RGB2GRAY), None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+            for mt in re.finditer(r"LIFT ?([A-H])\b", pytesseract.image_to_string(g_, config="--psm 11").upper()):
+                VOTES.setdefault(nm, []).append("?" + mt.group(1))
         a, b = to_m(xx.min(), yy.min()), to_m(xx.max(), yy.max())
         lifts.append({"name": nm, "min": [min(a[0], b[0]), min(a[1], b[1])], "max": [max(a[0], b[0]), max(a[1], b[1])]})
     stairs = []
@@ -188,6 +205,13 @@ for dk in DECKS:
         if len(xx) < 800: continue
         a, b = to_m(xx.min(), yy.min()), to_m(xx.max(), yy.max())
         stairs.append({"min": [min(a[0], b[0]), min(a[1], b[1])], "max": [max(a[0], b[0]), max(a[1], b[1])]})
+    seen = {}
+    for r in rooms:                                        # (two rooms Grok labelled alike get "2", "3")
+        seen[r["name"]] = seen.get(r["name"], 0) + 1
+        if seen[r["name"]] > 1: r["name"] = "%s (%d)" % (r["name"], seen[r["name"]])
+    # tech layer (purple hatching): open void over a taller room below (hangar / launch bay roof) - not floor
+    voidm = ndi.binary_fill_holes(ndi.binary_closing(near(p, (224, 216, 232), 22) | near(p, (176, 144, 120), 40) & ndi.binary_dilation(near(p, (224, 216, 232), 22), iterations=3), iterations=4))
+    voidm = ndi.binary_opening(voidm, iterations=3)
     allrooms = np.zeros(p.shape[:2], bool)
     for r in rooms: allrooms |= r["_m"]
     doors = [to_m(x, y) for x, y in door_ticks(p, allrooms, ways["pway"] | ways["mway"])]
@@ -195,7 +219,7 @@ for dk in DECKS:
             "px_per_m": PPM, "outline": clean_contours(deckm, eps_px=1.2, min_area=5000),
             "rooms": [{k: v for k, v in r.items() if k != "_m"} for r in rooms],
             "ways": {"pilot": clean_contours(ways["pway"]), "mech": clean_contours(ways["mway"])},
-            "lifts": lifts, "stairs": stairs, "door_marks": doors,
+            "lifts": lifts, "stairs": stairs, "door_marks": doors, "void": clean_contours(voidm, min_area=3000),
             "crop": {"y0": y0, "h": PH, "x0_px": X0, "cy_px": CY}}
     json.dump(deck, open(os.path.join(OUT, "trace_%s.json" % dk), "w"), indent=1)
     report[dk] = {"rooms": len(rooms), "pilot_ways": len(deck["ways"]["pilot"]), "mech_ways": len(deck["ways"]["mech"]),
@@ -203,3 +227,24 @@ for dk in DECKS:
     print(dk, report[dk])
     for r in rooms: print("   %-6s %-24s reads %r at %s" % (r["kind"], r["name"], r["read"], r["at_px"]))
 json.dump(report, open(os.path.join(OUT, "trace_report.json"), "w"), indent=1)
+# shaft letters: the most-read label per shaft, each letter used once (else the next free letter)
+from collections import Counter
+names, used = {}, set()
+for sh in sorted(SHAFTS, key=lambda k: -len(VOTES.get(k, []))):
+    vs = VOTES.get(sh, [])
+    if vs.count("CORE") > len(vs) / 2: names[sh] = "Core Lift"; continue
+    for letter, _ in Counter([v.lstrip("?") for v in vs if v != "CORE"]).most_common():
+        if letter not in used: names[sh] = "Lift " + letter; used.add(letter); break
+# (where Grok's label can't be read: sheet.json blender.lift_names {"Lift A": [x, y] metres})
+for nm_, (lx, ly) in BCFG.get("lift_names", {}).items():
+    for sh, (cx, cy) in SHAFTS.items():
+        mx, my = to_m(cx, cy)
+        if sh not in names and abs(mx - lx) < 3 and abs(my - ly) < 3 and nm_ not in names.values(): names[sh] = nm_; used.add(nm_[-1])
+for sh in SHAFTS:
+    if sh not in names:
+        letter = next(c for c in "ABCDEFGH" if c not in used); used.add(letter); names[sh] = "Lift " + letter
+print("lift shafts:", {names[k]: VOTES.get(k, []) for k in SHAFTS})
+for dk in DECKS:
+    f = os.path.join(OUT, "trace_%s.json" % dk); d = json.load(open(f))
+    for l in d["lifts"]: l["name"] = names[l["name"]]
+    json.dump(d, open(f, "w"), indent=1)

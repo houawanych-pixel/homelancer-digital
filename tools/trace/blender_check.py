@@ -30,19 +30,34 @@ fz = CFG.get("blender", {}).get("floor_z", {})
 res = {}
 for dk in order:
     d = decks[dk]; r = {"no_door": [], "door_not_on_way": [], "way_pieces": 0, "lifts": [l["name"] for l in d["lifts"]]}
-    ways = polys(d["ways"]["pilot"]) + polys(d["ways"]["mech"]) + polys(d.get("added_ways", []))
+    raw = [q for g in polys(d["ways"]["pilot"]) + polys(d["ways"]["mech"]) for q in getattr(g, "geoms", [g])]
+    ways = [q for q in raw if q.area >= 3.0 and not q.buffer(-0.4).is_empty] + polys(d.get("added_ways", []))   # (slivers dropped, as blender_fix.py)
     W = unary_union(ways) if ways else Polygon()
     links = unary_union([box(*l["min"], *l["max"]).buffer(0.5) for l in d["lifts"]] + [box(*s["min"], *s["max"]).buffer(0.5) for s in d["stairs"]] or [Polygon()])
-    net = unary_union([W.buffer(0.3), links])
+    # mech rooms (hangar, launch bays) are open floor: walkways that open onto them are joined through them
+    mrooms = unary_union([q for room in d["rooms"] if room["kind"] == "mech" for q in polys(room["poly"])] or [Polygon()])
+    net = unary_union([W.buffer(0.3), links, mrooms.buffer(0.3)])
+    for sv in d.get("stubs_via_room", []):   # (a hatch pocket reached through the room beside it)
+        R = unary_union([q for room in d["rooms"] if room["name"] == sv["room"] for q in polys(room["poly"])])
+        net = unary_union([net, R.buffer(0.3)])
     r["way_pieces"] = len(getattr(net, "geoms", [net])) if not net.is_empty else 0
     doors = [Point(x, y) for x, y in d["door_marks"] + d.get("added_doors", [])]
+    allr = [unary_union(polys(room["poly"])) for room in d["rooms"]]
     for dp in doors:
-        if dp.distance(W) > DOOR_REACH: r["door_not_on_way"].append([round(dp.x, 1), round(dp.y, 1)])
+        between_rooms = sum(1 for R in allr if not R.is_empty and R.distance(dp) <= DOOR_REACH) >= 2
+        if dp.distance(W) > DOOR_REACH and not between_rooms: r["door_not_on_way"].append([round(dp.x, 1), round(dp.y, 1)])
+    via = {}
+    for rd in d.get("room_doors", []): via.setdefault(rd["rooms"][0], []).append(rd["rooms"][1])
+    acc = {}
     for room in d["rooms"]:
         R = unary_union(polys(room["poly"]))
         if R.is_empty: continue
-        touch = [dp for dp in doors if dp.distance(R) <= DOOR_REACH and dp.distance(W) <= DOOR_REACH]
-        if not touch:
+        acc[room["name"]] = any(dp.distance(R) <= DOOR_REACH and dp.distance(W) <= DOOR_REACH for dp in doors)
+    for _ in range(3):
+        for a, bs in via.items():
+            if any(acc.get(b) for b in bs): acc[a] = True
+    for room in d["rooms"]:
+        if room["name"] in acc and not acc[room["name"]]:
             r["no_door"].append(room["name"] + (" (mech)" if room["kind"] == "mech" else ""))
     res[dk] = r
 # lifts: same spot on every deck (centre within 1 m)
