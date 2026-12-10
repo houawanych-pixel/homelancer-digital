@@ -168,5 +168,24 @@
  "straight_ways": true,
  "flip_slope": [
   "Stbd Wing Launch Bay"
- ]
+ ],
+ "blender": {
+  "order": [
+   "upper4",
+   "upper3",
+   "upper2",
+   "upper",
+   "main",
+   "lower"
+  ],
+  "floor_z": {
+   "lower": 14.0,
+   "main": 22.0,
+   "upper": 26.0,
+   "upper2": 30.0,
+   "upper3": 34.0,
+   "upper4": 38.0
+  },
+  "mech_clear_m": 7.0
+ }
 }
