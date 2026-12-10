@@ -33,12 +33,7 @@
   },
   "upper": {
    "no_door": [],
-   "door_not_on_way": [
-    [
-     4.9,
-     10.5
-    ]
-   ],
+   "door_not_on_way": [],
    "way_pieces": 1,
    "lifts": [
     "Lift B",

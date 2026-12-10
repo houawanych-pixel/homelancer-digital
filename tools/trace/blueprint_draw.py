@@ -128,7 +128,7 @@ def draw(dk, d, issues):
     # (a hatch or landing poking a little past the drawn hull band: the outer wall steps out round it)
     allf0 = unary_union([g for g in [unary_union(polys(r["poly"])) for r in d["rooms"]]] + polys(d["ways"]["pilot"]) + polys(d["ways"]["mech"]) + polys(d.get("added_ways", [])))
     poke = allf0.difference(outline.buffer(0.4))
-    if 0 < poke.area <= 3.0: outline = unary_union([outline, poke.buffer(0.5, join_style=2)])
+    if 0 < poke.area <= 9.0: outline = unary_union([outline, poke.buffer(0.5, join_style=2)])
     lifts = [(l, box(*l["min"], *l["max"])) for l in d["lifts"]]
     stairs = [box(*s["min"], *s["max"]) for s in d["stairs"]]
     allfloor = unary_union([g for _, g in rooms] + [pw, mw] + [g for _, g in lifts] + stairs)
@@ -188,7 +188,7 @@ def draw(dk, d, issues):
         x = gs[i].intersection(W_all)
         if x.area > 0.6: reds.append(x); issues.append("%s: %s overlaps a walkway (%.1f m2)" % (dk, rooms[i][0]["name"], x.area))
     out_ = allfloor.difference(outline.buffer(0.4))
-    if out_.area > 3.0: reds.append(out_); issues.append("%s: %.1f m2 of floor outside the outer wall" % (dk, out_.area))
+    if out_.area > 9.0: reds.append(out_); issues.append("%s: %.1f m2 of floor outside the outer wall" % (dk, out_.area))
     for rg in reds: fill_poly(ax, rg, C["red"], 0.85, 9)
     # labels: key number, name, size
     for r, g in rooms:

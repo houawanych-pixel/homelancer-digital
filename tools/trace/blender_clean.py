@@ -85,7 +85,8 @@ def clean_poly(P, smooth=None):
                         "holes": [[[round(x, 3), round(y, 3)] for x, y in h.coords[:-1]] for h in r.interiors]})
     return res
 
-def band_ways(P, cell=0.1, keep_near=()):
+def band_ways(P, cell=0.1, rooms_u=None):
+    from shapely.geometry import Point
     """a walkway rebuilt as even bands: its centre lines (skeleton), straightened and snapped like the walls, each
     swept at one width (the median measured along it, to 0.1 m); wide open areas (plazas, lift lobbies) keep the
     cleaned outline. Joins and ends are square, like a deck map."""
@@ -126,33 +127,60 @@ def band_ways(P, cell=0.1, keep_near=()):
                 if nxt is None: break
                 y, x = nxt; path.append(nxt)
             paths.append(path)
+    def snap_line(c):
+        """open polyline: segments near a 45-deg multiple set exactly on it, re-joined at true intersections"""
+        P = np.array(c, float)
+        if len(P) < 2: return c
+        segs = []
+        for a, b in zip(P[:-1], P[1:]):
+            v = b - a; L_ = np.hypot(*v)
+            if L_ < 1e-6: continue
+            ang = math.atan2(v[1], v[0]); k = round(ang / STEP) * STEP
+            dvec = np.array([math.cos(k), math.sin(k)]) if abs(ang - k) <= math.radians(14) else v / L_
+            segs.append(((a + b) / 2, dvec))
+        if not segs: return c
+        pts = [segs[0][0] + segs[0][1] * np.dot(P[0] - segs[0][0], segs[0][1])]
+        for (m0, d0), (m1, d1) in zip(segs[:-1], segs[1:]):
+            den = d0[0] * d1[1] - d0[1] * d1[0]
+            if abs(den) < 1e-3: continue          # (collinear: one straight run)
+            t = ((m1[0] - m0[0]) * d1[1] - (m1[1] - m0[1]) * d1[0]) / den
+            q = m0 + d0 * t
+            pts.append(q)
+        pts.append(segs[-1][0] + segs[-1][1] * np.dot(P[-1] - segs[-1][0], segs[-1][1]))
+        return [tuple(x) for x in pts]
     bands = []
     for path in paths:
-        if len(path) < 4: continue
+        if len(path) < 6: continue
         w = 2 * float(np.median([dist[p] for p in path]))
-        if w < 0.8: continue
+        if w < 0.8 or w > 4.4: continue            # (wider than 4.4 m is a plaza, below)
         pts = [(minx - cell + x * cell, miny - cell + y * cell) for y, x in path]
-        ln = LineString(pts).simplify(0.35)
-        # snap long segments to 45 deg
-        c = list(ln.coords)
-        if len(c) >= 2:
-            ln = LineString(c)
-        w = round(w * 10) / 10
-        bands.append(ln.buffer(w / 2, cap_style=2, join_style=2, mitre_limit=2.0))
-        bands.append(Polygon([(x, y) for x, y in ln.buffer(w / 2, cap_style=1).exterior.coords]).intersection(g.buffer(0.2)))  # rounded joins kept inside
-    wide = g.buffer(-2.2, join_style=2).buffer(2.2, join_style=2)      # plazas and lobbies
-    # where a door opens onto the walkway, the walkway reaches the door as Grok drew it
-    if keep_near:
-        from shapely.geometry import Point
-        near_d = unary_union([Point(x, y).buffer(1.6) for x, y in keep_near])
-        sm = g.buffer(SMOOTH, join_style=1).buffer(-2 * SMOOTH, join_style=1).buffer(SMOOTH, join_style=1)
-        bands.append(sm.intersection(near_d))
-    res = unary_union([b for b in bands if not b.is_empty] + ([wide] if not wide.is_empty else []))
-    res = res.intersection(g.buffer(0.35, join_style=2))                 # never wider than Grok drew
+        ln = LineString(pts).simplify(0.6)
+        ln = LineString(snap_line(list(ln.coords)))
+        w = max(1.2, round(w * 5) / 5)              # (to 0.2 m)
+        bands.append(ln.buffer(w / 2, cap_style=2, join_style=2, mitre_limit=3.0))
+        # square ends grown a little so pieces meeting at a junction close cleanly
+        for e in (ln.coords[0], ln.coords[-1]):
+            bands.append(Point(e).buffer(w / 2, cap_style=3))
+    # plazas / lobbies: the wide parts, as clean straight-edged shapes
+    wide = g.buffer(-2.2, join_style=2).buffer(2.2, join_style=2)
+    plazas = []
+    for q in (wide.geoms if hasattr(wide, "geoms") else [wide]):
+        if q.geom_type == "Polygon" and q.area > 6:
+            q = q.simplify(0.5)
+            o = snap_ring(list(q.exterior.coords)[:-1])
+            try:
+                c2 = Polygon(o).buffer(0)
+                plazas.append(c2 if not c2.is_empty else q)
+            except Exception: plazas.append(q)
+    res = unary_union([b for b in bands if not b.is_empty] + plazas)
+    if rooms_u is not None: res = res.difference(rooms_u.buffer(0.15, join_style=2))
+    res = res.buffer(0.05, join_style=2).buffer(-0.05, join_style=2)
     out = []
     for q in (res.geoms if hasattr(res, "geoms") else [res]):
         if q.geom_type == "Polygon" and q.area > 0.8:
-            out += clean_poly({"outer": list(q.exterior.coords)[:-1], "holes": [list(h.coords)[:-1] for h in q.interiors]})
+            q = q.simplify(0.05)
+            out.append({"outer": [[round(x, 3), round(y, 3)] for x, y in q.exterior.coords[:-1]],
+                        "holes": [[[round(x, 3), round(y, 3)] for x, y in h.coords[:-1]] for h in q.interiors if Polygon(h).area > 0.5]})
     return out
 
 for f in sorted(glob.glob(os.path.join(OUT, "trace_*.json"))):
@@ -162,7 +190,25 @@ for f in sorted(glob.glob(os.path.join(OUT, "trace_*.json"))):
     R = d["raw"]
     d["outline"] = [c for P in R["outline"] for c in clean_poly(P, smooth=0.75)]   # (hull band: wobble and spurs off)
     for r, rp in zip(d["rooms"], R["rooms"]): r["poly"] = [c for P in rp for c in clean_poly(P)]
-    d["ways"] = {k: [c for P in v for c in band_ways(P, keep_near=d["door_marks"])] for k, v in R["ways"].items()}
+    rooms_u = unary_union([Polygon(P["outer"], P["holes"]).buffer(0) for r in d["rooms"] for P in r["poly"]])
+    d["ways"] = {k: [c for P in v for c in band_ways(P, rooms_u=rooms_u)] for k, v in R["ways"].items()}
+    # doors: a straight spur from the walkway band to each of Grok's door marks it no longer reaches
+    from shapely.geometry import Point
+    from shapely.ops import nearest_points
+    Wu = unary_union([Polygon(P["outer"], P["holes"]).buffer(0) for v in d["ways"].values() for P in v])
+    spurs = []
+    for x, y in d["door_marks"]:
+        dp = Point(x, y); dd = dp.distance(Wu)
+        if 0.6 < dd < 4.0:
+            a, _ = nearest_points(Wu, dp)
+            v = np.array([x - a.x, y - a.y]); ang = math.atan2(v[1], v[0]); k = round(ang / STEP) * STEP
+            if abs(ang - k) < math.radians(20): v = np.array([math.cos(k), math.sin(k)]) * np.hypot(*v)
+            sp = LineString([(x - v[0] - v[0] / np.hypot(*v) * 0.3, y - v[1] - v[1] / np.hypot(*v) * 0.3), (x, y)]).buffer(0.8, cap_style=2, join_style=2)
+            spurs.append(sp.difference(rooms_u.buffer(0.15, join_style=2)))
+    if spurs:
+        pw = unary_union([Polygon(P["outer"], P["holes"]).buffer(0) for P in d["ways"]["pilot"]] + spurs)
+        d["ways"]["pilot"] = [{"outer": [[round(a, 3), round(b, 3)] for a, b in q.exterior.coords[:-1]], "holes": [[[round(a, 3), round(b, 3)] for a, b in h.coords[:-1]] for h in q.interiors]}
+                              for q in (pw.geoms if hasattr(pw, "geoms") else [pw]) if q.geom_type == "Polygon" and q.area > 0.8]
     # open void only inside this deck's outer wall (the ghost of the other decks outside it is not void)
     ol = unary_union([Polygon(P["outer"], P["holes"]).buffer(0) for P in d["outline"]])
     vv = []
@@ -170,7 +216,7 @@ for f in sorted(glob.glob(os.path.join(OUT, "trace_*.json"))):
         for c in clean_poly(P):
             q = Polygon(c["outer"], c["holes"]).buffer(0).intersection(ol.buffer(-0.2))
             for r in (q.geoms if hasattr(q, "geoms") else [q]):
-                if r.geom_type == "Polygon" and r.area > 4:
+                if r.geom_type == "Polygon" and r.area > 12 and not r.buffer(-1.0).is_empty:
                     vv.append({"outer": [[round(x, 3), round(y, 3)] for x, y in r.exterior.coords[:-1]], "holes": []})
     d["void"] = vv
     nv = sum(len(P["outer"]) for r in d["rooms"] for P in r["poly"])
