@@ -16,6 +16,8 @@ from shapely import affinity
 
 TR = os.path.dirname(os.path.abspath(__file__))
 SID = sys.argv[1]
+V2 = "--v2" in sys.argv                                  # draw the roads version (blender_roads.py)
+ONLY = [a for a in sys.argv[2:] if not a.startswith("--")]
 HERE = os.path.join(TR, "fleet_" + SID, "eng"); OUT = os.path.join(HERE, "blender")
 CFG = json.load(open(os.path.join(HERE, "sheet.json")))
 B = CFG.get("blender", {})
@@ -246,14 +248,14 @@ def draw(dk, d, issues):
         lx, ly = bx[2] + 3, bx[1] + 2 + k * 2.2
         ax.add_patch(Rectangle((lx, ly), 1.6, 1.4, fc=col, ec="#333", lw=0.3, alpha=0.8, zorder=10))
         ax.text(lx + 2.2, ly + 0.7, t, fontsize=5, va="center")
-    path = os.path.join(OUT, "plan_%s.png" % dk)
+    path = os.path.join(OUT, ("plan_v2_%s.png" if V2 else "plan_%s.png") % dk)
     fig.savefig(path, dpi=110, bbox_inches="tight", facecolor="white"); plt.close(fig)
     return path, ndoor
 
 issues = []
 order = B.get("order") or list(CFG["panels"].keys())
-for dk in order:
-    d = json.load(open(os.path.join(OUT, "trace_%s.json" % dk)))
+for dk in (ONLY or order):
+    d = json.load(open(os.path.join(OUT, ("v2_%s.json" if V2 else "trace_%s.json") % dk)))
     p, nd = draw(dk, d, issues)
     print(p, nd)
 json.dump(issues, open(os.path.join(OUT, "plan_issues.json"), "w"), indent=1)
