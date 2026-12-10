@@ -1,0 +1,91 @@
+{
+ "_note": "Elyza Cruiser at 300 m inside the real GLB hull (nose at -z). Side-section layout of the mech skeleton: z ranges along the ship, y = floor height, h = height. Mech levels are 8 m (two 4 m decks). Ramps 1 in 7.",
+ "blocks": [
+  {
+   "name": "CARGO BELLY (under the bay)",
+   "kind": "cargo",
+   "z": [
+    -4,
+    90
+   ],
+   "y": -20,
+   "h": 8
+  },
+  {
+   "name": "MECH BAY (dozens of mechs)",
+   "kind": "mech",
+   "z": [
+    20,
+    82
+   ],
+   "y": -12,
+   "h": 8
+  },
+  {
+   "name": "REACTOR / ENGINE ROOM\n(tall hall, 4 levels)",
+   "kind": "eng",
+   "z": [
+    92,
+    128
+   ],
+   "y": -20,
+   "h": 32
+  },
+  {
+   "name": "FORWARD MECH LEVEL",
+   "kind": "mech",
+   "z": [
+    -125,
+    -72
+   ],
+   "y": -4,
+   "h": 8
+  }
+ ],
+ "spine": [
+  {
+   "name": "SPINE: bay to the reactor",
+   "pts": [
+    [
+     82,
+     -12
+    ],
+    [
+     92,
+     -12
+    ]
+   ]
+  },
+  {
+   "name": "SPINE: bay forward, up to the forward mech level",
+   "pts": [
+    [
+     20,
+     -12
+    ],
+    [
+     -16,
+     -12
+    ],
+    [
+     -72,
+     -4
+    ]
+   ]
+  },
+  {
+   "name": "BELLY RAMP (starboard side of the bay)",
+   "pts": [
+    [
+     20,
+     -12.01
+    ],
+    [
+     76,
+     -20
+    ]
+   ],
+   "label": "below"
+  }
+ ]
+}
