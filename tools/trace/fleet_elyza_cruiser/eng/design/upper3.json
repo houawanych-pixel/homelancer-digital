@@ -1,0 +1,116 @@
+{
+ "_note": "Elyza Cruiser UPPER 3, hand-laid road plan in metres (x across, + starboard; y along, + nose). Right half only: mirrored about x=0. Roads: centre lines, one width per kind.",
+ "mirror_x": true,
+ "roads": [
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     0,
+     31.1
+    ],
+    [
+     0,
+     66
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     0,
+     31.1
+    ],
+    [
+     33,
+     31.1
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     33,
+     31.1
+    ],
+    [
+     33,
+     19.5
+    ],
+    [
+     14,
+     19.5
+    ],
+    [
+     14,
+     15.5
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     7,
+     47
+    ],
+    [
+     17,
+     37
+    ],
+    [
+     17,
+     31.1
+    ]
+   ]
+  }
+ ],
+ "lobbies": [
+  {
+   "around": [
+    "Lift A"
+   ],
+   "box": [
+    -7,
+    45.5,
+    7,
+    56.5
+   ]
+  },
+  {
+   "around": [
+    "Core Lift"
+   ],
+   "box": [
+    -6,
+    29.6,
+    6,
+    42.8
+   ]
+  },
+  {
+   "around": [
+    "Lift C"
+   ],
+   "box": [
+    29.5,
+    18.5,
+    43,
+    27.5
+   ]
+  },
+  {
+   "around": [
+    "Lift B"
+   ],
+   "box": [
+    -43,
+    18.5,
+    -29.5,
+    27.5
+   ]
+  }
+ ]
+}
