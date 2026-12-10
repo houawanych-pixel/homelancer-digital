@@ -186,7 +186,7 @@
    "upper3": 34.0,
    "upper4": 38.0
   },
-  "mech_clear_m": 9.0,
+  "mech_clear_m": 8.0,
   "lift_names": {
    "Lift A": [
     -0.2,
@@ -198,6 +198,7 @@
    ]
   },
   "pilot_road_m": 4.0,
-  "mech_road_m": 25.2
+  "mech_road_m": 25.2,
+  "mech_levels_decks": 2
  }
 }
