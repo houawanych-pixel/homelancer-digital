@@ -20,7 +20,7 @@ json.dump(G0, open(os.path.join(HERE, "gameplay_v1.json"), "w"), indent=1)
 py(os.path.join(TR, "fleet_ways.py"), SID)
 py(os.path.join(TR, "fleet_formula.py"), SID)
 gp = os.path.join(HERE, "gameplay.json"); G = json.load(open(gp))
-ORDER = ["lower2", "lower", "main", "upper", "upper2"]
+ORDER = ["lower3", "lower2", "lower", "main", "upper", "upper2", "upper3", "upper4"]   # (v13.422: six-deck ships)
 RD = {"main": PL}
 for dk in ORDER:
     f_ = os.path.join(HERE, "deck_%s.json" % dk)
@@ -30,8 +30,9 @@ for nm in sorted({k for R_ in RD.values() for k in R_ if "Lift" in k}):   # a sh
     dks = [dk for dk in ORDER if dk in RD and nm in RD[dk]]
     if len(dks) < 2: continue
     c = shape(RD[dks[0]][nm]).centroid
-    G["elevators"].append({"decks": dks, "at": [round(c.x), round(c.y)], "label": nm.upper(), "need": ({"upper2": 3} if "upper2" in dks else {})})
+    G["elevators"].append({"decks": dks, "at": [round(c.x), round(c.y)], "label": nm.upper(), "need": ({d: 3 for d in ("upper2", "upper3", "upper4") if d in dks})})
 G["deck_names"] = CFG.get("deck_names", {})
+if CFG.get("flip_slope"): G["flip_slope"] = CFG["flip_slope"]
 json.dump(G, open(gp, "w"), indent=1)
 py(os.path.join(TR, "to_deck_json.py"), os.path.join("tools", "trace", "fleet_" + SID), "--decks", "--out", os.path.join("assets", "holodeck", SID + ".json"))
 D = json.load(open(os.path.join(REPO, "assets", "holodeck", SID + ".json")))

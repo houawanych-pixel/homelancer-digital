@@ -1,193 +1,131 @@
 {
- "wreck": [
-  {
-   "at": [
-    422,
-    733
-   ],
-   "across": "v",
-   "why": "the port wing passage: a side way"
-  }
- ],
- "lifts": [],
- "patrols": [],
- "room_guards": {
-  "Cargo Hold": 1,
-  "Vehicle Bay": 2,
-  "Engineering Deck": 2,
-  "CIC (Combat Information Center)": 2,
-  "Bridge": 2,
-  "Reactor Core": 1,
-  "Galley & Mess": 1,
-  "Medbay": 1,
-  "Armory (starboard)": 1,
-  "Crew Quarters (port)": 1,
-  "Weapon Bay (starboard)": 1,
-  "Engine Room (port)": 1,
-  "Coolant & Systems (starboard)": 1,
-  "Hangar Bay": 2
- },
- "formula": {
-  "C": "Hangar Bay",
-  "A_gate": "Vehicle Bay",
-  "card_yellow": "Weapon Bay (starboard)",
-  "card_red": "Bridge",
-  "entry": "Engine Room (port)",
-  "way_out": "Engine Room (starboard)",
-  "note": "owner's boarding formula (tools/trace/fleet_formula.py)"
- },
  "entry": {
-  "room": "Engine Room (port)",
+  "room": "Hangar Bay",
   "at": [
-   523,
-   985
+   976,
+   1123
   ]
  },
- "exit": {
-  "room": "Engine Room (starboard)",
-  "at": [
-   790,
-   985
-  ]
- },
- "locks": [
+ "locks": [],
+ "guards": [],
+ "wreck": [],
+ "patrols": [],
+ "targets": {},
+ "lifts": [
   {
-   "door": [
-    657,
-    591
-   ],
-   "key": 3,
-   "why": "the objective (Hangar Bay)"
-  },
-  {
-   "door": [
-    657,
-    728
-   ],
-   "key": 3,
-   "why": "the objective (Hangar Bay)"
-  },
-  {
-   "door": [
-    550,
-    665
-   ],
-   "key": 3,
-   "why": "the objective (Hangar Bay)"
-  },
-  {
-   "door": [
-    764.0,
-    665
-   ],
-   "key": 3,
-   "why": "the objective (Hangar Bay)"
-  },
-  {
-   "door": [
-    657,
-    241
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    808.0,
-    940
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    781.0,
-    762
-   ],
-   "key": 1,
-   "why": "the orange card's room (Vehicle Bay)"
-  },
-  {
-   "door": [
-    808.0,
-    846
-   ],
-   "key": 1,
-   "why": "the orange card's room (Vehicle Bay)"
-  }
- ],
- "guards": [
-  {
-   "key": 1,
-   "room": "Weapon Bay (starboard)",
+   "room": "Lift A",
    "at": [
-    1083,
-    756
+    354,
+    1089
    ]
   },
   {
-   "key": 2,
-   "room": "Vehicle Bay",
+   "room": "Lift C",
    "at": [
-    743,
-    803
+    975,
+    866
    ]
   },
   {
-   "key": 3,
-   "room": "Bridge",
+   "room": "Lift D",
    "at": [
-    657,
-    198
+    974,
+    625
+   ]
+  },
+  {
+   "room": "Lift B",
+   "at": [
+    1594,
+    1089
    ]
   }
  ],
- "targets": {
-  "sabotage": {
-   "room": "Hangar Bay",
-   "at": [
-    657,
-    659
+ "elevators": [
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper",
+    "upper2",
+    "upper3",
+    "upper4"
    ],
-   "key": 3
+   "at": [
+    354,
+    1089
+   ],
+   "label": "LIFT A",
+   "need": {
+    "upper2": 3,
+    "upper3": 3,
+    "upper4": 3
+   }
   },
-  "capture": {
-   "room": "Hangar Bay",
-   "at": [
-    657,
-    659
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper",
+    "upper2",
+    "upper3",
+    "upper4"
    ],
-   "key": 3
+   "at": [
+    1594,
+    1089
+   ],
+   "label": "LIFT B",
+   "need": {
+    "upper2": 3,
+    "upper3": 3,
+    "upper4": 3
+   }
   },
-  "rescue": {
-   "room": "Hangar Bay",
-   "at": [
-    657,
-    659
+  {
+   "decks": [
+    "main",
+    "upper",
+    "upper2",
+    "upper3"
    ],
-   "key": 3
+   "at": [
+    975,
+    866
+   ],
+   "label": "LIFT C",
+   "need": {
+    "upper2": 3,
+    "upper3": 3
+   }
+  },
+  {
+   "decks": [
+    "main",
+    "upper",
+    "upper2",
+    "upper3"
+   ],
+   "at": [
+    974,
+    625
+   ],
+   "label": "LIFT D",
+   "need": {
+    "upper2": 3,
+    "upper3": 3
+   }
   }
+ ],
+ "deck_names": {
+  "lower": "LOWER - STORES",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER",
+  "upper2": "UPPER 2",
+  "upper3": "UPPER 3",
+  "upper4": "UPPER 4"
  },
- "room_level": {
-  "Bridge": 2,
-  "Sensor Suite": 0,
-  "CIC (Combat Information Center)": 0,
-  "Hangar Bay": 3,
-  "Engineering Deck": 3,
-  "Reactor Core": 3,
-  "Crew Quarters (port)": 0,
-  "Crew Quarters (starboard)": 0,
-  "Galley & Mess": 0,
-  "Medbay": 0,
-  "Armory (port)": 0,
-  "Armory (starboard)": 0,
-  "Coolant & Systems (port)": 0,
-  "Coolant & Systems (starboard)": 0,
-  "Weapon Bay (port)": 0,
-  "Weapon Bay (starboard)": 0,
-  "Cargo Hold": 0,
-  "Vehicle Bay": 1,
-  "Engine Room (port)": 0,
-  "Engine Room (starboard)": 2
- }
+ "flip_slope": [
+  "Stbd Wing Launch Bay"
+ ]
 }

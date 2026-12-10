@@ -1,483 +1,396 @@
 {
  "ship": "elyza_cruiser",
  "rooms": {
-  "Bridge": "pilot",
-  "Sensor Suite": "pilot",
-  "CIC (Combat Information Center)": "pilot",
+  "Port Wing Launch Bay": "mech",
   "Hangar Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
-  "Crew Quarters (port)": "pilot",
-  "Crew Quarters (starboard)": "pilot",
-  "Galley & Mess": "pilot",
-  "Medbay": "pilot",
-  "Armory (port)": "pilot",
-  "Armory (starboard)": "pilot",
-  "Coolant & Systems (port)": "pilot",
-  "Coolant & Systems (starboard)": "pilot",
-  "Weapon Bay (port)": "pilot",
-  "Weapon Bay (starboard)": "pilot",
-  "Cargo Hold": "mech",
-  "Vehicle Bay": "mech",
-  "Engine Room (port)": "mech",
-  "Engine Room (starboard)": "mech"
+  "Stbd Wing Launch Bay": "mech",
+  "Pilot Lockers 3": "pilot",
+  "Stores 7": "pilot",
+  "Maint 7": "pilot",
+  "Parts Store 2": "pilot",
+  "Parts Store": "pilot",
+  "Stores 6": "pilot",
+  "Pilot Ready Room": "pilot",
+  "Stores 8": "pilot",
+  "Parts Store 3": "pilot",
+  "Maint 6": "pilot",
+  "Pilot Lockers": "pilot",
+  "Flight Control": "pilot",
+  "Engine Room": "pilot",
+  "Wing Store": "pilot",
+  "Pilot Lockers 2": "pilot",
+  "Lift A": "lift",
+  "Lift C": "lift",
+  "Lift D": "lift",
+  "Lift B": "lift"
  },
  "rooms_base": {
-  "Bridge": "pilot",
-  "Sensor Suite": "pilot",
-  "CIC (Combat Information Center)": "pilot",
+  "Port Wing Launch Bay": "mech",
   "Hangar Bay": "mech",
-  "Engineering Deck": "mech",
-  "Reactor Core": "mech",
-  "Crew Quarters (port)": "pilot",
-  "Crew Quarters (starboard)": "pilot",
-  "Galley & Mess": "pilot",
-  "Medbay": "pilot",
-  "Armory (port)": "pilot",
-  "Armory (starboard)": "pilot",
-  "Coolant & Systems (port)": "pilot",
-  "Coolant & Systems (starboard)": "pilot",
-  "Weapon Bay (port)": "pilot",
-  "Weapon Bay (starboard)": "pilot",
-  "Cargo Hold": "mech",
-  "Vehicle Bay": "mech",
-  "Engine Room (port)": "mech",
-  "Engine Room (starboard)": "mech"
+  "Stbd Wing Launch Bay": "mech",
+  "Pilot Lockers 3": "pilot",
+  "Stores 7": "pilot",
+  "Maint 7": "pilot",
+  "Parts Store 2": "pilot",
+  "Parts Store": "pilot",
+  "Stores 6": "pilot",
+  "Pilot Ready Room": "pilot",
+  "Stores 8": "pilot",
+  "Parts Store 3": "pilot",
+  "Maint 6": "pilot",
+  "Pilot Lockers": "pilot",
+  "Flight Control": "pilot",
+  "Engine Room": "pilot",
+  "Wing Store": "pilot",
+  "Pilot Lockers 2": "pilot",
+  "Lift A": "lift",
+  "Lift C": "lift",
+  "Lift D": "lift",
+  "Lift B": "lift"
  },
- "cut_off_red": [
-  "Crew Quarters (port)",
-  "Crew Quarters (starboard)",
-  "Weapon Bay (port)",
-  "Weapon Bay (starboard)"
- ],
+ "cut_off_red": [],
  "doors": [
   {
    "at": [
-    657,
-    241
+    1099.0,
+    467.0
    ],
    "o": "h",
    "rooms": [
-    "Bridge",
-    "Sensor Suite"
-   ],
-   "type": "pilot",
-   "key": 2
-  },
-  {
-   "at": [
-    657,
-    302
-   ],
-   "o": "h",
-   "rooms": [
-    "Sensor Suite"
+    "Pilot Lockers"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    657,
-    338
+    899.0,
+    425.7
    ],
    "o": "h",
    "rooms": [
-    "CIC (Combat Information Center)"
+    "Parts Store"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    657,
-    446
+    1093.6,
+    952.8
    ],
    "o": "h",
    "rooms": [
-    "CIC (Combat Information Center)"
+    "Flight Control"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    657,
-    591
+    839.5,
+    635.6999999999999
    ],
    "o": "h",
    "rooms": [
-    "Hangar Bay"
+    "Stores 6"
    ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    657,
-    728
-   ],
-   "o": "h",
-   "rooms": [
-    "Hangar Bay"
-   ],
-   "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    657,
-    846
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck"
-   ],
-   "type": "mech",
+   "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    657,
-    921
-   ],
-   "o": "h",
-   "rooms": [
-    "Engineering Deck",
-    "Reactor Core"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    573,
-    394
+    891.1,
+    752.5
    ],
    "o": "v",
    "rooms": [
-    "Crew Quarters (port)"
+    "Stores 8"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    603,
-    394
-   ],
-   "o": "v",
-   "rooms": [
-    "CIC (Combat Information Center)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    561,
-    480
-   ],
-   "o": "h",
-   "rooms": [
-    "Crew Quarters (port)",
-    "Galley & Mess"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    591,
-    520
-   ],
-   "o": "v",
-   "rooms": [
-    "Galley & Mess"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    533,
-    557
-   ],
-   "o": "h",
-   "rooms": [
-    "Galley & Mess"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    550,
-    665
+    722.45,
+    1096.0
    ],
    "o": "v",
    "rooms": [
     "Hangar Bay"
    ],
    "type": "mech",
-   "key": 3
-  },
-  {
-   "at": [
-    505,
-    700
-   ],
-   "o": "v",
-   "rooms": [
-    "Armory (port)"
-   ],
-   "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    408,
-    733
-   ],
-   "o": "v",
-   "rooms": [
-    "Coolant & Systems (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    436,
-    733
-   ],
-   "o": "v",
-   "rooms": [
-    "Armory (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    289,
-    733
-   ],
-   "o": "v",
-   "rooms": [
-    "Coolant & Systems (port)",
-    "Weapon Bay (port)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    533,
-    762
+    857.5,
+    955.5999999999999
    ],
    "o": "h",
    "rooms": [
-    "Cargo Hold"
+    "Pilot Ready Room"
    ],
-   "type": "mech",
+   "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    506,
-    846
+    1110.2,
+    637.1
    ],
    "o": "h",
    "rooms": [
-    "Cargo Hold"
+    "Maint 6"
    ],
-   "type": "mech",
+   "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    506,
-    940
-   ],
-   "o": "h",
-   "rooms": [
-    "Engine Room (port)"
-   ],
-   "type": "mech",
-   "key": 0
-  },
-  {
-   "at": [
-    741.0,
-    394
+    1001.0,
+    742.2
    ],
    "o": "v",
    "rooms": [
-    "Crew Quarters (starboard)"
+    "Parts Store 3"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    711.0,
-    394
-   ],
-   "o": "v",
-   "rooms": [
-    "CIC (Combat Information Center)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    753.0,
-    480
-   ],
-   "o": "h",
-   "rooms": [
-    "Crew Quarters (starboard)",
-    "Medbay"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    723.0,
-    520
-   ],
-   "o": "v",
-   "rooms": [
-    "Medbay"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    781.0,
-    557
-   ],
-   "o": "h",
-   "rooms": [
-    "Medbay"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    764.0,
-    665
+    722.5,
+    1185.0
    ],
    "o": "v",
    "rooms": [
     "Hangar Bay"
    ],
    "type": "mech",
-   "key": 3
+   "key": 0
   },
   {
    "at": [
-    809.0,
-    700
+    1274.75,
+    1098.4
    ],
    "o": "v",
    "rooms": [
-    "Armory (starboard)"
+    "Stbd Wing Launch Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    1549.8,
+    1004.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Wing Store"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    906.0,
-    733
+    400.45000000000005,
+    1022.9
    ],
    "o": "v",
    "rooms": [
-    "Coolant & Systems (starboard)"
+    "Parts Store 2"
    ],
    "type": "pilot",
    "key": 0
   },
   {
    "at": [
-    878.0,
-    733
-   ],
-   "o": "v",
-   "rooms": [
-    "Armory (starboard)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    1025.0,
-    733
-   ],
-   "o": "v",
-   "rooms": [
-    "Coolant & Systems (starboard)",
-    "Weapon Bay (starboard)"
-   ],
-   "type": "pilot",
-   "key": 0
-  },
-  {
-   "at": [
-    781.0,
-    762
+    615.2,
+    976.5999999999999
    ],
    "o": "h",
    "rooms": [
-    "Vehicle Bay"
+    "Port Wing Launch Bay"
    ],
    "type": "mech",
-   "key": 1
+   "key": 0
   },
   {
    "at": [
-    808.0,
-    846
+    679.0,
+    1098.6
    ],
-   "o": "h",
+   "o": "v",
    "rooms": [
-    "Vehicle Bay"
+    "Port Wing Launch Bay"
    ],
    "type": "mech",
-   "key": 1
+   "key": 0
   },
   {
    "at": [
-    808.0,
-    940
+    722.5,
+    1099.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    1228.5,
+    1101.0
+   ],
+   "o": "v",
+   "rooms": [
+    "Hangar Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    1274.8,
+    1101.4
+   ],
+   "o": "v",
+   "rooms": [
+    "Stbd Wing Launch Bay"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    1563.8,
+    1147.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Engine Room"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    374.6,
+    1161.8
+   ],
+   "o": "v",
+   "rooms": [
+    "Stores 7"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    947.85,
+    609.9
+   ],
+   "o": "v",
+   "rooms": [
+    "Lift D"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    281.2,
+    1182.3999999999999
    ],
    "o": "h",
    "rooms": [
-    "Engine Room (starboard)"
+    "Pilot Lockers 3",
+    "Stores 7"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    293.8,
+    1124.3
+   ],
+   "o": "h",
+   "rooms": [
+    "Stores 7",
+    "Maint 7"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    1681.4499999999998,
+    1064.5
+   ],
+   "o": "v",
+   "rooms": [
+    "Pilot Lockers 2"
+   ],
+   "type": "pilot",
+   "key": 0
+  },
+  {
+   "at": [
+    339.7,
+    1115.1999999999998
+   ],
+   "o": "h",
+   "rooms": [
+    "Lift A"
    ],
    "type": "mech",
-   "key": 2
+   "key": 0
+  },
+  {
+   "at": [
+    957.8,
+    896.0999999999999
+   ],
+   "o": "h",
+   "rooms": [
+    "Lift C"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    1579.3,
+    1062.0
+   ],
+   "o": "h",
+   "rooms": [
+    "Lift B"
+   ],
+   "type": "mech",
+   "key": 0
   }
  ],
- "entry": "Engine Room (port)",
- "mech_rooms_unreached": [],
+ "entry": "Hangar Bay",
+ "mech_rooms_unreached": [
+  "Lift A"
+ ],
  "counts": {
-  "mech_rooms": 7,
-  "pilot_rooms": 13,
+  "mech_rooms": 3,
+  "pilot_rooms": 15,
   "mech_doors": 12,
-  "pilot_doors": 22,
+  "pilot_doors": 15,
   "locked": {
-   "OPEN": 26,
-   "YELLOW": 2,
-   "ORANGE": 2,
-   "RED": 4
+   "OPEN": 27,
+   "YELLOW": 0,
+   "ORANGE": 0,
+   "RED": 0
   }
  }
 }

@@ -453,7 +453,7 @@ def write(dk, rooms, halls, doors, lifts, start):
         json.dump(base, open(os.path.join(HERE, "plan.json"), "w"))
         planlib.draw(S, floor, walls, os.path.join(HERE, "plan.png"), os.path.join(HERE, "plan_on_map.jpg"))
     else:
-        base.update({"deck": dk, "level": {"upper2": 2, "upper": 1, "lower": -1, "lower2": -2}[dk], "proposed": False, "lifts": lifts,
+        base.update({"deck": dk, "level": {"upper4": 4, "upper3": 3, "upper2": 2, "upper": 1, "lower": -1, "lower2": -2, "lower3": -3}[dk], "proposed": False, "lifts": lifts,
                      "hull": mapping(HULL), "check_failures": [], "source": "Grok deck stack sheet"})
         json.dump(base, open(os.path.join(HERE, "deck_%s.json" % dk), "w"))
         planlib.draw(S, floor, walls, os.path.join(HERE, "deck_%s.png" % dk), os.path.join(HERE, "deck_%s_on_map.jpg" % dk))

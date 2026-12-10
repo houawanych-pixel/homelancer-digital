@@ -1,0 +1,172 @@
+{
+ "sheet": "deck_stack_sheet.png",
+ "k": 0.7,
+ "panel_h": 2695,
+ "ghost": [
+  214,
+  222,
+  230
+ ],
+ "panels": {
+  "upper4": [
+   4943
+  ],
+  "upper3": [
+   9188
+  ],
+  "upper2": [
+   13429
+  ],
+  "upper": [
+   17674
+  ],
+  "main": [
+   21923
+  ],
+  "lower": [
+   26168
+  ]
+ },
+ "entry": "Hangar Bay",
+ "names": {
+  "main": {
+   "JANGAR BOARDING BAY": "Hangar Bay",
+   "PORT WINGPAUNCH BAY": "Port Wing Launch Bay",
+   "STBD WINE PAUNCH BAY": "Stbd Wing Launch Bay",
+   "LOCKERS 3": "Pilot Lockers 3",
+   "TORES 7": "Stores 7",
+   "STORE 2": "Parts Store 2",
+   "TORES 8": "Stores 8",
+   "1180,1460": "Parts Store 3",
+   "800,2220": "Wing Store"
+  },
+  "upper": {
+   "ROOM": "Briefing Room",
+   "REW QUARTERS": "Crew Quarters 2",
+   "STORES 71": "Stores 11",
+   "QUARTERS 3": "Crew Quarters 3",
+   "ENGINEERIN": "Engineering",
+   "HATCH ENGINE ROOM": "Engine Room",
+   "820,2240": "Wing Store"
+  },
+  "upper2": {
+   "OO) QUARTERS 6": "Crew Quarters 6",
+   "REW QUARTERS": "Crew Quarters 4",
+   "ACTOR GO BRIG": "Engine Room",
+   "ROOM OR": "Bunk Room 6",
+   "STORES 4": "Stores 14",
+   "RANGE": "Long Range Sensors",
+   "800,2220": "Wing Store"
+  },
+  "upper3": {
+   "ENGINE ROOM NK": "Engine Room",
+   "FORES 16": "Stores 16",
+   "CIC": "CIC",
+   "820,2220": "Wing Store"
+  },
+  "upper4": {
+   "JNCHER CONTROL": "Launcher Control 3",
+   "NWOIER CONTROL 2": "Launcher Control 2",
+   "760,1740": "Stores 19"
+  },
+  "lower": {}
+ },
+ "skip": [],
+ "extra_ways": {
+  "upper": [
+   [
+    630,
+    525,
+    660,
+    575
+   ],
+   [
+    760,
+    530,
+    790,
+    575
+   ],
+   [
+    880,
+    590,
+    930,
+    630
+   ],
+   [
+    520,
+    700,
+    586,
+    795
+   ],
+   [
+    472,
+    1520,
+    515,
+    1745
+   ],
+   [
+    520,
+    1905,
+    580,
+    1985
+   ],
+   [
+    625,
+    2140,
+    665,
+    2300
+   ]
+  ],
+  "upper3": [
+   [
+    630,
+    525,
+    660,
+    575
+   ],
+   [
+    760,
+    530,
+    790,
+    575
+   ],
+   [
+    880,
+    590,
+    930,
+    630
+   ],
+   [
+    612,
+    2150,
+    648,
+    2345
+   ]
+  ],
+  "upper2": [
+   [
+    270,
+    1645,
+    300,
+    1690
+   ]
+  ]
+ },
+ "reactor": {},
+ "deck_names": {
+  "lower": "LOWER - STORES",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER",
+  "upper2": "UPPER 2",
+  "upper3": "UPPER 3",
+  "upper4": "UPPER 4"
+ },
+ "margins_are_floor": false,
+ "min_way": 3,
+ "bridge": 90,
+ "reach": 140,
+ "straight_ways": true,
+ "flip_slope": [
+  "Stbd Wing Launch Bay"
+ ]
+}

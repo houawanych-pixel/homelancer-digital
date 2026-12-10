@@ -20,7 +20,7 @@ img = cv2.cvtColor(cv2.imread(os.path.join(HERE, CFG["sheet"])), cv2.COLOR_BGR2R
 K = float(CFG.get("k", 0.7)); PPM = float(RS["px_per_m"]); X0 = float(RS["x0"])
 AX, Y0, NOSE, CYS = RS["ax"], RS["y0"], RS["nose"], RS["cys"]
 SKIN = float(RS.get("skin", 0.6)); PITCH = float(RS.get("pitch", 4.0))
-FLOOR = RS["floor_z"]; HEIGHT = RS["height"]; DECKS = ["upper2", "upper", "main", "lower", "lower2"]
+FLOOR = RS["floor_z"]; HEIGHT = RS["height"]; DECKS = [d for d in ["upper4", "upper3", "upper2", "upper", "main", "lower", "lower2", "lower3"] if d in RS["floor_z"]]
 DNAME = CFG.get("deck_names", {})
 MECH_H, MECH_W, PILOT_H = 6.0, 3.6, 1.8
 
