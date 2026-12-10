@@ -94,6 +94,20 @@ for q in parts(free.difference(used.buffer(0.02))):
         r, g = rooms[nb[1]]; rooms[nb[1]] = (r, P2(g.union(q)).simplify(0.05))
     else:
         issues.append("spare floor %.0f m2 at (%.1f, %.1f): no room touches it" % (q.area, q.centroid.x, q.centroid.y))
+# multi-deck halls (owner, Dec 10: the engine room is one huge space running up through several decks, like a big
+# starship engine hall): on the decks above its floor the room is open to the deck below, with a catwalk ring
+for at in SPEC.get("atriums", []):
+    k = next((i for i, (r, g) in enumerate(rooms) if r["name"] == at["room"]), None)
+    if k is None: issues.append("! atrium room %s not found" % at["room"]); continue
+    r, g = rooms.pop(k)
+    cw = float(at.get("catwalk", W["pilot"]))
+    # one gallery along the side the road comes in (a lookout over the hall), the rest open to the deck below
+    ring_ = P2(g.intersection(roads_u.buffer(cw, join_style=2)))
+    hole = P2(g.difference(ring_))
+    void = P2(unary_union([void, hole]))
+    pilot_u = P2(unary_union([pilot_u, ring_]))
+    roads_u = P2(unary_union([pilot_u, mech_u]))
+    issues.append("%s: open to the deck below here (one tall hall), %.0f m gallery on the road side" % (at["room"], cw))
 # doors: one per room, centred on its longest wall run shared with a road / lobby
 doors, room_doors = [], []
 access = P2(roads_u.buffer(0.05))

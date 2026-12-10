@@ -112,5 +112,11 @@
     27.5
    ]
   }
+ ],
+ "atriums": [
+  {
+   "room": "Engine Room",
+   "catwalk": 3.0
+  }
  ]
 }
