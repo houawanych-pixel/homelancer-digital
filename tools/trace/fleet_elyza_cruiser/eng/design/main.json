@@ -1,0 +1,164 @@
+{
+ "_note": "Elyza Cruiser MAIN deck: the mech skeleton. One big mech bay (old hangar + both launch bays, 24 parking bays on a centre aisle), reactor hall behind it, wing exits out to each wing tip, a ramp down to the belly (Lower deck). Pilot roads round the front. Starboard half, mirrored.",
+ "mirror_x": true,
+ "move_lifts": {
+  "Lift C": [
+   0,
+   3.2
+  ]
+ },
+ "halls": [
+  {
+   "name": "Mech Bay",
+   "kind": "mech",
+   "box": [
+    -31,
+    15.5,
+    31,
+    32.5
+   ],
+   "aisle": [
+    [
+     -31,
+     24.2
+    ],
+    [
+     31,
+     24.2
+    ]
+   ],
+   "stalls": 12
+  },
+  {
+   "name": "Reactor Hall",
+   "kind": "mech",
+   "box": [
+    -8,
+    12.5,
+    8,
+    15.5
+   ]
+  }
+ ],
+ "ramps": [
+  {
+   "name": "Ramp down to the belly (Lower deck)",
+   "from": [
+    -14,
+    24.2
+   ],
+   "to": [
+    14,
+    24.2
+   ],
+   "width": 8.4,
+   "drop_m": 8.0
+  }
+ ],
+ "roads": [
+  {
+   "kind": "mech",
+   "pts": [
+    [
+     31,
+     20.2
+    ],
+    [
+     50,
+     20.2
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     0,
+     32.5
+    ],
+    [
+     0,
+     63
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     0,
+     34
+    ],
+    [
+     31,
+     34
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     6,
+     47
+    ],
+    [
+     16,
+     37
+    ],
+    [
+     16,
+     34
+    ]
+   ]
+  },
+  {
+   "kind": "pilot",
+   "pts": [
+    [
+     0,
+     59
+    ],
+    [
+     12,
+     59
+    ]
+   ]
+  }
+ ],
+ "lobbies": [
+  {
+   "around": [
+    "Lift A"
+   ],
+   "box": [
+    -7,
+    45.5,
+    7,
+    56.5
+   ]
+  },
+  {
+   "around": [
+    "Core Lift"
+   ],
+   "box": [
+    -6,
+    32.5,
+    6,
+    42.5
+   ]
+  },
+  {
+   "around": [
+    "Lift C"
+   ],
+   "box": [
+    31,
+    24.4,
+    42,
+    31
+   ]
+  }
+ ]
+}

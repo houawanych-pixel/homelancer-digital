@@ -149,6 +149,35 @@ def draw(dk, d, issues):
         vg = unary_union(polys(d["void"])); fill_poly(ax, vg, "#b9a3d6", 0.35, 1.6)
         for q in parts(vg):
             if q.area > 20: ax.text(q.representative_point().x, q.representative_point().y, "OPEN TO DECK BELOW\n(no floor)", ha="center", va="center", fontsize=5, color="#4a2a7a", zorder=10)
+    # halls (v2): the mech aisle down the middle and the parking bays either side; ramps
+    for h in d.get("halls", []):
+        if not h.get("aisle"): continue
+        ln = LineString(h["aisle"]); band = ln.buffer(4.2, cap_style=2)
+        fill_poly(ax, band, C["mway"], 0.35, 3.5)
+        n = int(h.get("stalls", 0))
+        if n:
+            (x0, y0), (x1, y1) = h["aisle"][0], h["aisle"][-1]
+            L = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / L, (y1 - y0) / L; nx_, ny_ = -uy, ux
+            step = L / n
+            for side in (1, -1):
+                for k in range(n + 1):
+                    bx_, by_ = x0 + ux * k * step + nx_ * side * 4.2, y0 + uy * k * step + ny_ * side * 4.2
+                    ax.plot([bx_, bx_ + nx_ * side * 3.8], [by_, by_ + ny_ * side * 3.8], color="#e8f0ff", lw=0.8, zorder=5)
+                hallg = unary_union([g for r_, g in rooms if r_["name"] == h["name"]] or [Polygon()])
+                for k in range(n):
+                    cx_, cy_ = x0 + ux * (k + 0.5) * step + nx_ * side * 6.1, y0 + uy * (k + 0.5) * step + ny_ * side * 6.1
+                    if not hallg.contains(box(cx_ - 1.8, cy_ - 1.2, cx_ + 1.8, cy_ + 1.2)): continue   # (bay cut by the hull: no space)
+                    mech_top = Rectangle((cx_ - 1.8, cy_ - 1.2), 3.6, 2.4, fc="#0d2b6e", ec="none", alpha=0.55, zorder=5)
+                    ax.add_patch(mech_top)
+            ax.text((x0 + x1) / 2, (y0 + y1) / 2 + 2.6, "%s: %d PARKING BAYS (5.0 m each), 8.4 m MECH AISLE" % (h["name"].upper(), 2 * n),
+                    ha="center", fontsize=5.5, color="white", fontweight="bold", zorder=11)
+    for rp in d.get("ramps", []):
+        ln = LineString([rp["from"], rp["to"]])
+        fill_poly(ax, ln.buffer(rp.get("width", 8.4) / 2, cap_style=2), "#ff9d2e", 0.35, 4.6)
+        ax.add_patch(FancyArrowPatch(rp["from"], rp["to"], arrowstyle="-|>", mutation_scale=16, color="#b35a00", lw=2, zorder=11))
+        mx_, my_ = (rp["from"][0] + rp["to"][0]) / 2, (rp["from"][1] + rp["to"][1]) / 2
+        ax.text(mx_, my_ - 1.6, "%s: %.0f m long, down %.0f m (1:%.0f)" % (rp["name"].upper(), ln.length, rp.get("drop_m", 4), ln.length / max(rp.get("drop_m", 4), 0.1)),
+                ha="center", fontsize=5.5, color="#7a3d00", fontweight="bold", zorder=11)
     # walls: every room's boundary and the deck's outer wall as solid bands; doors cut out of them
     walls = unary_union([g.boundary.buffer(WALL_T / 2, cap_style=2, join_style=2) for _, g in rooms] +
                         [outline.boundary.buffer(WALL_T / 2, join_style=1)])
