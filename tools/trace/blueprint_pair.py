@@ -18,10 +18,24 @@ CFG = json.load(open(os.path.join(HERE, "sheet.json"))); B = CFG["blender"]; FZ 
 SLAB = 0.6
 C = {"pilot": "#b0de8e", "mech": "#1e7a3e", "pway": "#96c4f0", "mway": "#1a4496", "ramp": "#ff9d2e", "lift": "#f5cc3c", "void": "#d9c8ee"}
 
+def design_scale(dk):
+    p = os.path.join(HERE, "design", dk + ".json")
+    return float(json.load(open(p)).get("scale", 1.0)) if os.path.exists(p) else 1.0
+SHIP_SC = max(design_scale(k) for k in ORDER)
 def load(dk):
-    for f in ("v2_%s.json", "trace_%s.json"):
-        p = os.path.join(OUT, f % dk)
-        if os.path.exists(p): return json.load(open(p))
+    """the deck at the ship's current scale (old traces / 1x plans scaled up)"""
+    p2 = os.path.join(OUT, "v2_%s.json" % dk)
+    if os.path.exists(p2) and design_scale(dk) == SHIP_SC: return json.load(open(p2))
+    d = json.load(open(os.path.join(OUT, "trace_%s.json" % dk))); k = SHIP_SC
+    if k != 1.0:
+        sc = lambda P: {"outer": [[x * k, y * k] for x, y in P["outer"]], "holes": [[[x * k, y * k] for x, y in h] for h in P["holes"]]}
+        d["outline"] = [sc(P) for P in d["outline"]]; d["void"] = [sc(P) for P in d.get("void", [])]
+        for r in d["rooms"]: r["poly"] = [sc(P) for P in r["poly"]]
+        d["ways"] = {kk: [sc(P) for P in v] for kk, v in d["ways"].items()}
+        for l in d["lifts"]:
+            cx, cy = (l["min"][0] + l["max"][0]) / 2, (l["min"][1] + l["max"][1]) / 2; hx, hy = (l["max"][0] - l["min"][0]) / 2, (l["max"][1] - l["min"][1]) / 2
+            l["min"] = [cx * k - hx, cy * k - hy]; l["max"] = [cx * k + hx, cy * k + hy]
+    return d
 def polys(lst):
     out = []
     for P in lst:
@@ -57,7 +71,7 @@ fill(aT, unary_union(polys(d["ways"].get("pilot", [])) or [Polygon()]), C["pway"
 fill(aT, unary_union(polys(d["ways"].get("mech", [])) or [Polygon()]), C["mway"], 0.6, 2)
 for r in d["rooms"]:
     g = unary_union(polys(r["poly"]))
-    fill(aT, g, C["mech"] if r["kind"] == "mech" else C["pilot"], 0.75, 3, ec="#1b2b1b", lw=1.0)
+    fill(aT, g, C["mech"] if r["kind"] == "mech" else C["pilot"], 0.5, 3, ec="#1b2b1b", lw=1.0)
     p = g.representative_point()
     aT.text(p.x, p.y, r["name"], ha="center", va="center", fontsize=5.5, color="white" if r["kind"] == "mech" else "#123", zorder=6)
 for l in d["lifts"]:
