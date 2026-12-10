@@ -1,0 +1,91 @@
+{
+ "sheet": "deck_stack_sheet.png",
+ "k": 0.7,
+ "panel_h": 1290,
+ "ghost": [
+  214,
+  222,
+  230
+ ],
+ "panels": {
+  "upper2": [
+   3393
+  ],
+  "upper": [
+   6064
+  ],
+  "main": [
+   8759
+  ],
+  "lower": [
+   11454
+  ],
+  "lower2": [
+   14149
+  ]
+ },
+ "entry": "Hangar Bay",
+ "skip": [],
+ "extra_ways": {},
+ "reactor": {
+  "upper": "Reactor Core Top",
+  "main": "Reactor Core",
+  "lower": "Reactor Core Base",
+  "upper2": "Reactor Vent"
+ },
+ "names": {
+  "main": {
+   "HANGAR BOARDING BAY": "Hangar Bay",
+   "(S) PARTS STORE": "Parts Store"
+  },
+  "lower": {
+   "ROOP ARMORY 2": "Troop Armory 2"
+  },
+  "lower2": {
+   "RINE BARRACKS 6": "Marine Barracks 6",
+   "VER TR": "Engine Room"
+  },
+  "upper": {
+   "CIC": "CIC",
+   "ARMORY": "Troop Armory"
+  }
+ },
+ "shaft_names": {},
+ "deck_names": {
+  "lower2": "LOWER 2",
+  "lower": "LOWER",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER",
+  "upper2": "UPPER 2 - BRIDGE"
+ },
+ "margins_are_floor": false,
+ "min_way": 3,
+ "bridge": 70,
+ "reach": 200,
+ "straight_ways": true,
+ "ways_src": {
+  "main": [
+   [
+    540,
+    1165,
+    602,
+    1185
+   ],
+   [
+    582,
+    1165,
+    602,
+    1238
+   ]
+  ]
+ },
+ "doors": {
+  "main": [
+   [
+    592,
+    1235.6,
+    "h"
+   ]
+  ]
+ }
+}

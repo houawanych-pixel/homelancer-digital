@@ -377,14 +377,17 @@ def deck(dk):
                     others = unary_union([rooms[n] for n in rooms if n != own[0]])
                     lo_, hi_ = (x0 + dd, x1 - dd) if o2 == "h" else (y0_ + dd, y1 - dd)
                     cands = sorted(np.arange(lo_, hi_ + 0.01, 2.0), key=lambda q: abs(q - t))
-                    run = None
+                    run = None; best_ = None
                     for t2 in cands:
                         far = (pb.y if o2 == "h" else pb.x) + sg2 * (dd + 1.0)      # (the cross leg lies just inside the walkway)
                         if (far - fx_) * sg2 < 14: far = fx_ + sg2 * 14.0
                         if o2 == "h": pts = [(t2, fx_), (t2, far), (pb.x, far)]
                         else: pts = [(fx_, t2), (far, t2), (far, pb.y)]
                         cand = LineString(pts).buffer(dd, cap_style=3, join_style=2)
-                        if cand.intersection(others).area < 1.0: run = cand; t = t2; break
+                        ov_ = cand.intersection(others).area
+                        if ov_ < 1.0: run = cand; t = t2; break
+                        if best_ is None or ov_ < best_[0]: best_ = (ov_, cand, t2)
+                    if run is None and best_ is not None: run, t = best_[1], best_[2]     # (the squarest run that clips least; never a diagonal)
                     if run is None:
                         run = LineString([d0, d1, (pb.x, pb.y)]).buffer(dd, cap_style=3, join_style=2)
                     run = run.difference(unary_union([rooms[n] for n in rooms]))
