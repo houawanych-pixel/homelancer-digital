@@ -28,7 +28,7 @@ def slice_at(y):
     g = unary_union(ps) if ps else Polygon()
     return g.buffer(0)
 import sys
-W = 25.2
+W = float(os.environ.get("SPINE_W", "25.2"))
 WB = float(sys.argv[1]) if len(sys.argv) > 1 else 25.2   # rib/cage width (spine stays 25.2)
 TAG = sys.argv[2] if len(sys.argv) > 2 else ""
 C = {"mech": "#1e7a3e", "eng": "#c0392b", "cargo": "#8e6b3a", "spine": "#1a4496", "curve": "#c0392b"}
@@ -70,7 +70,7 @@ for pts, lab in [(T["spine"], "SPINE"), (T["cage"], "RIB CAGE")] + [(r, "RIB %d"
     m = a[len(a) // 2]
     ax.text(m[0], m[1] + (0 if lab == "SPINE" else 0), lab, ha="center", va="center", fontsize=8, color="white", fontweight="bold", zorder=7,
             bbox=dict(fc="#5a120b", ec="none", pad=1.5))
-ax.text(-155, -52, "Spine 25.2 m (6 mechs). Rib cage and ribs %.1f m (%d mechs abreast), cut" % (WB, round(WB / 4.2)) + " to the hull at the mech bay floor. Ribs and cage mirrored both sides.", fontsize=8, color="#333")
+ax.text(-155, -52, "Spine %.1f m (%d mechs abreast)." % (W, round(W / 4.2)) + " Rib cage and ribs %.1f m (%d mechs abreast), cut" % (WB, round(WB / 4.2)) + " to the hull at the mech bay floor. Ribs and cage mirrored both sides.", fontsize=8, color="#333")
 ax.annotate("NOSE", xy=(-152, 52), xytext=(-125, 52), arrowprops=dict(arrowstyle="-|>", lw=1.5), fontsize=9, va="center", fontweight="bold")
 ax.set_xlim(-158, 158); ax.set_ylim(-58, 58); ax.set_aspect("equal")
 ax.set_xlabel("along the ship (m), nose left", fontsize=9); ax.set_ylabel("across (m)", fontsize=9)
