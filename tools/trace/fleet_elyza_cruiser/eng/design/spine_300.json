@@ -87,5 +87,96 @@
    ],
    "label": "below"
   }
- ]
+ ],
+ "curves": [
+  {
+   "name": "UPPER SPINE (owner's red line)",
+   "pts": [
+    [
+     -55,
+     -1
+    ],
+    [
+     -42,
+     4
+    ],
+    [
+     -28,
+     9
+    ],
+    [
+     -12,
+     12
+    ],
+    [
+     20,
+     12
+    ],
+    [
+     55,
+     12
+    ],
+    [
+     72,
+     11
+    ],
+    [
+     80,
+     9
+    ],
+    [
+     92,
+     12
+    ],
+    [
+     112,
+     18
+    ]
+   ],
+   "label": "above"
+  },
+  {
+   "name": "LOWER SPINE (owner's red line)",
+   "pts": [
+    [
+     -56,
+     -14
+    ],
+    [
+     -44,
+     -18
+    ],
+    [
+     -25,
+     -23
+    ],
+    [
+     0,
+     -25
+    ],
+    [
+     35,
+     -25
+    ],
+    [
+     58,
+     -23
+    ],
+    [
+     68,
+     -19
+    ],
+    [
+     74,
+     -12
+    ],
+    [
+     77,
+     -6
+    ]
+   ],
+   "label": "below"
+  }
+ ],
+ "_note2": "curves: smooth mech spines drawn by the owner on the side view (Dec 10): y is the floor of an 8 m mech road, 25.2 m wide"
 }

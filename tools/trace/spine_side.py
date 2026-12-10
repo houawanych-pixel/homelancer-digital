@@ -42,6 +42,19 @@ for s in SPEC["spine"]:          # sloped mech road: a band 8 m tall along a pol
     mz = (P[0][0] + P[-1][0]) / 2; my = min(p_[1] for p_ in P)
     up = s.get("label", "above") == "above"
     ax.text(mz, (max(p_[1] for p_ in P) + 11) if up else (my - 4), s["name"], ha="center", fontsize=8, color="#0d1f45", fontweight="bold", zorder=7)
+# the owner's curved spines: a smooth 8 m tall band along a spline of (z, floor y); steepest part reported
+from scipy.interpolate import splprep, splev
+for cv in SPEC.get("curves", []):
+    P = np.array(cv["pts"], float)
+    tck, _ = splprep([P[:, 0], P[:, 1]], s=len(P) * 0.8, k=3)
+    zz, yy = splev(np.linspace(0, 1, 300), tck)
+    ax.add_patch(MPoly(np.c_[np.r_[zz, zz[::-1]], np.r_[yy, yy[::-1] + 8]], closed=True, fc="#c0392b", ec="#6b1a12", lw=0.8, alpha=0.55, zorder=5))
+    dz = np.diff(zz); dy = np.diff(yy); sl = np.abs(dy) / np.maximum(np.abs(dz), 1e-6)
+    k = int(np.argmax(sl)); cv["steepest"] = round(1 / max(sl[k], 1e-6), 1); cv["steep_at"] = round(float(zz[k]), 0)
+    up = cv.get("label", "above") == "above"
+    ax.text(float(np.mean(zz)), (yy.max() + 10.5) if up else (yy.min() - 4.5), "%s - steepest 1:%.1f at %d m" % (cv["name"], cv["steepest"], cv["steep_at"]),
+            ha="center", fontsize=8, color="#6b1a12", fontweight="bold", zorder=7)
+    print(cv["name"], "steepest 1:%.1f at z %d" % (cv["steepest"], cv["steep_at"]))
 # scale figures
 ax.add_patch(Rectangle((-142, -12), 3.6, 6, fc="#0d2b6e", zorder=8)); ax.text(-140, -4.5, "mech 6 m", ha="center", fontsize=7)
 ax.add_patch(Rectangle((-134, -12), 0.6, 1.8, fc="#3d8fe0", zorder=8)); ax.text(-133.7, -9.5, "pilot", ha="center", fontsize=7)
