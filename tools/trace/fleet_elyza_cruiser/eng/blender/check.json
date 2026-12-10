@@ -12,7 +12,7 @@
   "upper3": {
    "no_door": [],
    "door_not_on_way": [],
-   "way_pieces": 2,
+   "way_pieces": 3,
    "lifts": [
     "Lift B",
     "Core Lift",
@@ -33,7 +33,12 @@
   },
   "upper": {
    "no_door": [],
-   "door_not_on_way": [],
+   "door_not_on_way": [
+    [
+     4.9,
+     10.5
+    ]
+   ],
    "way_pieces": 1,
    "lifts": [
     "Lift B",

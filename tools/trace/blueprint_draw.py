@@ -76,24 +76,31 @@ def door_rect(pt, t, w, thick):
     c = np.array([pt.x, pt.y])
     pts = [c + t * w / 2 + n * thick, c - t * w / 2 + n * thick, c - t * w / 2 - n * thick, c + t * w / 2 - n * thick]
     return Polygon(pts)
-def mech_figure(ax, x, y, s=1.0, col="#0d2b6e"):
-    """an original blocky mech, front view, 6 m tall x 3.6 m wide (feet at y)"""
-    W, H = 3.6, 6.0
-    parts_ = [(-0.9, 0.0, 0.7, 2.6), (0.2, 0.0, 0.7, 2.6),          # legs
-              (-1.25, 2.5, 2.5, 2.1),                              # hull
-              (-1.8, 2.9, 0.5, 1.9), (1.3, 2.9, 0.5, 1.9),         # arms
-              (-0.55, 4.6, 1.1, 0.9),                              # head
-              (-1.6, 5.5, 0.35, 0.5), (1.25, 5.5, 0.35, 0.5)]      # sensor fins
-    for (px, py, pw, ph) in parts_:
-        ax.add_patch(Rectangle((x + px, y + py), pw, ph, fc=col, ec="none", alpha=0.85, zorder=12))
+def _mirror(half):
+    """a right-half outline (x >= 0, from top centre round to bottom centre) mirrored into a whole closed outline"""
+    return [(x, y) for x, y in half] + [(-x, y) for x, y in reversed(half)]
+# an original mech, front view: 6.0 m tall, 3.6 m wide at the shoulders (Titanfall scale, our own design)
+MECH_HALF = [(0.00, 6.00), (0.22, 5.98), (0.34, 5.80), (0.36, 5.52), (0.30, 5.40),                    # head + visor hood
+             (0.62, 5.36), (1.05, 5.30), (1.42, 5.42), (1.74, 5.30), (1.80, 5.02), (1.72, 4.62),     # shoulder pauldron
+             (1.56, 4.50), (1.62, 4.10), (1.70, 3.30), (1.78, 3.05), (1.72, 2.62), (1.50, 2.55),     # arm + forearm guard
+             (1.40, 2.92), (1.30, 3.62), (1.18, 4.12), (1.02, 4.22),                                 # inner arm
+             (0.98, 3.70), (0.80, 3.32), (0.70, 3.18),                                               # waist taper
+             (0.86, 3.05), (0.92, 2.70),                                                             # hip armour
+             (0.98, 2.30), (1.06, 1.86), (1.00, 1.62), (0.92, 1.20), (0.98, 0.42),                   # thigh, knee, shin
+             (1.14, 0.20), (1.16, 0.00), (0.40, 0.00), (0.42, 0.22), (0.50, 0.42),                   # foot
+             (0.46, 1.20), (0.40, 1.62), (0.34, 1.86), (0.28, 2.30), (0.18, 2.52), (0.00, 2.56)]     # inner leg, crotch
+PILOT_HALF = [(0.00, 1.80), (0.07, 1.79), (0.11, 1.72), (0.11, 1.62), (0.07, 1.54), (0.06, 1.50),    # head
+              (0.19, 1.46), (0.23, 1.40), (0.25, 1.10), (0.24, 0.86), (0.20, 0.84),                    # shoulder, arm
+              (0.19, 1.10), (0.17, 1.24), (0.16, 1.00), (0.17, 0.86),                                  # side, hip
+              (0.15, 0.48), (0.14, 0.06), (0.17, 0.00), (0.03, 0.00), (0.04, 0.48), (0.02, 0.84), (0.00, 0.86)]
+def mech_figure(ax, x, y, col="#0d2b6e"):
+    pts = [(x + px, y + py) for px, py in _mirror(MECH_HALF)]
+    ax.add_patch(MPoly(np.array(pts), closed=True, fc=col, ec="#000", lw=0.4, alpha=0.9, zorder=12, joinstyle="round"))
+    ax.add_patch(Rectangle((x - 0.24, y + 5.56), 0.48, 0.1, fc="#7fd0ff", ec="none", zorder=13))        # visor
+    ax.add_patch(Rectangle((x - 0.5, y + 4.2), 1.0, 0.55, fc="#24447e", ec="none", zorder=13))          # chest plate
 def pilot_figure(ax, x, y, col="#3d8fe0"):
-    """1.8 m pilot, front view (feet at y)"""
-    ax.add_patch(plt.Circle((x, y + 1.62), 0.13, fc=col, ec="none", zorder=12))
-    ax.add_patch(Rectangle((x - 0.2, y + 0.9), 0.4, 0.6, fc=col, ec="none", zorder=12))
-    ax.add_patch(Rectangle((x - 0.18, y), 0.14, 0.9, fc=col, ec="none", zorder=12))
-    ax.add_patch(Rectangle((x + 0.04, y), 0.14, 0.9, fc=col, ec="none", zorder=12))
-    ax.add_patch(Rectangle((x - 0.3, y + 0.95), 0.08, 0.55, fc=col, ec="none", zorder=12))
-    ax.add_patch(Rectangle((x + 0.22, y + 0.95), 0.08, 0.55, fc=col, ec="none", zorder=12))
+    pts = [(x + px, y + py) for px, py in _mirror(PILOT_HALF)]
+    ax.add_patch(MPoly(np.array(pts), closed=True, fc=col, ec="#000", lw=0.3, zorder=12, joinstyle="round"))
 
 def way_width(g):
     """typical clear width of a walkway piece (m): 2 x the median inner distance along its middle"""
@@ -129,7 +136,7 @@ def draw(dk, d, issues):
     fig_w = (bx[2] - bx[0] + 34) / 5.0; fig_h = (bx[3] - bx[1] + 30) / 5.0
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=110)
     ax.set_xlim(bx[0] - 16, bx[2] + 18); ax.set_ylim(bx[1] - 22, bx[3] + 8); ax.set_aspect("equal"); ax.axis("off")
-    ax.imshow(rot, extent=ext, zorder=0, alpha=0.55)
+    ax.imshow(rot, extent=ext, zorder=0, alpha=0.16)
     # fills (50 %)
     fill_poly(ax, pw, C["pway"], ALPHA, 2); fill_poly(ax, mw, C["mway"], ALPHA, 2)
     for r, g in rooms: fill_poly(ax, g, C["mroom"] if r["kind"] == "mech" else C["proom"], ALPHA, 3)
@@ -142,7 +149,7 @@ def draw(dk, d, issues):
             if q.area > 20: ax.text(q.representative_point().x, q.representative_point().y, "OPEN TO DECK BELOW\n(no floor)", ha="center", va="center", fontsize=5, color="#4a2a7a", zorder=10)
     # walls: every room's boundary and the deck's outer wall as solid bands; doors cut out of them
     walls = unary_union([g.boundary.buffer(WALL_T / 2, cap_style=2, join_style=2) for _, g in rooms] +
-                        [outline.boundary.buffer(WALL_T / 2, join_style=2)])
+                        [outline.boundary.buffer(WALL_T / 2, join_style=1)])
     W_all = unary_union([pw, mw])
     door_pts = [Point(x, y) for x, y in d["door_marks"]] + [Point(x, y) for x, y in d.get("added_doors", [])] + \
                [Point(*rd["at"]) for rd in d.get("room_doors", [])]
@@ -191,6 +198,7 @@ def draw(dk, d, issues):
         e1 = math.hypot(xs[1] - xs[0], ys[1] - ys[0]); e2 = math.hypot(xs[2] - xs[1], ys[2] - ys[1])
         p = g.representative_point()
         no = ("%s " % r["key_no"]) if r.get("key_no") else ""
+        if r["name"].startswith("Room ") and "," in r["name"]: r = dict(r, name="(unlabelled)")
         ax.text(p.x, p.y, "%s%s\n%.1f x %.1f m" % (no, r["name"].upper(), min(e1, e2), max(e1, e2)), ha="center", va="center",
                 fontsize=4.6, color="#0a2a10", zorder=10, linespacing=1.0)
     for g in parts(pw) + parts(mw):
