@@ -40,8 +40,25 @@ def ring(q): return {"outer": [[round(x, 3), round(y, 3)] for x, y in q.exterior
 mir = lambda g: affinity.scale(g, -1, 1, origin=(0, 0))
 
 hull = P2(unary_union(polys(d["outline"])))
+SYM = bool(SPEC.get("mirror_x"))
+def symmetric(g):
+    """the starboard half (x >= 0) mirrored onto port: only half is built, both sides match exactly"""
+    if not SYM or g.is_empty: return g
+    half = P2(g.intersection(box(0, -1e4, 1e4, 1e4)))
+    return P2(unary_union([half, mir(half)]).buffer(0.001, join_style=2).buffer(-0.001, join_style=2))
+hull = symmetric(hull)
 lifts = {l["name"]: box(*l["min"], *l["max"]) for l in d["lifts"]}
 stairs = [box(*s["min"], *s["max"]) for s in d["stairs"]]
+if SYM:   # lifts / stairs: starboard ones mirrored to port (centre-line ones kept)
+    names = {}
+    for nm, g in list(lifts.items()):
+        if g.centroid.x < -1.5: names[nm] = g; del lifts[nm]
+    for nm, g in list(lifts.items()):
+        if g.centroid.x > 1.5:
+            m = mir(g); pn = min(names, key=lambda k: names[k].distance(m)) if names else nm + " (port)"
+            lifts[pn] = m
+    stairs = [g for g in stairs if g.centroid.x >= -1.5]
+    stairs += [mir(g) for g in stairs if g.centroid.x > 0.5]
 # roads
 road = {"pilot": [], "mech": []}
 for r in SPEC["roads"]:
@@ -55,7 +72,7 @@ mech_u = P2(unary_union(road["mech"])).intersection(hull) if road["mech"] else P
 pilot_u = P2(unary_union(road["pilot"] + lob)).intersection(hull).difference(mech_u)
 roads_u = P2(unary_union([pilot_u, mech_u]))
 solid = P2(unary_union(list(lifts.values()) + stairs))
-void = P2(unary_union(polys(d.get("void", [])) or [Polygon()])).intersection(hull).difference(roads_u.buffer(0.01))
+void = symmetric(P2(unary_union(polys(d.get("void", [])) or [Polygon()]))).intersection(hull).difference(roads_u.buffer(0.01))
 # rooms: free deck split between Grok's rooms by straight Voronoi walls
 free = P2(hull.difference(roads_u).difference(solid).difference(void))
 seeds = []
@@ -63,6 +80,26 @@ for r in d["rooms"]:
     g = unary_union(polys(r["poly"]))
     if g.is_empty: continue
     seeds.append((r, g.representative_point()))
+if SYM:
+    # starboard rooms (and centre-line rooms) are kept; each is mirrored to port, named after Grok's port room there
+    port = [(r, p) for r, p in seeds if p.x < -1.5]
+    keep = [(r, p) for r, p in seeds if p.x >= -1.5]
+    seeds = list(keep)
+    for r, p in keep:
+        if abs(p.x) < 1.5: continue
+        mp = Point(-p.x, p.y)
+        nm = min(port, key=lambda t: t[1].distance(mp))[0] if port else r
+        if port and min(t[1].distance(mp) for t in port) > 6: nm = r
+        seeds.append((dict(r, name=nm["name"], key_no=nm.get("key_no"), kind=r["kind"]), mp))
+# a room's centre that now sits on a road / lobby moves to the nearest free floor (same side of the ship)
+from shapely.ops import nearest_points as _np
+moved = []
+for r, p in seeds:
+    if not free.buffer(-0.2).contains(p):
+        side = free.intersection(box(0, -1e4, 1e4, 1e4) if p.x >= 0 else box(-1e4, -1e4, 0, 1e4)) if SYM and abs(p.x) >= 1.5 else free
+        p = _np(side.buffer(-0.3) if not side.buffer(-0.3).is_empty else side, p)[0]
+    moved.append((r, p))
+seeds = moved
 vd = voronoi_diagram(MultiPoint([p for _, p in seeds]), envelope=hull.buffer(30))
 cells = {}
 for c in vd.geoms:
@@ -76,7 +113,7 @@ for i, (r, p) in enumerate(seeds):
     ps = parts(g)
     if not ps: issues.append("%s: no space left for it (roads took it)" % r["name"]); continue
     # the piece holding the room's own centre (or the biggest)
-    main = next((q for q in ps if q.buffer(0.01).contains(p)), max(ps, key=lambda q: q.area))
+    main = min(ps, key=lambda q: q.distance(p))           # the piece the room's centre is in (or next to)
     if main.area < 4: issues.append("%s: only %.1f m2 left" % (r["name"], main.area))
     # no slivers: anything under 2 m wide is not a usable room (it goes to the open void edge / spare)
     thick = P2(main.buffer(-1.0, join_style=2).buffer(1.0, join_style=2)).intersection(main)
@@ -146,7 +183,7 @@ for r, g in rooms:
             issues.append("! %s: no wall on a road and no neighbour with one" % r["name"])
 # roads must be one network (lobbies included) and reach every lift
 net = parts(roads_u.buffer(0.05))
-if len(net) > 1: issues.append("! roads are %d separate pieces" % len(net))
+if len(net) > 1: issues.append("! roads are %d separate pieces: %s" % (len(net), ", ".join("(%.0f,%.0f) %.0f m2" % (q.centroid.x, q.centroid.y, q.area) for q in net)))
 for nm, lg in lifts.items():
     if lg.distance(roads_u) > 0.1: issues.append("! %s not on a road" % nm)
 out = dict(d)
