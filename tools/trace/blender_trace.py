@@ -100,7 +100,9 @@ def read_name(p, m):
     t = pytesseract.image_to_string(g, config="--psm 11").upper()
     t = re.sub(r"H ?[0-9.]+ ?M\b", " ", t); t = re.sub(r"[^A-Z0-9/&() ]+", " ", t)
     words = [w for w in t.split() if len(w) > 1 or w.isdigit()]
-    while words and (words[0].isdigit() or len(words[0]) < 3): words.pop(0)
+    lead = []
+    while words and (words[0].isdigit() or len(words[0]) < 3): lead.append(words.pop(0))
+    read_name.num = next((int(w) for w in lead if w.isdigit() and 0 < int(w) < 40), None)   # Grok's key number (circle)
     return " ".join(words).strip()
 
 def door_ticks(p, rooms_m, ways_m):
@@ -145,7 +147,7 @@ for dk in DECKS:
             cy, cx = ndi.center_of_mass(cm)
             key = "%d,%d" % (round(cx / 20) * 20, round(cy / 20) * 20)
             nm = NAMES.get(dk, {}).get(key, NAMES.get(dk, {}).get(raw, raw.title() or "Room %s" % key))
-            rooms.append({"name": nm, "read": raw, "at_px": key, "kind": "mech" if cls == "mroom" else "pilot",
+            rooms.append({"name": nm, "read": raw, "at_px": key, "key_no": read_name.num, "kind": "mech" if cls == "mroom" else "pilot",
                           "poly": clean_contours(cm), "_m": cm})
     # walkways (pilot + mech): drawn walkway plus its stairs / hatches / dots / pods that sit on it
     ways = {}
