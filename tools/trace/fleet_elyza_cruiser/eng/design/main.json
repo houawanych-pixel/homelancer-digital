@@ -1,164 +1,25 @@
 {
- "_note": "Elyza Cruiser MAIN deck: the mech skeleton. One big mech bay (old hangar + both launch bays, 24 parking bays on a centre aisle), reactor hall behind it, wing exits out to each wing tip, a ramp down to the belly (Lower deck). Pilot roads round the front. Starboard half, mirrored.",
+ "_note": "Elyza Cruiser MAIN deck at 5x (owner, Dec 10): mech skeleton with 25.2 m mech roads, 4 m pilot walkways. One huge mech bay (old hangar + both launch bays) on a 25 m centre aisle, reactor hall behind it, wing mech roads half way out each wing (lifts stay put), ramp down to the belly (cargo). Pilot veins round the front. Starboard half, mirrored. Coordinates in metres at 5x.",
+ "scale": 5.0,
  "mirror_x": true,
- "move_lifts": {
-  "Lift C": [
-   0,
-   3.2
-  ]
- },
+ "room_w": 14.0,
  "halls": [
-  {
-   "name": "Mech Bay",
-   "kind": "mech",
-   "box": [
-    -31,
-    15.5,
-    31,
-    32.5
-   ],
-   "aisle": [
-    [
-     -31,
-     24.2
-    ],
-    [
-     31,
-     24.2
-    ]
-   ],
-   "stalls": 12
-  },
-  {
-   "name": "Reactor Hall",
-   "kind": "mech",
-   "box": [
-    -8,
-    12.5,
-    8,
-    15.5
-   ]
-  }
+  {"name": "Mech Bay", "kind": "mech", "box": [-155, 77.5, 155, 162.5], "aisle": [[-155, 120], [155, 120]], "stalls": 62},
+  {"name": "Reactor Hall", "kind": "mech", "box": [-40, 60, 40, 77.5]}
  ],
- "ramps": [
-  {
-   "name": "Ramp down to the belly (Lower deck)",
-   "from": [
-    -14,
-    24.2
-   ],
-   "to": [
-    14,
-    24.2
-   ],
-   "width": 8.4,
-   "drop_m": 8.0
-  }
- ],
+ "ramps": [{"name": "Ramp down to the belly (cargo, Lower deck)", "from": [-70, 120], "to": [70, 120], "width": 25.2, "drop_m": 8.0}],
  "roads": [
-  {
-   "kind": "mech",
-   "pts": [
-    [
-     31,
-     20.2
-    ],
-    [
-     50,
-     20.2
-    ]
-   ]
-  },
-  {
-   "kind": "pilot",
-   "pts": [
-    [
-     0,
-     32.5
-    ],
-    [
-     0,
-     63
-    ]
-   ]
-  },
-  {
-   "kind": "pilot",
-   "pts": [
-    [
-     0,
-     34
-    ],
-    [
-     31,
-     34
-    ]
-   ]
-  },
-  {
-   "kind": "pilot",
-   "pts": [
-    [
-     6,
-     47
-    ],
-    [
-     16,
-     37
-    ],
-    [
-     16,
-     34
-    ]
-   ]
-  },
-  {
-   "kind": "pilot",
-   "pts": [
-    [
-     0,
-     59
-    ],
-    [
-     12,
-     59
-    ]
-   ]
-  }
+  {"kind": "mech", "pts": [[155, 101], [207, 101]]},
+  {"kind": "pilot", "pts": [[0, 162.5], [0, 315]]},
+  {"kind": "pilot", "pts": [[0, 168], [165, 168], [165, 125]]},
+  {"kind": "pilot", "pts": [[30, 235], [80, 185], [80, 168]]},
+  {"kind": "pilot", "pts": [[0, 295], [80, 295]]},
+  {"kind": "pilot", "pts": [[0, 210], [45, 210]]},
+  {"kind": "pilot", "pts": [[80, 185], [130, 185]]}
  ],
  "lobbies": [
-  {
-   "around": [
-    "Lift A"
-   ],
-   "box": [
-    -7,
-    45.5,
-    7,
-    56.5
-   ]
-  },
-  {
-   "around": [
-    "Core Lift"
-   ],
-   "box": [
-    -6,
-    32.5,
-    6,
-    42.5
-   ]
-  },
-  {
-   "around": [
-    "Lift C"
-   ],
-   "box": [
-    31,
-    24.4,
-    42,
-    31
-   ]
-  }
+  {"around": ["Lift A"], "margin": 4},
+  {"around": ["Core Lift"], "margin": 4},
+  {"around": ["Lift C"], "margin": 4}
  ]
 }

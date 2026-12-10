@@ -135,7 +135,8 @@ def draw(dk, d, issues):
     stairs = [box(*s["min"], *s["max"]) for s in d["stairs"]]
     allfloor = unary_union([g for _, g in rooms] + [pw, mw] + [g for _, g in lifts] + stairs)
     bx = allfloor.bounds
-    fig_w = (bx[2] - bx[0] + 34) / 5.0; fig_h = (bx[3] - bx[1] + 30) / 5.0
+    _k = max(5.0, (bx[2] - bx[0] + 34) / 26.0)     # (big ships: the drawing stays about 26 in wide)
+    fig_w = (bx[2] - bx[0] + 34) / _k; fig_h = (bx[3] - bx[1] + 30) / _k
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=110)
     ax.set_xlim(bx[0] - 16, bx[2] + 18); ax.set_ylim(bx[1] - 22, bx[3] + 8); ax.set_aspect("equal"); ax.axis("off")
     ax.imshow(rot, extent=ext, zorder=0, alpha=0.16)

@@ -39,6 +39,19 @@ def ring(q): return {"outer": [[round(x, 3), round(y, 3)] for x, y in q.exterior
                      "holes": [[[round(x, 3), round(y, 3)] for x, y in h.coords[:-1]] for h in q.interiors]}
 mir = lambda g: affinity.scale(g, -1, 1, origin=(0, 0))
 
+# ship scale (owner, Dec 10: the cruiser 5x bigger so 25 m mech roads fit): Grok's hull, voids and room centres are
+# scaled up about the origin; lifts and stairs keep their real size (only their spot moves)
+SC = float(SPEC.get("scale", B.get("scale", 1.0)))
+if SC != 1.0:
+    def _sc(P): return {"outer": [[x * SC, y * SC] for x, y in P["outer"]], "holes": [[[x * SC, y * SC] for x, y in h] for h in P["holes"]]}
+    d["outline"] = [_sc(P) for P in d["outline"]]
+    d["void"] = [_sc(P) for P in d.get("void", [])]
+    for r in d["rooms"]: r["poly"] = [_sc(P) for P in r["poly"]]
+    d["door_marks"] = [[x * SC, y * SC] for x, y in d["door_marks"]]
+    for l in d["lifts"] + d["stairs"]:
+        cx, cy = (l["min"][0] + l["max"][0]) / 2, (l["min"][1] + l["max"][1]) / 2
+        hx, hy = (l["max"][0] - l["min"][0]) / 2, (l["max"][1] - l["min"][1]) / 2
+        l["min"] = [cx * SC - hx, cy * SC - hy]; l["max"] = [cx * SC + hx, cy * SC + hy]
 hull = P2(unary_union(polys(d["outline"])))
 SYM = bool(SPEC.get("mirror_x"))
 def symmetric(g):
@@ -71,7 +84,13 @@ for r in SPEC["roads"]:
     g = unary_union([g] + [Point(p).buffer(w / 2, cap_style=3) for p in r["pts"]])
     road[r["kind"]].append(g)
     if SPEC.get("mirror_x"): road[r["kind"]].append(mir(g))
-lob = [box(*b["box"]) for b in SPEC.get("lobbies", [])]
+lob = []
+for b in SPEC.get("lobbies", []):
+    if "box" in b: lob.append(box(*b["box"])); continue
+    grp = unary_union([lifts[n] for n in b["around"] if n in lifts])
+    grp = unary_union([grp] + [s_ for s_ in stairs if s_.distance(grp) < 1.5])
+    m_ = float(b.get("margin", W["pilot"])); x0_, y0_, x1_, y1_ = grp.bounds
+    lob.append(box(x0_ - m_, y0_ - m_, x1_ + m_, y1_ + m_))
 if SPEC.get("mirror_x"): lob += [mir(g) for g in lob if g.bounds[0] > 0.5]     # (starboard lobbies mirrored)
 mech_u = P2(unary_union(road["mech"])).intersection(hull) if road["mech"] else Polygon()
 pilot_u = P2(unary_union(road["pilot"] + lob)).intersection(hull).difference(mech_u)
@@ -173,9 +192,6 @@ for r, g in rooms:
     if clash: issues.append("%s: shares its floor with %s - merged into it" % (r["name"], clash["name"])); continue
     _keep.append((r, g))
 rooms = _keep
-# doors: one per room, centred on its longest wall run shared with a road / lobby
-doors, room_doors = [], []
-access = P2(roads_u.buffer(0.05))
 def runs(g, target, minlen):
     s = g.boundary.intersection(target)
     segs = [x for x in (s.geoms if hasattr(s, "geoms") else [s]) if x.geom_type in ("LineString", "MultiLineString")]
@@ -189,6 +205,36 @@ def runs(g, target, minlen):
         for a, b in zip(c[:-1], c[1:]):
             if math.dist(a, b) >= minlen: out.append(LineString([a, b]))
     return out
+# rooms keep real sizes in a big ship: a pilot room with a long road wall is cut into rooms side by side, each
+# with its own piece of that wall (cuts square to the wall, ROOM_W apart)
+ROOM_W = float(SPEC.get("room_w", 14.0))
+_split = []
+for r, g in rooms:
+    if r["kind"] == "mech" or r.get("hall"): _split.append((r, g)); continue
+    rr = runs(g, P2(roads_u.buffer(0.05)), 1.0)
+    if not rr: _split.append((r, g)); continue
+    s_ = max(rr, key=lambda x: x.length)
+    n = int(s_.length // ROOM_W)
+    if n < 2: _split.append((r, g)); continue
+    (ax_, ay_), (bx_, by_) = s_.coords[0], s_.coords[-1]
+    L_ = math.hypot(bx_ - ax_, by_ - ay_); ux, uy = (bx_ - ax_) / L_, (by_ - ay_) / L_
+    pieces = []
+    for k in range(n):
+        t0, t1 = k * L_ / n, (k + 1) * L_ / n
+        cell = Polygon([(ax_ + ux * t0 - uy * 1e3, ay_ + uy * t0 + ux * 1e3), (ax_ + ux * t1 - uy * 1e3, ay_ + uy * t1 + ux * 1e3),
+                        (ax_ + ux * t1 + uy * 1e3, ay_ + uy * t1 - ux * 1e3), (ax_ + ux * t0 + uy * 1e3, ay_ + uy * t0 - ux * 1e3)])
+        if k == 0: cell = cell.union(Polygon([(ax_ + ux * t0 - uy * 1e3, ay_ + uy * t0 + ux * 1e3), (ax_ - ux * 1e3 - uy * 1e3, ay_ - uy * 1e3 + ux * 1e3), (ax_ - ux * 1e3 + uy * 1e3, ay_ - uy * 1e3 - ux * 1e3), (ax_ + ux * t0 + uy * 1e3, ay_ + uy * t0 - ux * 1e3)]))
+        if k == n - 1: cell = cell.union(Polygon([(ax_ + ux * t1 - uy * 1e3, ay_ + uy * t1 + ux * 1e3), (ax_ + ux * (L_ + 1e3) - uy * 1e3, ay_ + uy * (L_ + 1e3) + ux * 1e3), (ax_ + ux * (L_ + 1e3) + uy * 1e3, ay_ + uy * (L_ + 1e3) - ux * 1e3), (ax_ + ux * t1 + uy * 1e3, ay_ + uy * t1 - ux * 1e3)]))
+        q = P2(g.intersection(cell))
+        ps_ = parts(q)
+        if ps_: pieces.append(max(ps_, key=lambda x: x.area))
+    for k, q in enumerate(pieces):
+        _split.append((dict(r, name=r["name"] if k == 0 else "%s %s" % (r["name"], "ABCDEFGHIJKLMNOP"[k])), q))
+rooms = _split
+# doors: one per room, centred on its longest wall run shared with a road / lobby
+doors, room_doors = [], []
+access = P2(roads_u.buffer(0.05))
+
 for r, g in rooms:
     kind = "mech" if r["kind"] == "mech" else "pilot"
     rr = runs(g, access, DOOR[kind] + 0.6)
