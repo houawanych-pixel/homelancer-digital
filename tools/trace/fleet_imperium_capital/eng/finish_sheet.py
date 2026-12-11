@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Imperium capital from the owner's DECK STACK sheet, after from_sheet.py: ways, cards, the four lifts through all
-five decks, deck names and the game file (the station_v2/finish.py steps, for a ship).
+three decks, deck names and the game file (the station_v2/finish.py steps, for a ship).
 usage (from the repo root): python3 -I tools/trace/fleet_imperium_capital/eng/finish_sheet.py"""
 import json, os, subprocess, sys
 from shapely.geometry import shape
@@ -12,13 +12,12 @@ py(os.path.join(TR, "fleet_ways.py"), SID)
 py(os.path.join(TR, "fleet_formula.py"), SID)
 gp = os.path.join(HERE, "gameplay.json"); G = json.load(open(gp))
 PL = json.load(open(os.path.join(HERE, "plan.json")))["rooms"]
-DECKS = ["lower2", "lower", "main", "upper", "upper2"]
+DECKS = ["lower", "main", "upper"]   # owner Dec 11: three floors only (upper 2 / lower 2 kept in eng/unused_decks/)
 G["elevators"] = []
 for nm in ("Lift A", "Lift B", "Lift C", "Lift D"):   # (the sheet's four shafts run through every deck)
     c = shape(PL[nm]).centroid
-    G["elevators"].append({"decks": DECKS, "at": [round(c.x), round(c.y)], "label": nm.upper(), "need": {"upper2": 3}})
-G["deck_names"] = {"lower2": "LOWER 2 - CARGO / MAGAZINE", "lower": "LOWER - VEHICLE BAY / DETENTION", "main": "MAIN - HANGAR",
-                   "upper": "UPPER - CREW / BRIDGE", "upper2": "UPPER 2 - COMMAND"}
+    G["elevators"].append({"decks": DECKS, "at": [round(c.x), round(c.y)], "label": nm.upper(), "need": {"upper": 3}})   # the bridge floor needs the red card
+G["deck_names"] = {"lower": "LOWER - VEHICLE BAY / DETENTION", "main": "MAIN - HANGAR", "upper": "UPPER - CREW / BRIDGE"}
 
 json.dump(G, open(gp, "w"), indent=1)
 py(os.path.join(TR, "to_deck_json.py"), os.path.join("tools", "trace", "fleet_" + SID), "--decks", "--out", os.path.join("assets", "holodeck", SID + ".json"))

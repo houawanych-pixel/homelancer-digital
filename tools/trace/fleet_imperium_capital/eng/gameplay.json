@@ -240,11 +240,9 @@
  "elevators": [
   {
    "decks": [
-    "lower2",
     "lower",
     "main",
-    "upper",
-    "upper2"
+    "upper"
    ],
    "at": [
     343,
@@ -252,16 +250,14 @@
    ],
    "label": "LIFT A",
    "need": {
-    "upper2": 3
+    "upper": 3
    }
   },
   {
    "decks": [
-    "lower2",
     "lower",
     "main",
-    "upper",
-    "upper2"
+    "upper"
    ],
    "at": [
     418,
@@ -269,16 +265,14 @@
    ],
    "label": "LIFT B",
    "need": {
-    "upper2": 3
+    "upper": 3
    }
   },
   {
    "decks": [
-    "lower2",
     "lower",
     "main",
-    "upper",
-    "upper2"
+    "upper"
    ],
    "at": [
     717,
@@ -286,16 +280,14 @@
    ],
    "label": "LIFT C",
    "need": {
-    "upper2": 3
+    "upper": 3
    }
   },
   {
    "decks": [
-    "lower2",
     "lower",
     "main",
-    "upper",
-    "upper2"
+    "upper"
    ],
    "at": [
     642,
@@ -303,15 +295,13 @@
    ],
    "label": "LIFT D",
    "need": {
-    "upper2": 3
+    "upper": 3
    }
   }
  ],
  "deck_names": {
-  "lower2": "LOWER 2 - CARGO / MAGAZINE",
   "lower": "LOWER - VEHICLE BAY / DETENTION",
   "main": "MAIN - HANGAR",
-  "upper": "UPPER - CREW / BRIDGE",
-  "upper2": "UPPER 2 - COMMAND"
+  "upper": "UPPER - CREW / BRIDGE"
  }
 }
