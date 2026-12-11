@@ -28,25 +28,37 @@ func _ready() -> void:
 	_world()
 	terrain = Terrain3D.new()
 	terrain.name = "Terrain3D"
-	terrain.vertex_spacing = float(info["span_m"]) / float(info["px"])
 	terrain.mesh_size = 48          # near ring size in vertices
 	terrain.mesh_lods = 7           # each ring out is half the detail: far ground low, near ground full
+	if "--carve" in OS.get_cmdline_user_args():
+		# Step 1 of 3: the game's Haven heights + the canyon cut, written raw for the erosion step (tools/erode.py)
+		var h0 := Image.load_from_file("res://src/haven_height.exr")
+		h0.convert(Image.FORMAT_RF)
+		HavenCanyon.carve(h0, float(info["span_m"]) / float(info["px"]))
+		var f := FileAccess.open("res://src/haven_carved.f32", FileAccess.WRITE)
+		f.store_buffer(h0.get_data())
+		f.close()
+		print("CARVED ", h0.get_size())
+		get_tree().quit()
+		return
+	var hi: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://src/haven_hi.json"))
+	terrain.vertex_spacing = float(info["span_m"]) / float(hi["px"])
 	if bake:
+		# Step 3 of 3: eroded high-detail heights + colour into Terrain3D's own data files
 		terrain.data_directory = ""
 		add_child(terrain)
 		await _look()
-		var h := Image.load_from_file("res://src/haven_height.exr")
-		var c := Image.load_from_file("res://src/haven_color.png")
+		var N := int(hi["px"])
+		var h := Image.create_from_data(N, N, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes("res://src/haven_hi.f32"))
+		var c := Image.load_from_file("res://src/haven_hi_color.png")
 		c.convert(Image.FORMAT_RGBA8)
-		_ice_up(h, c)
-		HavenCanyon.carve(h, float(info["span_m"]) / float(info["px"]))   # canyon through the ice plain
 		var span := float(info["span_m"])
 		terrain.region_size = Terrain3D.SIZE_1024
 		terrain.data.import_images([h, null, c], Vector3.ZERO, 0.0, 1.0)   # Haven fills 0..span; the planet centre is (span/2, span/2)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://data"))
 		terrain.data.save_directory(ProjectSettings.globalize_path("res://data"))
 		var mid := terrain.data.get_height(Vector3(span * 0.5, 0, span * 0.5))
-		print("BAKE regions=", terrain.data.get_region_count(), " spacing=", terrain.vertex_spacing, " h(0,0)=", mid)
+		print("BAKE regions=", terrain.data.get_region_count(), " spacing=", terrain.vertex_spacing, " h(mid)=", mid)
 		get_tree().quit()
 		return
 	terrain.data_directory = "res://data"
@@ -99,10 +111,29 @@ func _ice_up(h: Image, c: Image) -> void:
 func _look() -> void:   # material and textures exist only once the terrain is in the tree
 	terrain.material.world_background = Terrain3DMaterial.NONE
 	terrain.material.set("auto_shader", true)     # rock on slopes, snow on flats, no painting needed
-	terrain.material.set_shader_param("auto_slope", 4.0)
-	terrain.material.set_shader_param("blend_sharpness", 0.9)
-	terrain.assets.set_texture(0, _tex("Ice", Color(0.97, 0.98, 1.0), Color(0.7, 0.8, 0.9), 0.03, true))
-	terrain.assets.set_texture(1, _tex("Rock", ROCK, Color(0.55, 0.6, 0.68), 0.05))
+	terrain.material.set_shader_param("auto_slope", 2.2)
+	terrain.material.set_shader_param("auto_height_reduction", 0.0)
+	terrain.material.set_shader_param("blend_sharpness", 0.75)
+	# Real scanned materials (ambientCG, CC0): snow from Ground037's surface detail, cliff rock from Rock023
+	terrain.assets.set_texture(0, _scan("Snow", "haven_snow", 0.06))
+	terrain.assets.set_texture(1, _scan("Rock", "haven_rock", 0.035))
+
+func _img(path: String) -> Image:
+	var t: Texture2D = load(path)
+	var im := t.get_image()
+	if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8)
+	im.generate_mipmaps()
+	return im
+
+func _scan(n: String, base: String, uv: float) -> Terrain3DTextureAsset:
+	var ta := Terrain3DTextureAsset.new()
+	ta.name = n
+	ta.albedo_texture = ImageTexture.create_from_image(_img("res://textures/%s_alb_ht.png" % base))
+	ta.normal_texture = ImageTexture.create_from_image(_img("res://textures/%s_nrm_rgh.png" % base))
+	ta.uv_scale = uv
+	ta.detiling_rotation = 0.3     # breaks up visible repeats over big areas
+	return ta
 
 func _world() -> void:
 	var env := Environment.new()
@@ -116,20 +147,25 @@ func _world() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.45   # less flat light so snow keeps its shading
+	env.ambient_light_energy = 0.55   # less flat light so snow keeps its shading
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.78   # snow was blowing out to flat white
+	env.tonemap_white = 1.6
 	# Haze hides where the terrain ends and where far rings go coarse
 	env.fog_enabled = true
 	env.fog_light_color = FOG
-	env.fog_density = 0.00028
+	env.fog_density = 0.00018
 	env.fog_sky_affect = 0.35
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-24, -35, 0)   # lower sun: longer shading across cracks and ridges
-	sun.light_energy = 1.0
-	sun.shadow_enabled = false
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 2500.0
+	sun.shadow_blur = 1.5
 	add_child(sun)
 
 func _tex(n: String, a: Color, b: Color, uv: float, cracks := false) -> Terrain3DTextureAsset:

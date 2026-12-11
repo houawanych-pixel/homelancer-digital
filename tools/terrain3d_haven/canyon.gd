@@ -7,7 +7,7 @@ extends RefCounted
 ##    sunk into the ground so the joins don't show.
 ## Rocks are built from noise-warped, leaning, ledged profiles, never plain cylinders or boxes.
 
-const PATH := [Vector2(520, 980), Vector2(1350, 1420), Vector2(2150, 1250), Vector2(2900, 1900), Vector2(3550, 2550), Vector2(4150, 2950)]
+const PATH := [Vector2(820, 1120), Vector2(1450, 1480), Vector2(2150, 1300), Vector2(2850, 1900), Vector2(3400, 2500), Vector2(3700, 2950)]   # stays inside the plain
 const RIM := 237.0          # the ice plain's height in the game
 const DEPTH := 175.0        # canyon floor ~62 m, still above Haven's sea (0)
 const FLOOR_HALF := 150.0   # half width of the flat floor (m)
@@ -60,6 +60,10 @@ static func carve(h: Image, sp: float) -> void:
 			if d > RIM_HALF + 30.0: continue
 			var v := h.get_pixel(px, py).r
 			if v < RIM - 40.0: continue                                       # only cut the plain
+			var along: float = n[1]
+			var head := smoothstep(0.0, 0.12, along) * smoothstep(1.0, 0.88, along)   # box-canyon heads: shallow and narrow at both ends
+			d /= lerpf(0.35, 1.0, head)
+			if d > RIM_HALF + 30.0: continue
 			var target: float
 			if d <= FLOOR_HALF:
 				target = floor_y() + ledge.get_noise_2d(p.x, p.y) * 4.0      # frozen river bed
@@ -71,6 +75,7 @@ static func carve(h: Image, sp: float) -> void:
 				target = floor_y() + DEPTH * tt + ledge.get_noise_2d(p.x * 2.0, p.y * 2.0) * 6.0
 			else:
 				target = v - (RIM_HALF + 30.0 - d) / 30.0 * 4.0                # soft lip
+			target = lerpf(v, target, lerpf(0.25, 1.0, head))
 			h.set_pixel(px, py, Color(minf(v, target), 0, 0))
 
 ## Rock spires and natural bridges, placed along the canyon. Returns the node holding them.
@@ -124,11 +129,13 @@ static func spire_mesh(height: float, radius: float, lean: Vector3, seed: int) -
 		var t := float(r) / RINGS
 		var y := t * height
 		var taper := lerpf(1.15, 0.42, pow(t, 0.8)) * (1.0 + 0.25 * sin(t * 11.0 + seed))   # bulges
-		var strata := 1.0 + 0.09 * signf(sin(y * 0.11)) * absf(ns.get_noise_1d(y))        # ledges
+		var strata := 1.0 + 0.14 * signf(sin(y * 0.11)) * absf(ns.get_noise_1d(y))        # ledges
 		var ring := []
 		for s in SEG:
 			var ang := TAU * s / SEG
-			var rr := radius * taper * strata * (1.0 + 0.42 * n.get_noise_2d(cos(ang) * 2.0 + y * 0.02, sin(ang) * 2.0 + y * 0.02))
+			var raw := n.get_noise_2d(cos(ang) * 2.0 + y * 0.02, sin(ang) * 2.0 + y * 0.02)
+			var faceted := floorf(raw * 5.0) / 5.0 * 0.7 + raw * 0.3          # broken flat faces like split rock
+			var rr := radius * taper * strata * (1.0 + 0.45 * faceted)
 			if t > 0.92: rr *= lerpf(1.0, 0.25, (t - 0.92) / 0.08) * (1.0 + 0.4 * n.get_noise_1d(ang * 5.0))   # broken crown
 			ring.append(Vector3(cos(ang) * rr, y, sin(ang) * rr) + lean * y)
 		rings.append(ring)
@@ -176,25 +183,39 @@ static func bridge_mesh(p0: Vector3, p1: Vector3, thick: float, seed: int) -> Ar
 	st.generate_normals()
 	return st.commit()
 
-## Grey layered rock, snow settling on anything facing up (ledges, bridge tops, spire crowns).
+## Rocks wear the SAME scanned rock and snow as the ground (triplanar, so no stretching on any side),
+## snow settles on anything facing up, and the base fades to the ground's snow so the join disappears.
 static func rock_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
+uniform sampler2D rock_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D snow_alb : source_color, filter_linear_mipmap, repeat_enable;
+uniform float scale = 0.035;
+uniform float ground_y = 62.0;
 varying vec3 wpos;
 varying vec3 wnrm;
-float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+vec4 tri(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, p.zy * scale) * w.x + texture(t, p.xz * scale) * w.y + texture(t, p.xy * scale) * w.z;
+}
 void fragment() {
-	float band = vn(vec2(wpos.y * 0.09, (wpos.x + wpos.z) * 0.004));
-	float grain = vn(wpos.xz * 0.15 + wpos.y * 0.07);
-	vec3 rock = mix(vec3(0.36, 0.39, 0.45), vec3(0.62, 0.65, 0.7), band * 0.7 + grain * 0.3);
-	float snow = smoothstep(0.45, 0.75, wnrm.y + (grain - 0.5) * 0.35);
-	ALBEDO = mix(rock, vec3(0.94, 0.96, 1.0), snow);
-	ROUGHNESS = mix(0.9, 0.7, snow);
+	vec3 w = pow(abs(wnrm), vec3(4.0)); w /= (w.x + w.y + w.z);
+	vec4 ra = tri(rock_alb, wpos, w);
+	vec3 sa = tri(snow_alb, wpos * 1.7, w).rgb;
+	vec3 rn = tri(rock_nrm, wpos, w).rgb * 2.0 - 1.0;
+	float snow = smoothstep(0.68, 0.9, wnrm.y + (ra.a - 0.5) * 0.35);   // snow only on ledges and tops; faces show bare rock
+	float base = 1.0 - smoothstep(ground_y + 4.0, ground_y + 22.0, wpos.y);
+	snow = max(snow, base * 0.7);
+	ALBEDO = mix(ra.rgb, sa, snow);
+	NORMAL_MAP = mix(vec3(rn.x, rn.y, 1.0) * 0.5 + 0.5, vec3(0.5, 0.5, 1.0), snow * 0.6);
+	NORMAL_MAP_DEPTH = 1.4;
+	ROUGHNESS = mix(0.88, 0.72, snow);
 }
 """
 	var m := ShaderMaterial.new(); m.shader = sh
+	for k in [["rock_alb", "haven_rock_alb_ht"], ["rock_nrm", "haven_rock_nrm_rgh"], ["snow_alb", "haven_snow_alb_ht"]]:
+		m.set_shader_parameter(k[0], load("res://textures/%s.png" % k[1]))
+	m.set_shader_parameter("ground_y", floor_y())
 	return m

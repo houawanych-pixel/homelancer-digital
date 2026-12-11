@@ -1,3 +1,5 @@
 build/
 .godot/
 *.uid
+src/*.f32
+src/haven_hi_color.png
