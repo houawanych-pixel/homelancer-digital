@@ -1,0 +1,194 @@
+extends Node3D
+## Homelancer Terrain3D test: Haven (the ice world south in Solara) built with Terrain3D 1.0.2.
+## Separate Godot 4.6 project; the main game (Godot 4.3) is not touched.
+##   --bake      : read Haven's heights/colours exported from the game (res://src/) and save Terrain3D region files to res://data
+##   (default)   : load res://data, fly a scripted route fast and low, then high, and report FPS / load time
+## Env: HL_SHOT_DIR=/dir saves screenshots; on the web, ?autotest runs the flight and writes window.__t3d.
+
+const SNOW := Color(0.9, 0.94, 1.0)
+const ROCK := Color(0.52, 0.58, 0.66)
+const FOG := Color(0.86, 0.9, 0.96)
+const SKY_TOP := Color(0.5, 0.65, 0.9)
+const SKY_HORIZON := Color(0.88, 0.92, 0.98)
+const SPEED := 260.0          # m/s, a ship at cruise near the ground
+
+var terrain: Terrain3D
+var cam: Camera3D
+var info := {}
+var t_start := 0
+var frames: PackedFloat32Array = []
+var shot_dir := ""
+var report := {}
+
+func _ready() -> void:
+	t_start = Time.get_ticks_msec()
+	info = JSON.parse_string(FileAccess.get_file_as_string("res://src/haven.json"))
+	shot_dir = OS.get_environment("HL_SHOT_DIR")
+	var bake := "--bake" in OS.get_cmdline_user_args()
+	_world()
+	terrain = Terrain3D.new()
+	terrain.name = "Terrain3D"
+	terrain.vertex_spacing = float(info["span_m"]) / float(info["px"])
+	terrain.mesh_size = 48          # near ring size in vertices
+	terrain.mesh_lods = 7           # each ring out is half the detail: far ground low, near ground full
+	if bake:
+		terrain.data_directory = ""
+		add_child(terrain)
+		await _look()
+		var h := Image.load_from_file("res://src/haven_height.exr")
+		var c := Image.load_from_file("res://src/haven_color.png")
+		c.convert(Image.FORMAT_RGBA8)
+		var span := float(info["span_m"])
+		terrain.region_size = Terrain3D.SIZE_1024
+		terrain.data.import_images([h, null, c], Vector3.ZERO, 0.0, 1.0)   # Haven fills 0..span; the planet centre is (span/2, span/2)
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://data"))
+		terrain.data.save_directory(ProjectSettings.globalize_path("res://data"))
+		var mid := terrain.data.get_height(Vector3(span * 0.5, 0, span * 0.5))
+		print("BAKE regions=", terrain.data.get_region_count(), " spacing=", terrain.vertex_spacing, " h(0,0)=", mid)
+		get_tree().quit()
+		return
+	terrain.data_directory = "res://data"
+	add_child(terrain)
+	await _look()
+	if terrain.collision: terrain.collision.mode = Terrain3DCollision.DYNAMIC_GAME   # only near the player, for ground fights
+	if info.get("sea") != null:   # Haven's sea at height 0, as in the game (ice biome colour)
+		var wm := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(float(info["span_m"]) * 2.5, float(info["span_m"]) * 2.5)
+		wm.mesh = pm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.2, 0.4, 0.55)
+		mat.roughness = 0.15
+		mat.metallic = 0.3
+		wm.material_override = mat
+		wm.position = Vector3(float(info["span_m"]) * 0.5, float(info["sea"]), float(info["span_m"]) * 0.5)
+		add_child(wm)
+	cam = Camera3D.new()
+	cam.far = 12000.0
+	cam.fov = 70.0
+	add_child(cam)
+	terrain.set_camera(cam)
+	_fly()
+
+func _look() -> void:   # material and textures exist only once the terrain is in the tree
+	terrain.material.world_background = Terrain3DMaterial.NONE
+	terrain.material.set("auto_shader", true)     # rock on slopes, snow on flats, no painting needed
+	terrain.material.set_shader_param("auto_slope", 4.0)
+	terrain.material.set_shader_param("blend_sharpness", 0.9)
+	terrain.assets.set_texture(0, _tex("Snow", SNOW, Color(0.8, 0.86, 0.95), 0.02))
+	terrain.assets.set_texture(1, _tex("Rock", ROCK, Color(0.38, 0.42, 0.5), 0.05))
+
+func _world() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = SKY_TOP
+	sm.sky_horizon_color = SKY_HORIZON
+	sm.ground_horizon_color = SKY_HORIZON
+	sm.ground_bottom_color = FOG
+	sky.sky_material = sm
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Haze hides where the terrain ends and where far rings go coarse
+	env.fog_enabled = true
+	env.fog_light_color = FOG
+	env.fog_density = 0.00028
+	env.fog_sky_affect = 0.35
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, -35, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = false
+	add_child(sun)
+
+func _tex(n: String, a: Color, b: Color, uv: float) -> Terrain3DTextureAsset:
+	var fnl := FastNoiseLite.new()
+	fnl.frequency = 0.01
+	fnl.fractal_octaves = 5
+	# Built synchronously (NoiseTexture2D's threaded "changed" signal can be missed and hang)
+	var S := 512
+	var hm := fnl.get_seamless_image(S, S)
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	var ni := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var v := hm.get_pixel(x, y).r
+			var px := b.lerp(a, v); px.a = v
+			img.set_pixel(x, y, px)
+			var dx := (hm.get_pixel((x + 1) % S, y).r - hm.get_pixel((x + S - 1) % S, y).r) * 4.0
+			var dy := (hm.get_pixel(x, (y + 1) % S).r - hm.get_pixel(x, (y + S - 1) % S).r) * 4.0
+			var nrm := Vector3(-dx, -dy, 1.0).normalized()
+			ni.set_pixel(x, y, Color(nrm.x * 0.5 + 0.5, nrm.y * 0.5 + 0.5, nrm.z * 0.5 + 0.5, 0.75))
+	img.generate_mipmaps()
+	ni.generate_mipmaps()
+	var ta := Terrain3DTextureAsset.new()
+	ta.name = n
+	ta.albedo_texture = ImageTexture.create_from_image(img)
+	ta.normal_texture = ImageTexture.create_from_image(ni)
+	ta.uv_scale = uv
+	return ta
+
+func _ground(p: Vector3) -> float:
+	var h := terrain.data.get_height(p)
+	return 0.0 if is_nan(h) else h
+
+## The route: a fast low run across the tile, a very low pass, then a climb to look out over it.
+func _fly() -> void:
+	var span := float(info["span_m"])
+	var o := Vector3(span * 0.5, 0, span * 0.5)
+	var legs := [
+		{"name": "low_fast", "from": Vector3(-span * 0.42, 0, -span * 0.3), "to": Vector3(span * 0.42, 0, span * 0.25), "agl": 120.0},
+		{"name": "very_low", "from": Vector3(span * 0.3, 0, span * 0.4), "to": Vector3(-span * 0.3, 0, -span * 0.1), "agl": 35.0},
+		{"name": "high", "from": Vector3(-span * 0.2, 0, span * 0.42), "to": Vector3(span * 0.2, 0, -span * 0.4), "agl": 1500.0},
+	]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	report["load_ms"] = Time.get_ticks_msec() - t_start
+	report["vertex_spacing_m"] = terrain.vertex_spacing
+	report["legs"] = {}
+	for leg in legs:
+		var a: Vector3 = leg["from"] + o; var b: Vector3 = leg["to"] + o
+		var dist := a.distance_to(b)
+		var t := 0.0
+		var ft: PackedFloat32Array = []
+		var shots := 0
+		var y := _ground(a) + float(leg["agl"])
+		while t < dist:
+			var dt := get_process_delta_time()
+			if dt <= 0.0: dt = 1.0 / 60.0
+			ft.append(dt)
+			t += SPEED * minf(dt, 0.1)
+			var p := a.lerp(b, clampf(t / dist, 0.0, 1.0))
+			var ahead := a.lerp(b, clampf((t + 300.0) / dist, 0.0, 1.0))
+			var want := maxf(_ground(p), _ground(ahead)) + float(leg["agl"])
+			y = lerpf(y, want, minf(1.0, dt * 2.0))
+			p.y = y
+			var look := ahead; look.y = y - float(leg["agl"]) * 0.35 - 40.0
+			cam.global_position = p
+			if p.distance_to(look) > 1.0: cam.look_at(look)
+			if shot_dir != "" and shots < 2 and t > dist * (0.35 + 0.35 * shots):
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/haven_t3d_%s_%d.png" % [shot_dir, leg["name"], shots])
+				shots += 1
+			await get_tree().process_frame
+		report["legs"][leg["name"]] = _stats(ft)
+	report["done"] = true
+	print("T3D_RESULT ", JSON.stringify(report))
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.__t3d = " + JSON.stringify(report) + ";")
+	if "--quit-after-test" in OS.get_cmdline_user_args(): get_tree().quit()
+
+func _stats(ft: PackedFloat32Array) -> Dictionary:
+	if ft.is_empty(): return {}
+	var s := ft.duplicate(); s.sort()
+	var tot := 0.0
+	for v in s: tot += v
+	var worst := s.slice(int(s.size() * 0.99))
+	var wt := 0.0
+	for v in worst: wt += v
+	return {"frames": s.size(), "avg_fps": snappedf(s.size() / tot, 0.1), "low1_fps": snappedf(worst.size() / maxf(wt, 0.0001), 0.1), "worst_ms": snappedf(s[s.size() - 1] * 1000.0, 0.1)}

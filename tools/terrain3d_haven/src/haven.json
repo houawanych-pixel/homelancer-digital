@@ -1,0 +1,49 @@
+{
+ "biome": [
+  "name",
+  "amp",
+  "base",
+  "sea",
+  "low",
+  "mid",
+  "high",
+  "sky",
+  "horizon",
+  "fog",
+  "water"
+ ],
+ "grid": 1,
+ "id": "solara_haven",
+ "locations": [
+  {
+   "desc": "Unity's floating dock over Haven.",
+   "faction": "Unity",
+   "id": "solara_haven_dock0",
+   "kind": "planet",
+   "name": "Unity Sky Port",
+   "pos": "(-1400, 900)",
+   "role": "Unity sky dock",
+   "sky": true,
+   "tile": 0
+  },
+  {
+   "desc": "Elyza's floating dock over Haven.",
+   "faction": "Elyza",
+   "id": "solara_haven_dock1",
+   "kind": "planet",
+   "name": "Elyza Air Dock",
+   "pos": "(1500, -1100)",
+   "role": "Elyza sky dock",
+   "sky": true,
+   "tile": 0
+  }
+ ],
+ "max": 972.995838932644,
+ "min": -349.27782478369,
+ "px": 1024,
+ "sea": 0,
+ "span_m": 5000,
+ "tiles": [
+  "ice"
+ ]
+}
