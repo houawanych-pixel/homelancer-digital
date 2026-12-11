@@ -6,7 +6,7 @@ extends Node3D
 ## Env: HL_SHOT_DIR=/dir saves screenshots; on the web, ?autotest runs the flight and writes window.__t3d.
 
 const SNOW := Color(0.9, 0.94, 1.0)
-const ROCK := Color(0.52, 0.58, 0.66)
+const ROCK := Color(0.74, 0.79, 0.86)   # icy grey rock, not blue: dark blue read as water
 const FOG := Color(0.86, 0.9, 0.96)
 const SKY_TOP := Color(0.5, 0.65, 0.9)
 const SKY_HORIZON := Color(0.88, 0.92, 0.98)
@@ -38,6 +38,7 @@ func _ready() -> void:
 		var h := Image.load_from_file("res://src/haven_height.exr")
 		var c := Image.load_from_file("res://src/haven_color.png")
 		c.convert(Image.FORMAT_RGBA8)
+		_ice_up(h, c)
 		var span := float(info["span_m"])
 		terrain.region_size = Terrain3D.SIZE_1024
 		terrain.data.import_images([h, null, c], Vector3.ZERO, 0.0, 1.0)   # Haven fills 0..span; the planet centre is (span/2, span/2)
@@ -70,13 +71,36 @@ func _ready() -> void:
 	terrain.set_camera(cam)
 	_fly()
 
+## Ice look (owner Dec 11: "is that water?"): the flat plain is land, so make it read as ice, not sea.
+## - colour: the game's tint pulled most of the way to snow white (blue only stays on the real water plane)
+## - pressure ridges: low cracked ridges (up to ~7 m) on the flats above sea level, none on slopes or below the sea
+func _ice_up(h: Image, c: Image) -> void:
+	var cell := FastNoiseLite.new()
+	cell.noise_type = FastNoiseLite.TYPE_CELLULAR
+	cell.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	cell.frequency = 0.012
+	cell.seed = 11
+	var W := h.get_width()
+	var src: Image = h.duplicate()
+	for y in W:
+		for x in W:
+			var v := src.get_pixel(x, y).r
+			var col := c.get_pixel(x, y)
+			col = col.lerp(Color(0.95, 0.97, 1.0), 0.7)
+			c.set_pixel(x, y, Color(col.r, col.g, col.b, 1.0))
+			if v <= 2.0 or x == 0 or y == 0 or x == W - 1 or y == W - 1: continue
+			var sl := absf(src.get_pixel(x + 1, y).r - src.get_pixel(x - 1, y).r) + absf(src.get_pixel(x, y + 1).r - src.get_pixel(x, y - 1).r)
+			var flat := clampf(1.0 - sl / 6.0, 0.0, 1.0)          # only on flat ground
+			var edge := 1.0 - clampf(cell.get_noise_2d(x, y) * 4.0 + 0.5, 0.0, 1.0)   # 1 along cell edges
+			h.set_pixel(x, y, Color(v + pow(edge, 3.0) * 7.0 * flat, 0, 0))
+
 func _look() -> void:   # material and textures exist only once the terrain is in the tree
 	terrain.material.world_background = Terrain3DMaterial.NONE
 	terrain.material.set("auto_shader", true)     # rock on slopes, snow on flats, no painting needed
 	terrain.material.set_shader_param("auto_slope", 4.0)
 	terrain.material.set_shader_param("blend_sharpness", 0.9)
-	terrain.assets.set_texture(0, _tex("Snow", SNOW, Color(0.8, 0.86, 0.95), 0.02))
-	terrain.assets.set_texture(1, _tex("Rock", ROCK, Color(0.38, 0.42, 0.5), 0.05))
+	terrain.assets.set_texture(0, _tex("Ice", Color(0.97, 0.98, 1.0), Color(0.7, 0.8, 0.9), 0.03, true))
+	terrain.assets.set_texture(1, _tex("Rock", ROCK, Color(0.55, 0.6, 0.68), 0.05))
 
 func _world() -> void:
 	var env := Environment.new()
@@ -90,7 +114,7 @@ func _world() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.45   # less flat light so snow keeps its shading
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	# Haze hides where the terrain ends and where far rings go coarse
 	env.fog_enabled = true
@@ -101,24 +125,35 @@ func _world() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38, -35, 0)
-	sun.light_energy = 1.25
+	sun.rotation_degrees = Vector3(-24, -35, 0)   # lower sun: longer shading across cracks and ridges
+	sun.light_energy = 1.0
 	sun.shadow_enabled = false
 	add_child(sun)
 
-func _tex(n: String, a: Color, b: Color, uv: float) -> Terrain3DTextureAsset:
+func _tex(n: String, a: Color, b: Color, uv: float, cracks := false) -> Terrain3DTextureAsset:
 	var fnl := FastNoiseLite.new()
 	fnl.frequency = 0.01
 	fnl.fractal_octaves = 5
 	# Built synchronously (NoiseTexture2D's threaded "changed" signal can be missed and hang)
 	var S := 512
 	var hm := fnl.get_seamless_image(S, S)
+	if cracks:   # thin dark cracks (cell edges) cut into bright packed snow
+		var cn := FastNoiseLite.new()
+		cn.noise_type = FastNoiseLite.TYPE_CELLULAR
+		cn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		cn.frequency = 0.02
+		var ci := cn.get_seamless_image(S, S)
+		for y in S:
+			for x in S:
+				var e := clampf(ci.get_pixel(x, y).r * 6.0, 0.0, 1.0)   # 0 on a crack
+				var v := hm.get_pixel(x, y).r * 0.35 + 0.65
+				hm.set_pixel(x, y, Color(v * lerpf(0.25, 1.0, e), 0, 0))
 	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
 	var ni := Image.create(S, S, false, Image.FORMAT_RGBA8)
 	for y in S:
 		for x in S:
 			var v := hm.get_pixel(x, y).r
-			var px := b.lerp(a, v); px.a = v
+			var px := b.lerp(a, v); px.a = (v * 0.4 + 0.6) if cracks else (v * 0.4)   # ice sits "higher" so it wins the blend on flat ground; rock shows only on slopes
 			img.set_pixel(x, y, px)
 			var dx := (hm.get_pixel((x + 1) % S, y).r - hm.get_pixel((x + S - 1) % S, y).r) * 4.0
 			var dy := (hm.get_pixel(x, (y + 1) % S).r - hm.get_pixel(x, (y + S - 1) % S).r) * 4.0
