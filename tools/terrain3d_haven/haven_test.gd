@@ -39,6 +39,7 @@ func _ready() -> void:
 		var c := Image.load_from_file("res://src/haven_color.png")
 		c.convert(Image.FORMAT_RGBA8)
 		_ice_up(h, c)
+		HavenCanyon.carve(h, float(info["span_m"]) / float(info["px"]))   # canyon through the ice plain
 		var span := float(info["span_m"])
 		terrain.region_size = Terrain3D.SIZE_1024
 		terrain.data.import_images([h, null, c], Vector3.ZERO, 0.0, 1.0)   # Haven fills 0..span; the planet centre is (span/2, span/2)
@@ -51,6 +52,7 @@ func _ready() -> void:
 	terrain.data_directory = "res://data"
 	add_child(terrain)
 	await _look()
+	add_child(HavenCanyon.build_rocks())   # spires and rock bridges (own models: they overhang)
 	if terrain.collision: terrain.collision.mode = Terrain3DCollision.DYNAMIC_GAME   # only near the player, for ground fights
 	if info.get("sea") != null:   # Haven's sea at height 0, as in the game (ice biome colour)
 		var wm := MeshInstance3D.new()
@@ -181,6 +183,7 @@ func _fly() -> void:
 		{"name": "very_low", "from": Vector3(span * 0.3, 0, span * 0.4), "to": Vector3(-span * 0.3, 0, -span * 0.1), "agl": 35.0},
 		{"name": "high", "from": Vector3(-span * 0.2, 0, span * 0.42), "to": Vector3(span * 0.2, 0, -span * 0.4), "agl": 1500.0},
 	]
+	if OS.get_environment("HL_ONLY_CANYON") != "": legs = []   # quick look at the canyon only
 	await get_tree().process_frame
 	await get_tree().process_frame
 	report["load_ms"] = Time.get_ticks_msec() - t_start
@@ -212,11 +215,41 @@ func _fly() -> void:
 				shots += 1
 			await get_tree().process_frame
 		report["legs"][leg["name"]] = _stats(ft)
+	report["legs"]["canyon"] = await _canyon_run()
 	report["done"] = true
 	print("T3D_RESULT ", JSON.stringify(report))
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__t3d = " + JSON.stringify(report) + ";")
 	if "--quit-after-test" in OS.get_cmdline_user_args(): get_tree().quit()
+
+## Down in the canyon: below the rim, between the spires and under the bridges, then a look from above.
+func _canyon_run() -> Dictionary:
+	var ft: PackedFloat32Array = []
+	var along := 0.02
+	var y := HavenCanyon.floor_y() + 95.0
+	var shots := 0
+	while along < 0.97:
+		var dt := get_process_delta_time()
+		if dt <= 0.0: dt = 1.0 / 60.0
+		ft.append(dt)
+		along += 160.0 * minf(dt, 0.1) / 5200.0
+		var a: Array = HavenCanyon.at(along)
+		var b: Array = HavenCanyon.at(along + 0.05)
+		cam.global_position = Vector3(a[0].x, y, a[0].y)
+		cam.look_at(Vector3(b[0].x, y + 10.0, b[0].y))
+		if shot_dir != "" and shots < 4 and along > 0.1 + 0.2 * shots:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/haven_t3d_canyon_%d.png" % [shot_dir, shots])
+			shots += 1
+		await get_tree().process_frame
+	if shot_dir != "":
+		var mid: Array = HavenCanyon.at(0.45)
+		cam.global_position = Vector3(mid[0].x - 900.0, 720.0, mid[0].y + 1100.0)
+		cam.look_at(Vector3(mid[0].x, HavenCanyon.floor_y(), mid[0].y))
+		for i in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/haven_t3d_canyon_above.png" % shot_dir)
+	return _stats(ft)
 
 func _stats(ft: PackedFloat32Array) -> Dictionary:
 	if ft.is_empty(): return {}
