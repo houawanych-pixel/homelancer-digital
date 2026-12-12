@@ -12166,6 +12166,15 @@ func _run() -> void:
 		for a: AABB in T["parts"]: shell = shell or tb.holed(a)
 		_check("v13.472: a blown hole lets the ship through (passable %s) and its tower part is a hollow shell (%s); a whole wall elsewhere is still solid (%s)" % [str(pass_ok), str(shell), str(not tb.passable(Vector3(tall.position.x, tall.end.y - 3.0, tall.position.z)))],
 			pass_ok and shell and not tb.passable(Vector3(tall.position.x, tall.end.y - 3.0, tall.position.z)), "")
+		# v13.473: mech-size floors inside the holed tower
+		var slabs: Array = tb.floor_slabs()
+		var gap_ok := Data.TOWER_FLOOR_H - Data.TOWER_FLOOR_T >= 6.5
+		var look_in := Vector3(hp.x, hp.y, hp.z) + (hp - Vector3(cen.x, hp.y, cen.y)).normalized() * 14.0
+		_tp(look_in + Vector3(0, 2, 0), Vector3(cen.x, hp.y - 2.0, cen.y))
+		await _wait(0.8)
+		await _capture("tower_floors_inside")
+		_check("v13.473: the holed tower gets floors inside, one every %.0f m so a 6 m mech fits (%d slabs drawn %d, gap ok %s)" % [Data.TOWER_FLOOR_H, slabs.size(), tb._fm.multimesh.instance_count, str(gap_ok)],
+			slabs.size() >= 2 and tb._fm.multimesh.instance_count == slabs.size() and gap_ok, "")
 		var parts0: int = tb.standing_parts()
 		var solids0: int = s.tower_solids.size()
 		var ring := 0   # blow out the wall all round at that height until the top comes down

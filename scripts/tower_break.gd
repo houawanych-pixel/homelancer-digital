@@ -34,6 +34,7 @@ var _mm: MultiMeshInstance3D
 var rubble: Array = []        # v13.472: settled pieces merged into one object: [{x: Transform3D, c: Color, life}]
 var _rm: MultiMeshInstance3D
 var _rubble_dirty := false
+var _fm: MultiMeshInstance3D  # v13.473: the floors inside holed towers
 var _dirty := false
 var _theme := {}
 var _box: BoxMesh
@@ -86,6 +87,18 @@ func setup(sp: Node, planet: String, t: int) -> void:
 	rm.mesh = ub
 	_rm.multimesh = rm
 	add_child(_rm)
+	var fb := BoxMesh.new()
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.2, 0.21, 0.23)
+	fmat.roughness = 0.8
+	fb.material = fmat
+	_fm = MultiMeshInstance3D.new()
+	_fm.name = "TowerFloors"
+	var fmm := MultiMesh.new()
+	fmm.transform_format = MultiMesh.TRANSFORM_3D
+	fmm.mesh = fb
+	_fm.multimesh = fmm
+	add_child(_fm)
 	_push_cuts()
 
 ## Where the segment a -> b first meets a standing tower wall or one of its blocks (Vector3.INF if it doesn't).
@@ -128,6 +141,39 @@ func holed(a: AABB) -> bool:
 	for c: Vector4 in cuts:
 		if a.grow(c.w).has_point(Vector3(c.x, c.y, c.z)): return true
 	return false
+
+## v13.473 (owner, Dec 12: "we need some floors in there ... mech size floors"): a holed tower part gets floor slabs
+## inside, one every Data.TOWER_FLOOR_H (tall enough for a 6 m mech to fly in and land), only once it has a hole.
+func floors_of(a: AABB) -> Array:
+	var out: Array = []
+	var w: float = Data.TOWER_VOXEL
+	var lo := a.position + Vector3(w, 0, w)
+	var sz := a.size - Vector3(w * 2.0, 0, w * 2.0)
+	if sz.x <= 0.0 or sz.z <= 0.0: return out
+	var y: float = a.position.y + Data.TOWER_FLOOR_H
+	while y < a.end.y - 3.0:
+		out.append(AABB(Vector3(lo.x, y - Data.TOWER_FLOOR_T, lo.z), Vector3(sz.x, Data.TOWER_FLOOR_T, sz.z)))
+		y += Data.TOWER_FLOOR_H
+	return out
+
+func floor_slabs() -> Array:
+	var out: Array = []
+	if cuts.is_empty(): return out
+	for t in towers:
+		var ps: Array = t["parts"]
+		var lv: Array = t["live"]
+		for i in ps.size():
+			if lv[i] and holed(ps[i]): out.append_array(floors_of(ps[i]))
+	return out
+
+func _redraw_floors() -> void:
+	if _fm == null: return
+	var sl := floor_slabs()
+	var mm := _fm.multimesh
+	mm.instance_count = sl.size()
+	for i in sl.size():
+		var b: AABB = sl[i]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(b.size), b.get_center()))
 
 func _vox_near(p: Vector3) -> bool:
 	return vox.has(_cell(p))
@@ -340,6 +386,7 @@ func _push_cuts() -> void:
 	m.set_shader_parameter("cut_lo", blo.slice(0, Data.TOWER_BOX_CUTS_MAX))
 	m.set_shader_parameter("cut_hi", bhi.slice(0, Data.TOWER_BOX_CUTS_MAX))
 	m.set_shader_parameter("cut_bn", mini(box_cuts.size(), Data.TOWER_BOX_CUTS_MAX))
+	_redraw_floors()
 
 ## Forget every hole (a new tile, or leaving the planet): the towers stand whole again next visit.
 func clear_cuts() -> void:

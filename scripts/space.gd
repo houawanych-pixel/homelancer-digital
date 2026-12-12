@@ -1491,7 +1491,21 @@ func _tower_push(_dt: float) -> void:
 		if tb != null and not tb.cuts.is_empty() and tb.holed(bx):   # v13.472: a holed tower is a shell you can fly into
 			var inner := bx.grow(-(Data.TOWER_VOXEL + pad))
 			if inner.size.x > 0.0 and inner.size.z > 0.0:
-				if inner.has_point(p): continue
+				if inner.has_point(p):   # v13.473: inside, the floors are solid: land on one, or bump the one above
+					for fl: AABB in tb.floors_of(bx):
+						if p.x < fl.position.x or p.x > fl.end.x or p.z < fl.position.z or p.z > fl.end.z: continue
+						var top := fl.end.y + pad
+						var bot := fl.position.y - pad
+						if p.y > bot and p.y < top:
+							if pv.y >= fl.get_center().y:
+								p.y = top
+								if vel.y < 0.0: vel.y = 0.0
+							else:
+								p.y = bot
+								if vel.y > 0.0: vel.y = 0.0
+							player.global_position = p
+							tower_hits += 1
+					continue
 				if tb.passable(p): continue
 				if inner.has_point(pv):   # inside: the walls hold you in, except through a hole
 					player.global_position = Vector3(clampf(p.x, inner.position.x, inner.end.x), clampf(p.y, inner.position.y, inner.end.y), clampf(p.z, inner.position.z, inner.end.z))
