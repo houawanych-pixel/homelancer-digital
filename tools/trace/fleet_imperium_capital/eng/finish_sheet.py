@@ -8,6 +8,7 @@ SID = "imperium_capital"
 HERE = os.path.dirname(os.path.abspath(__file__)); TR = os.path.abspath(os.path.join(HERE, "..", ".."))
 REPO = os.path.abspath(os.path.join(TR, "..", ".."))
 py = lambda *a: subprocess.run([sys.executable, "-I"] + list(a), cwd=REPO, check=True)
+py(os.path.join(HERE, "mech_hall_layout.py"))   # owner Dec 11: the one mech-hall slab broken into loops, a chicane and chokepoints
 py(os.path.join(TR, "fleet_ways.py"), SID)
 py(os.path.join(TR, "fleet_formula.py"), SID)
 gp = os.path.join(HERE, "gameplay.json"); G = json.load(open(gp))

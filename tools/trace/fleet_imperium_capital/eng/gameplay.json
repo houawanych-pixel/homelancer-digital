@@ -33,7 +33,7 @@
  ],
  "formula": {
   "C": "Reactor Core",
-  "A_gate": "Engine Room",
+  "A_gate": "Mech Loop Port",
   "card_yellow": "Damage Locker Annex",
   "card_red": "Prow Sensors",
   "entry": "Hangar Bay",
@@ -121,27 +121,19 @@
   },
   {
    "door": [
-    529.0,
-    1239.1
+    485.4,
+    335.25
    ],
    "key": 1,
-   "why": "the orange card's room (Engine Room)"
+   "why": "the orange card's room (Mech Loop Port)"
   },
   {
    "door": [
-    586.5,
-    1251.1
+    485.4,
+    469.25
    ],
    "key": 1,
-   "why": "the orange card's room (Engine Room)"
-  },
-  {
-   "door": [
-    471.9,
-    1251.1
-   ],
-   "key": 1,
-   "why": "the orange card's room (Engine Room)"
+   "why": "the orange card's room (Mech Loop Port)"
   }
  ],
  "guards": [
@@ -155,10 +147,10 @@
   },
   {
    "key": 2,
-   "room": "Engine Room",
+   "room": "Mech Loop Port",
    "at": [
-    529,
-    1359
+    485,
+    402
    ]
   },
   {
@@ -198,14 +190,13 @@
  },
  "room_guards": {
   "Reactor Core": 2,
-  "Engine Room": 2,
+  "Mech Loop Port": 2,
   "Prow Sensors": 2
  },
  "room_level": {
   "Hangar Bay": 0,
-  "Engine Room": 1,
+  "Engine Room": 0,
   "Launch Lock": 2,
-  "Mech Hall": 0,
   "Tool Crib": 0,
   "Gym": 0,
   "Suit Lockers": 0,
@@ -235,7 +226,12 @@
   "Head": 0,
   "Locker Room": 0,
   "Storage": 0,
-  "Reactor Core": 3
+  "Reactor Core": 3,
+  "Mech Hall Fore": 0,
+  "Mech Loop Port": 1,
+  "Mech Loop Starboard": 0,
+  "Mech Hall Mid": 0,
+  "Mech Hall Aft": 0
  },
  "elevators": [
   {

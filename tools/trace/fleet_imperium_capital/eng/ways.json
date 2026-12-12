@@ -4,7 +4,6 @@
   "Hangar Bay": "mech",
   "Engine Room": "mech",
   "Launch Lock": "mech",
-  "Mech Hall": "mech",
   "Tool Crib": "pilot",
   "Gym": "pilot",
   "Suit Lockers": "pilot",
@@ -38,13 +37,17 @@
   "Lift B": "lift",
   "Lift D": "lift",
   "Lift C": "lift",
-  "Reactor Core": "mech"
+  "Reactor Core": "mech",
+  "Mech Hall Fore": "mech",
+  "Mech Loop Port": "mech",
+  "Mech Loop Starboard": "mech",
+  "Mech Hall Mid": "mech",
+  "Mech Hall Aft": "mech"
  },
  "rooms_base": {
   "Hangar Bay": "mech",
   "Engine Room": "mech",
   "Launch Lock": "mech",
-  "Mech Hall": "mech",
   "Tool Crib": "pilot",
   "Gym": "pilot",
   "Suit Lockers": "pilot",
@@ -78,7 +81,12 @@
   "Lift B": "lift",
   "Lift D": "lift",
   "Lift C": "lift",
-  "Reactor Core": "mech"
+  "Reactor Core": "mech",
+  "Mech Hall Fore": "mech",
+  "Mech Loop Port": "mech",
+  "Mech Loop Starboard": "mech",
+  "Mech Hall Mid": "mech",
+  "Mech Hall Aft": "mech"
  },
  "cut_off_red": [],
  "doors": [
@@ -209,8 +217,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Lift B"
+    "Lift B",
+    "Mech Hall Aft"
    ],
    "type": "mech",
    "key": 0
@@ -222,8 +230,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Brig Checkpoint"
+    "Brig Checkpoint",
+    "Mech Loop Starboard"
    ],
    "type": "pilot",
    "key": 0
@@ -259,8 +267,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Lift B"
+    "Lift B",
+    "Mech Hall Aft"
    ],
    "type": "mech",
    "key": 0
@@ -272,8 +280,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Mech Tech Office"
+    "Mech Tech Office",
+    "Mech Hall Aft"
    ],
    "type": "pilot",
    "key": 0
@@ -322,7 +330,7 @@
    "o": "h",
    "rooms": [
     "Launch Lock",
-    "Mech Hall"
+    "Mech Hall Fore"
    ],
    "type": "mech",
    "key": 2
@@ -687,8 +695,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Lift B"
+    "Lift B",
+    "Mech Hall Aft"
    ],
    "type": "mech",
    "key": 0
@@ -700,8 +708,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Prow Sensors"
+    "Prow Sensors",
+    "Mech Hall Fore"
    ],
    "type": "pilot",
    "key": 2
@@ -763,8 +771,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Lift B"
+    "Lift B",
+    "Mech Hall Aft"
    ],
    "type": "mech",
    "key": 0
@@ -776,8 +784,8 @@
    ],
    "o": "v",
    "rooms": [
-    "Mech Hall",
-    "Lift D"
+    "Lift D",
+    "Mech Hall Aft"
    ],
    "type": "mech",
    "key": 0
@@ -1144,17 +1152,82 @@
    ],
    "type": "pilot",
    "key": 0
+  },
+  {
+   "at": [
+    485.4,
+    335.25
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Hall Fore",
+    "Mech Loop Port"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    574.5,
+    335.25
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Hall Fore",
+    "Mech Loop Starboard"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    485.4,
+    469.25
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Loop Port",
+    "Mech Hall Mid"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    560.0,
+    469.25
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Loop Starboard",
+    "Mech Hall Mid"
+   ],
+   "type": "mech",
+   "key": 0
+  },
+  {
+   "at": [
+    515.5,
+    576.25
+   ],
+   "o": "h",
+   "rooms": [
+    "Mech Hall Mid",
+    "Mech Hall Aft"
+   ],
+   "type": "mech",
+   "key": 0
   }
  ],
  "entry": "Hangar Bay",
  "mech_rooms_unreached": [],
  "counts": {
-  "mech_rooms": 5,
+  "mech_rooms": 9,
   "pilot_rooms": 29,
-  "mech_doors": 29,
+  "mech_doors": 34,
   "pilot_doors": 58,
   "locked": {
-   "OPEN": 76,
+   "OPEN": 81,
    "YELLOW": 3,
    "ORANGE": 7,
    "RED": 1

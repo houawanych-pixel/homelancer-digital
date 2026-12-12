@@ -34,7 +34,6 @@
   "Hangar Bay": "mech",
   "Engine Room": "mech",
   "Launch Lock": "mech",
-  "Mech Hall": "mech",
   "Tool Crib": "pilot",
   "Gym": "pilot",
   "Suit Lockers": "pilot",
@@ -98,7 +97,12 @@
   "Ammo Locker (starboard)": "pilot",
   "Radiator Access (starboard)": "pilot",
   "Coolant Radiator (starboard)": "pilot",
-  "Reactor Core Base": "mech"
+  "Reactor Core Base": "mech",
+  "Mech Hall Fore": "mech",
+  "Mech Loop Port": "mech",
+  "Mech Loop Starboard": "mech",
+  "Mech Hall Mid": "mech",
+  "Mech Hall Aft": "mech"
  },
  "C": "Reactor Core",
  "entry": "Hangar Bay"
