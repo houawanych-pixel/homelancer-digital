@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.474"
+const VERSION := "v13.475"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -706,11 +706,15 @@ const TOWER_CUTS_MAX := 32        # holes the tower shader can hold
 const TOWER_BOX_CUTS_MAX := 16    # whole pieces gone (fallen tops) the tower shader can hold
 const TOWER_DEBRIS_MAX := 320     # debris pieces alive at once (the oldest go first)
 const TOWER_DEBRIS_LIFE := 25.0   # seconds a piece lies about
-const TOWER_LAND_PIECES := 200     # debris pieces a falling top bursts into where it lands
+const TOWER_LAND_PIECES := 260     # debris pieces a falling top bursts into where it lands
 const TOWER_RUBBLE_LIFE := 90.0   # v13.472: seconds the heap a fallen top leaves lies there
 const TOWER_RUBBLE_MAX := 1500   # v13.472: settled pieces kept in the one rubble object (the oldest go first)
 const TOWER_FLOOR_H := 8.0      # v13.474 (owner: "do eight ... 12 is double the size of a mech"): floors inside a holed tower, one every this (a 6 m mech fits, tight)
 const TOWER_FLOOR_T := 0.8      # their thickness
+const TOWER_DROP_FRAC := 0.8     # v13.475: this share of the wall gone round the cut and the top drops straight down, crumbling; less (a felling cut on one side) and it tips like a tree toward the gap
+const TOWER_TIP_OFF := 0.3       # the gap is lopsided when its middle sits this share of the footprint's size off centre (a felling cut): then it tips; spread round evenly (charges all round) it drops
+const TOWER_CHUNK_VOL := 1200.0  # m3 of falling building per chunk where it lands (the mess scales with how much comes down)
+const TOWER_LAND_MIN := 30       # the least chunks a fallen top leaves
 const TOWER_GRAVITY := 9.8
 const CITY_BRIDGE_MIN_FLOOR := 3       # v13.305 (owner: "a bridge so low the traffic can hit it"): walkway bridges only this floor up (~25 m)
 const CITY_PODIUM_FLOORS := 4           # floors of rooms under each tower

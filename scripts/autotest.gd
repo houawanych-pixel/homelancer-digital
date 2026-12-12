@@ -12179,12 +12179,20 @@ func _run() -> void:
 		var solids0: int = s.tower_solids.size()
 		var ring := 0   # blow out the wall all round at that height until the top comes down
 		var low: float = tall.position.y + 7.0
-		while tb.collapsed == 0 and ring < 24:
-			var ang: float = TAU * float(ring) / 12.0
-			var hx: float = tall.get_center().x + cos(ang) * tall.size.x * 0.5
-			var hz: float = tall.get_center().z + sin(ang) * tall.size.z * 0.5
-			tb.hit(Vector3(hx, low, hz), "missile")
-			tb.hit(Vector3(hx, low, hz), "missile")
+		var ring_at: Array = []   # v13.475: all the way round every part of the tower standing at that height
+		for a: AABB in T["parts"]:
+			if low < a.position.y or low > a.end.y: continue
+			for j in 12:
+				var ang: float = TAU * float(j) / 12.0
+				ring_at.append(Vector3(a.get_center().x + cos(ang) * a.size.x * 0.5, low, a.get_center().z + sin(ang) * a.size.z * 0.5))
+		var nr: int = ring_at.size()
+		while tb.collapsed == 0 and ring < nr:   # (spread round evenly, like charges set all round: every 5th spot in turn)
+			var at2: Vector3 = ring_at[(ring * 5) % nr] if nr % 5 != 0 else ring_at[ring]
+			tb.hit(at2, "missile")
+			tb.hit(at2, "missile")
+			ring += 1
+		while tb.collapsed == 0 and ring < ring_at.size() * 2:   # (finish the ring if it held)
+			tb.hit(ring_at[ring % ring_at.size()], "missile")
 			ring += 1
 		await _wait(1.2)
 		await _capture("tower_falling")
@@ -12196,10 +12204,48 @@ func _run() -> void:
 		await _capture("tower_down_from_above")
 		_check("v13.471: with its bottom blown out the tower's top comes down (%d hits round the base, collapsed %d, landed %d); its solid goes (%d -> %d parts, %d -> %d solids); the capitol is not a tower" % [ring, tb.collapsed, tb.landed, parts0, tb.standing_parts(), solids0, s.tower_solids.size()],
 			tb.collapsed == 1 and tb.landed == 1 and tb.standing_parts() < parts0 and s.tower_solids.size() < solids0, "")
+		_check("v13.475: blown out all round, the top drops straight down and crumbles as it comes (mode %s, %d chunks shed on the way) and its mess scales with how much fell (%d chunks)" % [tb.last_mode, tb.crumbled, tb.last_pieces],
+			tb.last_mode == "drop" and tb.crumbled >= 10 and tb.last_pieces >= Data.TOWER_LAND_MIN and tb.last_pieces <= Data.TOWER_LAND_PIECES, "")
 		await _wait(6.0)
 		_tp(eye + Vector3(dirv.x * 40.0, 30, dirv.y * 40.0), Vector3(cen.x, g, cen.y))
 		await _wait(0.6)
 		await _capture("tower_rubble_heap")
+		# v13.475: a felling cut (two neighbouring sides blown out) tips the top over like a tree toward that side
+		var pick2 := -1
+		var bd2 := INF
+		for i in tb.towers.size():
+			var tw2: Dictionary = tb.towers[i]
+			if i == pick or tw2["main"] or tw2["fallen"]: continue
+			var dd: float = (tw2["centre"] as Vector2).distance_to(cen)
+			if dd > 60.0 and dd < bd2: bd2 = dd; pick2 = i
+		var tip_ok := false
+		var tip_info := "no second tower"
+		if pick2 >= 0:
+			var T2: Dictionary = tb.towers[pick2]
+			var a2: AABB = T2["parts"][0]
+			for a: AABB in T2["parts"]:
+				if a.size.y > a2.size.y: a2 = a
+			var y2: float = a2.position.y + 7.0
+			var c0: int = tb.collapsed
+			var k := 0
+			var hsum := Vector2.ZERO
+			while tb.collapsed == c0 and k < 40:
+				var u: float = (float(k % 10) + 0.5) / 10.0
+				var hp2 := Vector3(a2.position.x + u * a2.size.x, y2, a2.end.z) if k % 20 < 10 else Vector3(a2.end.x, y2, a2.position.z + u * a2.size.z)
+				tb.hit(hp2, "missile")
+				tb.hit(hp2, "missile")
+				hsum += Vector2(hp2.x, hp2.z)
+				k += 1
+			var fl: Array = tb.falling
+			var lean_v: Vector2 = fl[fl.size() - 1]["lean"] if not fl.is_empty() else Vector2.ZERO
+			var toward: Vector2 = (hsum / maxi(1, k)) - (T2["centre"] as Vector2)   # where the cut was, from the tower's middle
+			tip_ok = tb.collapsed > c0 and tb.last_mode == "tip" and lean_v.dot(toward.normalized()) > 0.3
+			tip_info = "collapsed %s, mode %s, leans toward %s, %d chunks" % [str(tb.collapsed > c0), tb.last_mode, str(lean_v), tb.last_pieces]
+			await _wait(1.5)
+			_tp(Vector3(a2.end.x + 120.0, y2 + 60.0, a2.end.z + 120.0), Vector3(a2.get_center().x, y2 + 40.0, a2.get_center().z))
+			await _wait(0.5)
+			await _capture("tower_tipping")
+		_check("v13.475: a felling cut on two sides tips the top over toward them like a tree (%s)" % tip_info, tip_ok, "")
 		_check("v13.472: the fallen top leaves a big heap that settles and merges into one rubble object of coloured blocks (%d merged, %d in the heap, %d still flying)" % [tb.merged, tb.rubble.size(), tb.debris.size()],
 			tb.merged >= 80 and tb.rubble.size() >= 80, "")
 		for r2 in results: print("[route] ", r2)

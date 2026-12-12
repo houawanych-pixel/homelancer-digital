@@ -28,6 +28,10 @@ var hits := 0                 # (tests) blasts that reached a tower
 var made := 0                 # (tests) blocks made from tower wall
 var broke := 0                # (tests) blocks broken loose
 var collapsed := 0            # (tests) towers that came down
+var last_mode := ""            # (tests) how the last tower came down: "tip" or "drop"
+var last_gone := 0.0          # (tests) share of the wall gone round the cut
+var last_pieces := 0          # (tests) chunks it was given
+var crumbled := 0             # (tests) chunks shed while dropping
 var merged := 0               # (tests) settled pieces merged into the rubble object
 var landed := 0               # (tests) falling tops that burst on the ground
 var _mm: MultiMeshInstance3D
@@ -61,7 +65,7 @@ func setup(sp: Node, planet: String, t: int) -> void:
 				var live: Array = []
 				live.resize(ps.size())
 				live.fill(true)
-				towers.append({"parts": ps, "live": live, "centre": tw["c"], "base": lo, "top": hi, "fallen": false, "broken": {}, "main": bool(tw.get("main", false))})
+				towers.append({"parts": ps, "live": live, "centre": tw["c"], "base": lo, "top": hi, "fallen": false, "broken": {}, "side": {}, "main": bool(tw.get("main", false))})
 	_box = BoxMesh.new()
 	_box.size = Vector3.ONE * Data.TOWER_VOXEL * 0.96
 	_mat = StandardMaterial3D.new()
@@ -211,6 +215,12 @@ func hit(p: Vector3, kind: String) -> bool:
 		var t: Dictionary = towers[ti]
 		var band := int(floor(_centre(c).y / Data.BLOCK_MIN))
 		t["broken"][band] = int(t["broken"].get(band, 0)) + 1
+		var mid2 := t["centre"] as Vector2   # v13.475: which side of its own part (the wall it was made from) it went from
+		if v.has("a"):
+			var pa: AABB = t["parts"][int(v["a"])]
+			mid2 = Vector2(pa.get_center().x, pa.get_center().z)
+		var off := Vector2(p.x, p.z) - mid2   # (the side the blast came in from: a thin tower's blast goes right through)
+		t["side"][band] = (t["side"].get(band, Vector2.ZERO) as Vector2) + (off.normalized() if off.length() > 0.01 else Vector2.ZERO)
 		_throw(_centre(c), v["c"], p)
 		vox.erase(c)
 		broke += 1
@@ -236,7 +246,7 @@ func hit(p: Vector3, kind: String) -> bool:
 						var edge := minf(minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z)), minf(q.y - a.position.y, a.end.y - q.y))
 						if edge > s * 1.01: continue   # (only the wall: the towers are shells)
 						if vox.has(c) or _in_cut(q) or loose.has(c): continue
-						fresh[c] = {"t": ti, "c": _tone(q, a)}
+						fresh[c] = {"t": ti, "c": _tone(q, a), "a": i}
 						touched[ti] = true
 	for c in fresh:
 		vox[c] = fresh[c]
@@ -300,6 +310,13 @@ func _collapse(ti: int, y: float) -> void:
 	var pivot := Vector3(cen2.x, y, cen2.y)
 	var step: float = Data.TOWER_FALL_BLOCK
 	var cols: Array = []
+	var vol := 0.0   # (v13.475) how much building comes down
+	for i in ps.size():
+		var a: AABB = ps[i]
+		if lv[i] and a.end.y > y: vol += a.size.x * a.size.z * (a.end.y - maxf(a.position.y, y))
+	var cut := _cut_shape(ps, lv, y + Data.BLOCK_MIN * 0.5)
+	var gone_frac: float = cut[0]
+	var lean: Vector2 = cut[1]
 	for i in ps.size():
 		if not lv[i]: continue
 		var a: AABB = ps[i]
@@ -344,11 +361,20 @@ func _collapse(ti: int, y: float) -> void:
 	node.multimesh = mm
 	add_child(node)
 	node.position = pivot
-	var rng := RandomNumberGenerator.new()
-	rng.seed = absi(hash(str(pivot)))
-	var dir := Vector2.from_angle(rng.randf() * TAU)
-	falling.append({"node": node, "vel": Vector3.ZERO, "ang": 0.0, "spin": 0.05, "axis": Vector3(dir.y, 0, -dir.x).normalized(),
-		"cells": cells, "cols": cols, "t": 0.0, "tower": ti})
+	# v13.475 (owner: "if they make a certain cut, like a tree, then it would tip over ... take out the whole base and
+	# it crumbles down like a real building"): the way the wall went decides the fall. Blown out on one side, the top
+	# tips over toward that side like a felled tree; blown out all round, it drops straight down and crumbles from the
+	# bottom as it comes, floor by floor.
+	var mode := "drop" if gone_frac >= Data.TOWER_DROP_FRAC or lean.length() < Data.TOWER_TIP_OFF * float(cut[2]) else "tip"
+	last_mode = mode
+	last_gone = gone_frac
+	var dir := lean.normalized() if mode == "tip" else Vector2.RIGHT
+	# how big a mess: the chunks scale with how much building comes down (owner: "two hundred is a lot ... if you cut
+	# it halfway, like you're blowing up half the building")
+	var pieces := clampi(int(vol / Data.TOWER_CHUNK_VOL), Data.TOWER_LAND_MIN, Data.TOWER_LAND_PIECES)
+	last_pieces = pieces
+	falling.append({"node": node, "vel": Vector3.ZERO, "ang": 0.0, "spin": 0.05 if mode == "tip" else 0.0, "axis": Vector3(dir.y, 0, -dir.x).normalized(),
+		"cells": cells, "cols": cols, "t": 0.0, "tower": ti, "mode": mode, "pieces": pieces, "shed": 0.0, "lean": dir})
 
 ## Tell the ship's collisions what is left of the towers (space.tower_solids).
 func _rebuild_solids() -> void:
@@ -459,8 +485,15 @@ func _process(dt: float) -> void:
 		var f: Dictionary = falling[k]
 		var node: Node3D = f["node"]
 		f["t"] = float(f["t"]) + dt
-		f["spin"] = float(f["spin"]) + dt * 0.35
-		f["ang"] = minf(float(f["ang"]) + float(f["spin"]) * dt, PI * 0.5)
+		if f.get("mode", "tip") == "tip":
+			f["spin"] = float(f["spin"]) + dt * 0.35
+			f["ang"] = minf(float(f["ang"]) + float(f["spin"]) * dt, PI * 0.5)
+		else:   # dropping straight down: it crumbles at the bottom as it comes, with a slight lean
+			f["ang"] = minf(float(f["ang"]) + dt * 0.02, 0.06)
+			f["shed"] = float(f["shed"]) + dt
+			if float(f["shed"]) > 0.06 and f["t"] > 0.3:
+				f["shed"] = 0.0
+				_crumble(f)
 		var v: Vector3 = f["vel"]
 		v.y -= g * dt
 		f["vel"] = v
@@ -480,12 +513,65 @@ func _process(dt: float) -> void:
 			falling.remove_at(k)
 
 ## A falling top meets the ground: it bursts into debris (some of its blocks), the rest is dust.
+## v13.475: what the cut looks like at height y: walk the wall round every live part at that height and see which of it
+## is blown away (inside a hole). Returns [share gone, where the gap is: from the middle of the footprint toward the
+## middle of the gone wall, in metres].
+func _cut_shape(ps: Array, lv: Array, y: float) -> Array:
+	var all_sum := Vector2.ZERO
+	var gone_sum := Vector2.ZERO
+	var n := 0
+	var g := 0
+	for i in ps.size():
+		if not lv[i]: continue
+		var a: AABB = ps[i]
+		if y < a.position.y or y > a.end.y: continue
+		var corners := [Vector2(a.position.x, a.position.z), Vector2(a.end.x, a.position.z), Vector2(a.end.x, a.end.z), Vector2(a.position.x, a.end.z)]
+		for e in 4:
+			var p0: Vector2 = corners[e]
+			var p1: Vector2 = corners[(e + 1) % 4]
+			var steps := maxi(2, int(p0.distance_to(p1) / 2.0))
+			for k in steps:
+				var q := p0.lerp(p1, (k + 0.5) / steps)
+				all_sum += q
+				n += 1
+				if _in_cut(Vector3(q.x, y, q.y)):
+					gone_sum += q
+					g += 1
+	if n == 0 or g == 0: return [0.0, Vector2.ZERO, 1.0]
+	var mid := all_sum / n
+	var rad := 0.0
+	for i in ps.size():
+		if lv[i] and y >= (ps[i] as AABB).position.y and y <= (ps[i] as AABB).end.y:
+			var a: AABB = ps[i]
+			rad = maxf(rad, Vector2(a.end.x, a.end.z).distance_to(mid))
+			rad = maxf(rad, Vector2(a.position.x, a.position.z).distance_to(mid))
+	return [float(g) / n, gone_sum / g - mid, maxf(rad, 1.0)]
+
+## v13.475: a dropping top sheds chunks and dust from its bottom edge as it falls.
+func _crumble(f: Dictionary) -> void:
+	var node: Node3D = f["node"]
+	var cells: Array = f["cells"]
+	var cols: Array = f["cols"]
+	var low := INF
+	for i in range(0, cells.size(), maxi(1, cells.size() / 40)):
+		low = minf(low, (cells[i] as Vector3).y)
+	var picked := 0
+	for k in 12:
+		var i := randi() % cells.size()
+		var q: Vector3 = cells[i]
+		if q.y > low + Data.TOWER_FALL_BLOCK * 1.5: continue
+		var w: Vector3 = node.to_global(q)
+		_throw(w, (cols[i] as Color).darkened(0.2), node.to_global(Vector3(0, low + 10.0, 0)), randf_range(0.5, 1.4), 0.6, Data.TOWER_RUBBLE_LIFE)
+		picked += 1
+		if picked >= 3: break
+	crumbled += picked
+
 func _land(f: Dictionary) -> void:
 	landed += 1
 	var node: Node3D = f["node"]
 	var cells: Array = f["cells"]
 	var cols: Array = f["cols"]
-	var n := mini(Data.TOWER_LAND_PIECES, cells.size())
+	var n := mini(int(f.get("pieces", Data.TOWER_LAND_PIECES)), cells.size())
 	var stride := maxi(1, int(float(cells.size()) / maxi(1, n)))
 	var mid: Vector3 = node.to_global(Vector3.ZERO)
 	# v13.472 (owner: "when it fell over it just left a little mess; it should leave a bigger mess at the bottom"):
