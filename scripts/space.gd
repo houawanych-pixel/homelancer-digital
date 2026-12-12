@@ -1466,6 +1466,8 @@ var surf_hulls := 0   # (checks)
 ## v13.302: the city's megatowers are solid: each is a few upright drums (CityTowers.solids); in one, you're pushed out
 ## to its side (or onto its top / under it, whichever is nearest) and lose the speed going in. (A mesh hull let fast
 ## ships through its thin walls.)
+const TowerBreakScript := preload("res://scripts/tower_break.gd")
+var tower_break: Node3D = null   # v13.471: the towers break where missiles hit them (scripts/tower_break.gd)
 var tower_solids: Array = []   # [AABB] of every tower part, skyway, tunnel and the capitol on this tile (v13.304: boxes)
 var _tower_tile := ""
 var tower_hits := 0            # (tests)
@@ -11488,10 +11490,15 @@ func _update_missiles(dt: float) -> void:
 					t = oe["node"]
 					break
 		var ahm: Array = ray_asteroids(n.global_position - (v + wv2) * dt, n.global_position) if not surface_mode and dig == Vector3.INF else []
+		var twa: Vector3 = tower_break.ray(n.global_position - (v + wv2) * dt, n.global_position) if surface_mode and is_instance_valid(tower_break) else Vector3.INF
 		if not ahm.is_empty():   # v1.7x: a missile that meets an asteroid blows a hole in it
 			blast_asteroid(ahm[0], ahm[2], "heavy" if m.get("heavy", false) else "missile")
 			missile_blast(ahm[2], m, null)
 			_spark(ahm[2], Color(1, 0.6, 0.2), 10.0)
+			done = true
+		elif twa != Vector3.INF and (dig == Vector3.INF or twa.distance_to(n.global_position - (v + wv2) * dt) < dig.distance_to(n.global_position - (v + wv2) * dt)):   # v13.471: a missile meets a city tower
+			tower_break.hit(twa, "heavy" if m.get("heavy", false) else "missile")
+			_blast(twa, Data.BLAST_ENEMY if m.get("heavy", false) else Data.BLAST_WING, "ground")
 			done = true
 		elif dig != Vector3.INF:   # EXPERIMENT (v1.5t): a missile that meets the block ground blows a crater
 			_blast_blocks(dig, "heavy" if m.get("heavy", false) else "missile", bfm)
@@ -15268,6 +15275,12 @@ func load_tile(t: int, keep := Vector3.INF) -> void:
 	_water = Surface.has_water(planet_id, t)
 	_edge_warned = false
 	add_child(tile_root)
+	if Data.TOWER_BREAK:   # v13.471: the city's towers: solid until hit, then blocks, debris, and a top that comes down
+		tower_break = TowerBreakScript.new()
+		tower_break.name = "TowerBreak"
+		tile_root.add_child(tower_break)
+		_tower_tile = ""   # (the solids are read afresh for this tile)
+		tower_break.setup(self, planet_id, t)
 	_faction_buildings()   # v1.9q
 	_planet_bases()   # v11.91
 	GS.see_sector(planet_id, t)   # v12.61: the planet map's fog lifts over the sectors you fly

@@ -12097,6 +12097,86 @@ func _run() -> void:
 			dpid != "" and covers and tall_ok and drawn and green_none, "")
 		_finish_group()
 		return
+	if _flag("HL_TOWERBREAK"):   # v13.471 (owner: "destructible buildings test on Haven's city ... screenshots before and after a hit")
+		var pid := "solara_haven"
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main._load_surface(pid, 0)
+		await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode and main.space.planet_id == pid, 40.0)
+		var s: Node = _sp()
+		await _wait(1.0)
+		var tb = s.tower_break
+		var ok_setup: bool = tb != null and tb.towers.size() > 0
+		_check("v13.471: Haven's city towers are known to the breaker (%d towers)" % (tb.towers.size() if tb else -1), ok_setup, "")
+		if not ok_setup:
+			for r2 in results: print("[route] ", r2)
+			get_tree().quit()
+			return
+		var crect: Rect2i = CityPlan.rect(pid, 0)
+		var cc: Vector2 = BlockField.region_centre(crect.position + crect.size / 2)
+		var pick := -1   # a regular building's tower (not the block's big one) near the city's middle
+		var bd := INF
+		for i in tb.towers.size():
+			var tw: Dictionary = tb.towers[i]
+			if tw["main"]: continue
+			var dd: float = (tw["centre"] as Vector2).distance_to(cc)
+			if dd < bd: bd = dd; pick = i
+		var T: Dictionary = tb.towers[pick]
+		var tall: AABB = T["parts"][0]
+		for a: AABB in T["parts"]:
+			if a.size.y > tall.size.y: tall = a
+		var g: float = CityPlan.ground(pid, 0)
+		var cen: Vector2 = T["centre"]
+		var hy: float = tall.position.y + minf(25.0, tall.size.y * 0.3)
+		var dirv := Vector2(1, 1).normalized()
+		var span: float = maxf(tall.size.x, tall.size.z)
+		var eye := Vector3(cen.x + dirv.x * (span * 2.2 + 90.0), hy + 35.0, cen.y + dirv.y * (span * 2.2 + 90.0))
+		_tp(eye, Vector3(cen.x, hy, cen.y))
+		await _until(func(): return not s.regions_pending, 120.0)
+		await _wait(2.0)
+		_tp(eye, Vector3(cen.x, hy, cen.y))
+		await _wait(0.5)
+		await _capture("tower_before")
+		var at: Vector3 = tb.ray(eye, Vector3(cen.x, hy, cen.y))
+		var ray_ok := at != Vector3.INF
+		if not ray_ok: at = Vector3(tall.get_center().x, hy, tall.end.z)
+		tb.hit(at, "missile")
+		var made1: int = tb.made
+		await _wait(0.6)
+		await _capture("tower_hit1_blocks")
+		tb.hit(at, "missile")
+		var broke2: int = tb.broke
+		await _wait(0.4)
+		await _capture("tower_hit2_debris")
+		await _wait(2.5)
+		await _capture("tower_hit2_settled")
+		_check("v13.471: a missile turns the wall round the hit into blocks (%d made, shot found the wall: %s); a second hit breaks them loose as debris (%d broken, %d pieces)" % [made1, str(ray_ok), broke2, tb.debris.size()],
+			ray_ok and made1 >= 10 and broke2 >= 10 and tb.debris.size() >= 5, "")
+		var parts0: int = tb.standing_parts()
+		var solids0: int = s.tower_solids.size()
+		var ring := 0   # blow out the wall all round at that height until the top comes down
+		var low: float = tall.position.y + 7.0
+		while tb.collapsed == 0 and ring < 24:
+			var ang: float = TAU * float(ring) / 12.0
+			var hx: float = tall.get_center().x + cos(ang) * tall.size.x * 0.5
+			var hz: float = tall.get_center().z + sin(ang) * tall.size.z * 0.5
+			tb.hit(Vector3(hx, low, hz), "missile")
+			tb.hit(Vector3(hx, low, hz), "missile")
+			ring += 1
+		await _wait(1.2)
+		await _capture("tower_falling")
+		await _until(func(): return tb.landed > 0, 14.0)
+		await _wait(1.5)
+		await _capture("tower_down")
+		_tp(eye + Vector3(0, 60, 0), Vector3(cen.x, g, cen.y))
+		await _wait(0.8)
+		await _capture("tower_down_from_above")
+		_check("v13.471: with its bottom blown out the tower's top comes down (%d hits round the base, collapsed %d, landed %d); its solid goes (%d -> %d parts, %d -> %d solids); the capitol is not a tower" % [ring, tb.collapsed, tb.landed, parts0, tb.standing_parts(), solids0, s.tower_solids.size()],
+			tb.collapsed == 1 and tb.landed == 1 and tb.standing_parts() < parts0 and s.tower_solids.size() < solids0, "")
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_CITY"):   # v13.272-274 (owner: "cities dead centre of green tiles, sized by the land; bases never on a city square")
 		var pid := "new_terra"
 		var tile := 4

@@ -968,6 +968,11 @@ uniform vec3 trim_from = vec3(0.3, 0.95, 1.0);    //   the kit's trim colour (Da
 uniform vec3 trim_to = vec3(0.3, 0.95, 1.0);      //   ... becomes this (other lights keep theirs)
 uniform vec3 glass_tint = vec3(1.0);              //   the glass x this
 uniform vec3 lit_col = vec3(1.0, 0.85, 0.6);      //   a lit room
+uniform vec4 cut_s[32];                           // v13.471: holes blown in the towers (TowerBreak): x, y, z, radius
+uniform int cut_n = 0;
+uniform vec3 cut_lo[16];                          //   and whole pieces gone (a fallen top): boxes
+uniform vec3 cut_hi[16];
+uniform int cut_bn = 0;
 varying float glow;
 varying float kind;
 varying vec3 wpos;
@@ -986,6 +991,8 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
+	for (int i = 0; i < cut_n; i++) { if (distance(wpos, cut_s[i].xyz) < cut_s[i].w) discard; }
+	for (int i = 0; i < cut_bn; i++) { if (all(greaterThan(wpos, cut_lo[i])) && all(lessThan(wpos, cut_hi[i]))) discard; }
 	vec3 c = COLOR.rgb;
 	float rough = 0.5;
 	float metal = 0.0;

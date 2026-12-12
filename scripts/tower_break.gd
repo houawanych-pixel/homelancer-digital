@@ -1,0 +1,419 @@
+class_name TowerBreak
+extends Node3D
+## v13.471 (owner, Dec 12: "destructible buildings test on Haven's city. Each building stays one solid model until a
+## missile hits it. Then only the area around the hit swaps to blocks in the building's colours. Hit those blocks again
+## and they break loose and fall as debris; if enough of the bottom goes, the part above comes down. Not the capitol
+## dock building."):
+## the city's towers (CityTowers, the solid models standing on the 5 m block podiums) stay one cheap mesh until a blast
+## reaches them. Then:
+##   1. the tower's mesh is cut away inside the blast (a hole in the shader: no new mesh) and that piece of wall is
+##      filled with blocks (Data.TOWER_VOXEL cubes) in the world's own tower colours: panel, glass, a trim line;
+##   2. a blast that reaches those blocks breaks them loose: they fly and tumble as debris and settle on the ground;
+##   3. when a 5 m band of a tower has lost Data.TOWER_COLLAPSE_FRAC of its wall, everything of that tower above the band
+##      comes down: it tips and falls as one piece, then bursts into debris where it lands, and its solid goes.
+## The capitol and the skyways (CityTowers.city_links) are not towers: they are never touched. The 5 m block podiums
+## under the towers already break like the ground (BlockField).
+## Works in the tile frame (the frame tower solids and the player share in surface mode).
+
+var space: Node = null
+var pid := ""
+var tile := 0
+var towers: Array = []        # [{parts: [AABB], live: [bool], centre: Vector2, base: float, top: float, fallen: bool, broken: {band: count}}]
+var cuts: Array = []          # [Vector4(x, y, z, r)] holes in the tower meshes
+var box_cuts: Array = []      # [[Vector3 lo, Vector3 hi]] whole pieces gone (a fallen top)
+var vox := {}                 # Vector3i cell -> {"t": tower, "c": Color}
+var debris: Array = []        # [{node, vel, spin, rest, life}]
+var falling: Array = []       # [{node, vel, ang, axis, t, cells: [Vector3 local], tower}]
+var hits := 0                 # (tests) blasts that reached a tower
+var made := 0                 # (tests) blocks made from tower wall
+var broke := 0                # (tests) blocks broken loose
+var collapsed := 0            # (tests) towers that came down
+var landed := 0               # (tests) falling tops that burst on the ground
+var _mm: MultiMeshInstance3D
+var _dirty := false
+var _theme := {}
+var _box: BoxMesh
+var _mat: StandardMaterial3D
+
+func setup(sp: Node, planet: String, t: int) -> void:
+	space = sp
+	pid = planet
+	tile = t
+	_theme = CityTheme.of(pid)
+	towers.clear()
+	if not (Data.TOWER_BREAK and Data.CITY_TOWERS and CityPlan.is_city_tile(pid, tile)): return
+	var cr := CityPlan.rect(pid, tile)
+	for rz in cr.size.y:
+		for rx in cr.size.x:
+			for tw in CityPlan.towers(pid, tile, cr.position + Vector2i(rx, rz)):
+				var ps: Array = CityTowers.solids(tw)
+				if ps.is_empty(): continue
+				var lo := INF
+				var hi := -INF
+				for a: AABB in ps:
+					lo = minf(lo, a.position.y)
+					hi = maxf(hi, a.end.y)
+				var live: Array = []
+				live.resize(ps.size())
+				live.fill(true)
+				towers.append({"parts": ps, "live": live, "centre": tw["c"], "base": lo, "top": hi, "fallen": false, "broken": {}, "main": bool(tw.get("main", false))})
+	_box = BoxMesh.new()
+	_box.size = Vector3.ONE * Data.TOWER_VOXEL * 0.96
+	_mat = StandardMaterial3D.new()
+	_mat.vertex_color_use_as_albedo = true
+	_mat.roughness = 0.6
+	_box.material = _mat
+	_mm = MultiMeshInstance3D.new()
+	_mm.name = "TowerBlocks"
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _box
+	_mm.multimesh = mm
+	add_child(_mm)
+	_push_cuts()
+
+## Where the segment a -> b first meets a standing tower wall or one of its blocks (Vector3.INF if it doesn't).
+func ray(a: Vector3, b: Vector3) -> Vector3:
+	if towers.is_empty(): return Vector3.INF
+	var seg := b - a
+	var L := seg.length()
+	if L < 0.001: return Vector3.INF
+	var bb := AABB(a, Vector3.ZERO).expand(b).grow(1.0)
+	var best := INF
+	for t in towers:
+		var ps: Array = t["parts"]
+		var lv: Array = t["live"]
+		for i in ps.size():
+			if not lv[i]: continue
+			var p: AABB = ps[i]
+			if not p.intersects(bb): continue
+			var hit = p.intersects_segment(a, b)
+			if hit == null: continue
+			var hp: Vector3 = hit
+			var d := a.distance_to(hp)
+			if d >= best: continue
+			if _in_cut(hp) and not _vox_near(hp): continue   # (a hole: the shot goes on through it)
+			best = d
+	if best == INF: return Vector3.INF
+	return a + seg / L * best
+
+func _in_cut(p: Vector3) -> bool:
+	for c: Vector4 in cuts:
+		if p.distance_to(Vector3(c.x, c.y, c.z)) < c.w - 0.5: return true
+	return false
+
+func _vox_near(p: Vector3) -> bool:
+	return vox.has(_cell(p))
+
+func _cell(p: Vector3) -> Vector3i:
+	var s: float = Data.TOWER_VOXEL
+	return Vector3i(floori(p.x / s), floori(p.y / s), floori(p.z / s))
+
+func _centre(c: Vector3i) -> Vector3:
+	var s: float = Data.TOWER_VOXEL
+	return (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * s
+
+## A blast at p of this kind (Data.BLOCK_BLAST). Returns true if it reached a tower.
+func hit(p: Vector3, kind: String) -> bool:
+	if towers.is_empty(): return false
+	var r: float = (Data.BLOCK_BLAST.get(kind, Data.BLOCK_BLAST["gun"]) as Array)[0]
+	var touched := {}   # tower index -> true
+	# 1. blocks already made that the blast reaches break loose
+	var s: float = Data.TOWER_VOXEL
+	var lo := _cell(p - Vector3(r, r, r))
+	var hi := _cell(p + Vector3(r, r, r))
+	var loose: Array = []
+	for x in range(lo.x, hi.x + 1):
+		for y in range(lo.y, hi.y + 1):
+			for z in range(lo.z, hi.z + 1):
+				var c := Vector3i(x, y, z)
+				if not vox.has(c): continue
+				if _centre(c).distance_to(p) > r: continue
+				loose.append(c)
+	var fresh := {}
+	for c in loose:
+		var v: Dictionary = vox[c]
+		var ti: int = v["t"]
+		touched[ti] = true
+		var t: Dictionary = towers[ti]
+		var band := int(floor(_centre(c).y / Data.BLOCK_MIN))
+		t["broken"][band] = int(t["broken"].get(band, 0)) + 1
+		_throw(_centre(c), v["c"], p)
+		vox.erase(c)
+		broke += 1
+	# 2. standing wall the blast reaches (outside the holes made before) turns into blocks
+	var made_here := 0
+	for ti in towers.size():
+		var t: Dictionary = towers[ti]
+		var ps: Array = t["parts"]
+		var lv: Array = t["live"]
+		for i in ps.size():
+			if not lv[i]: continue
+			var a: AABB = ps[i]
+			if not a.grow(r).has_point(p): continue
+			var c0 := _cell(Vector3(maxf(a.position.x, p.x - r), maxf(a.position.y, p.y - r), maxf(a.position.z, p.z - r)))
+			var c1 := _cell(Vector3(minf(a.end.x, p.x + r), minf(a.end.y, p.y + r), minf(a.end.z, p.z + r)))
+			for x in range(c0.x, c1.x + 1):
+				for y in range(c0.y, c1.y + 1):
+					for z in range(c0.z, c1.z + 1):
+						var c := Vector3i(x, y, z)
+						var q := _centre(c)
+						if q.distance_to(p) > r: continue
+						if not a.has_point(q): continue
+						var edge := minf(minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z)), minf(q.y - a.position.y, a.end.y - q.y))
+						if edge > s * 1.01: continue   # (only the wall: the towers are shells)
+						if vox.has(c) or _in_cut(q) or loose.has(c): continue
+						fresh[c] = {"t": ti, "c": _tone(q, a)}
+						touched[ti] = true
+	for c in fresh:
+		vox[c] = fresh[c]
+		made_here += 1
+	made += made_here
+	if touched.is_empty(): return false
+	hits += 1
+	cuts.append(Vector4(p.x, p.y, p.z, r))
+	if cuts.size() > Data.TOWER_CUTS_MAX: cuts.remove_at(0)
+	_push_cuts()
+	_dirty = true
+	for ti in touched: _check_collapse(ti)
+	return true
+
+## The block's colour: the tower's own look at that spot (a dark glass band and a white panel band each floor, a trim
+## line between), so the blocks read as the same building.
+func _tone(q: Vector3, a: AABB) -> Color:
+	var panel: Color = _theme.get("panel", Color(0.92, 0.92, 0.9))
+	var glass := Color(0.08, 0.1, 0.13) * (_theme.get("glass", Color.WHITE) as Color)
+	var trim: Color = _theme.get("trim", Color(0.3, 0.95, 1.0))
+	var f := fposmod(q.y - a.position.y, 4.0)
+	var col := glass if f < 2.4 else panel * Color(0.9, 0.9, 0.9)
+	if f >= 2.4 and f < 2.9: col = trim
+	var n := absf(sin(q.x * 12.9898 + q.z * 78.233 + q.y * 3.1)) * 0.12
+	return col.darkened(n)
+
+func _check_collapse(ti: int) -> void:
+	var t: Dictionary = towers[ti]
+	if t["fallen"]: return
+	var ps: Array = t["parts"]
+	var lv: Array = t["live"]
+	var s: float = Data.TOWER_VOXEL
+	var bands: Array = (t["broken"] as Dictionary).keys()
+	bands.sort()
+	for band in bands:
+		var y := (float(band) + 0.5) * Data.BLOCK_MIN
+		var per := 0.0   # the wall's length round the tower at this height (in blocks, one 5 m band = 2 layers)
+		for i in ps.size():
+			if not lv[i]: continue
+			var a: AABB = ps[i]
+			if y < a.position.y or y > a.end.y: continue
+			per += 2.0 * (a.size.x + a.size.z) / s
+		if per <= 0.0: continue
+		var gone: float = float(t["broken"][band]) / (per * Data.BLOCK_MIN / s)
+		if gone >= Data.TOWER_COLLAPSE_FRAC:
+			_collapse(ti, float(band) * Data.BLOCK_MIN)
+			return
+
+## Everything of tower ti above height y comes down.
+func _collapse(ti: int, y: float) -> void:
+	var t: Dictionary = towers[ti]
+	t["fallen"] = true
+	collapsed += 1
+	var ps: Array = t["parts"]
+	var lv: Array = t["live"]
+	var cells: Array = []
+	var cen2: Vector2 = t["centre"]
+	var pivot := Vector3(cen2.x, y, cen2.y)
+	var step: float = Data.TOWER_FALL_BLOCK
+	var cols: Array = []
+	for i in ps.size():
+		if not lv[i]: continue
+		var a: AABB = ps[i]
+		if a.end.y <= y: continue
+		var lo := Vector3(a.position.x, maxf(a.position.y, y), a.position.z)
+		box_cuts.append([lo, a.end + Vector3(0.05, 0.05, 0.05)])
+		# the falling piece: this part's walls (and roof) as coarse blocks
+		var nx := maxi(1, int(round(a.size.x / step)))
+		var nz := maxi(1, int(round(a.size.z / step)))
+		var ny := maxi(1, int(round((a.end.y - lo.y) / step)))
+		for ix in nx:
+			for iy in ny:
+				for iz in nz:
+					if not (ix == 0 or iz == 0 or ix == nx - 1 or iz == nz - 1 or iy == ny - 1): continue
+					var q := Vector3(lo.x + (ix + 0.5) * a.size.x / nx, lo.y + (iy + 0.5) * (a.end.y - lo.y) / ny, lo.z + (iz + 0.5) * a.size.z / nz)
+					cells.append(q - pivot)
+					cols.append(_tone(q, a))
+		if a.position.y >= y: lv[i] = false
+		else:   # the part the cut runs through keeps its foot
+			ps[i] = AABB(a.position, Vector3(a.size.x, y - a.position.y, a.size.z))
+	# the blocks above the cut go with it
+	for c in vox.keys():
+		if int(vox[c]["t"]) == ti and _centre(c).y > y:
+			vox.erase(c)
+	_dirty = true
+	_push_cuts()
+	_rebuild_solids()
+	if cells.is_empty(): return
+	var node := MultiMeshInstance3D.new()
+	node.name = "FallingTop"
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * step * 0.98
+	bm.material = _mat
+	mm.mesh = bm
+	mm.instance_count = cells.size()
+	for k in cells.size():
+		mm.set_instance_transform(k, Transform3D(Basis(), cells[k]))
+		mm.set_instance_color(k, cols[k])
+	node.multimesh = mm
+	add_child(node)
+	node.position = pivot
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(str(pivot)))
+	var dir := Vector2.from_angle(rng.randf() * TAU)
+	falling.append({"node": node, "vel": Vector3.ZERO, "ang": 0.0, "spin": 0.05, "axis": Vector3(dir.y, 0, -dir.x).normalized(),
+		"cells": cells, "cols": cols, "t": 0.0, "tower": ti})
+
+## Tell the ship's collisions what is left of the towers (space.tower_solids).
+func _rebuild_solids() -> void:
+	if space == null or not ("tower_solids" in space): return
+	var keep: Array = []
+	for t in towers:
+		var ps: Array = t["parts"]
+		var lv: Array = t["live"]
+		for i in ps.size():
+			if lv[i]: keep.append(ps[i])
+	keep.append_array(CityTowers.parts_solids(CityTowers.city_links(pid, tile)[0]))
+	space.tower_solids = keep
+
+func standing_parts() -> int:
+	var n := 0
+	for t in towers:
+		for l in t["live"]: if l: n += 1
+	return n
+
+func _push_cuts() -> void:
+	var m: ShaderMaterial = CityTheme.material(pid)
+	var arr := PackedVector4Array()
+	for c in cuts: arr.append(c)
+	while arr.size() < Data.TOWER_CUTS_MAX: arr.append(Vector4(0, -1e6, 0, 0))
+	m.set_shader_parameter("cut_s", arr)
+	m.set_shader_parameter("cut_n", cuts.size())
+	var blo := PackedVector3Array()
+	var bhi := PackedVector3Array()
+	for b in box_cuts:
+		blo.append(b[0])
+		bhi.append(b[1])
+	while blo.size() < Data.TOWER_BOX_CUTS_MAX:
+		blo.append(Vector3(0, -1e6, 0))
+		bhi.append(Vector3(0, -1e6, 0))
+	m.set_shader_parameter("cut_lo", blo.slice(0, Data.TOWER_BOX_CUTS_MAX))
+	m.set_shader_parameter("cut_hi", bhi.slice(0, Data.TOWER_BOX_CUTS_MAX))
+	m.set_shader_parameter("cut_bn", mini(box_cuts.size(), Data.TOWER_BOX_CUTS_MAX))
+
+## Forget every hole (a new tile, or leaving the planet): the towers stand whole again next visit.
+func clear_cuts() -> void:
+	cuts.clear()
+	box_cuts.clear()
+	_push_cuts()
+
+func _throw(at: Vector3, col: Color, from: Vector3) -> void:
+	if debris.size() >= Data.TOWER_DEBRIS_MAX:
+		var old: Dictionary = debris.pop_front()
+		if is_instance_valid(old["node"]): old["node"].queue_free()
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var sz: float = Data.TOWER_VOXEL * randf_range(0.45, 0.95)
+	bm.size = Vector3(sz, sz * randf_range(0.6, 1.0), sz * randf_range(0.6, 1.0))
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = col
+	mt.roughness = 0.7
+	bm.material = mt
+	mi.mesh = bm
+	add_child(mi)
+	mi.position = at
+	var out := (at - from)
+	out.y = maxf(out.y, 0.2)
+	var v := out.normalized() * randf_range(8.0, 22.0) + Vector3(randf_range(-3, 3), randf_range(2, 8), randf_range(-3, 3))
+	debris.append({"node": mi, "vel": v, "spin": Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4)), "rest": false, "life": Data.TOWER_DEBRIS_LIFE})
+
+func _ground_y(x: float, z: float) -> float:
+	if space != null and space.has_method("_ground"): return float(space._ground(x, z))
+	return CityPlan.ground(pid, tile)
+
+func _process(dt: float) -> void:
+	if _dirty: _redraw()
+	var g: float = Data.TOWER_GRAVITY
+	for d in debris:
+		var n: Node3D = d["node"]
+		if not is_instance_valid(n): continue
+		d["life"] = float(d["life"]) - dt
+		if d["rest"]: continue
+		var v: Vector3 = d["vel"]
+		v.y -= g * dt
+		n.position += v * dt
+		n.rotation += (d["spin"] as Vector3) * dt
+		var gy := _ground_y(n.position.x, n.position.z) + 0.6
+		if n.position.y < gy:
+			n.position.y = gy
+			if absf(v.y) < 3.0:
+				d["rest"] = true
+				v = Vector3.ZERO
+			else:
+				v = Vector3(v.x * 0.45, -v.y * 0.3, v.z * 0.45)
+				d["spin"] = (d["spin"] as Vector3) * 0.5
+		d["vel"] = v
+	for k in range(debris.size() - 1, -1, -1):
+		if float(debris[k]["life"]) <= 0.0:
+			if is_instance_valid(debris[k]["node"]): debris[k]["node"].queue_free()
+			debris.remove_at(k)
+	for k in range(falling.size() - 1, -1, -1):
+		var f: Dictionary = falling[k]
+		var node: Node3D = f["node"]
+		f["t"] = float(f["t"]) + dt
+		f["spin"] = float(f["spin"]) + dt * 0.35
+		f["ang"] = minf(float(f["ang"]) + float(f["spin"]) * dt, PI * 0.5)
+		var v: Vector3 = f["vel"]
+		v.y -= g * dt
+		f["vel"] = v
+		node.position += v * dt
+		node.basis = Basis(f["axis"], float(f["ang"]))
+		var lowest := INF
+		var low_at := node.position
+		var cells: Array = f["cells"]
+		var stride := maxi(1, int(cells.size() / 60.0))
+		for i in range(0, cells.size(), stride):
+			var w: Vector3 = node.to_global(cells[i])
+			if w.y < lowest:
+				lowest = w.y
+				low_at = w
+		if lowest <= _ground_y(low_at.x, low_at.z) + 1.0 or float(f["t"]) > 12.0:
+			_land(f)
+			falling.remove_at(k)
+
+## A falling top meets the ground: it bursts into debris (some of its blocks), the rest is dust.
+func _land(f: Dictionary) -> void:
+	landed += 1
+	var node: Node3D = f["node"]
+	var cells: Array = f["cells"]
+	var cols: Array = f["cols"]
+	var n := mini(Data.TOWER_LAND_PIECES, cells.size())
+	var stride := maxi(1, int(float(cells.size()) / maxi(1, n)))
+	var mid: Vector3 = node.to_global(Vector3.ZERO)
+	for i in range(0, cells.size(), stride):
+		var w: Vector3 = node.to_global(cells[i])
+		_throw(w, cols[i], mid - Vector3(0, 20, 0))
+	if space != null and space.has_method("_blast"):
+		space._blast(mid, Data.BLAST_WING, "ground")
+	node.queue_free()
+
+func _redraw() -> void:
+	_dirty = false
+	var mm := _mm.multimesh
+	mm.instance_count = vox.size()
+	var i := 0
+	for c in vox:
+		mm.set_instance_transform(i, Transform3D(Basis(), _centre(c)))
+		mm.set_instance_color(i, vox[c]["c"])
+		i += 1

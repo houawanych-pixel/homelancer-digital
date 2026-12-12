@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.470"
+const VERSION := "v13.471"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -698,6 +698,16 @@ const GUARD_LOD_EVERY := 0.3        # s between checks
 # v13.302 (owner's concept art: white sci-fi megatowers, "look at the shapes, the colours, the size"): every building is a
 # walkable podium (its first CITY_PODIUM_FLOORS floors of rooms) with a megatower on top (CityTowers)
 const CITY_TOWERS := true
+const TOWER_BREAK := true         # v13.471 (owner: "each building stays one solid model until a missile hits it; then only the area round the hit swaps to blocks in the building's colours; hit again and they break loose as debris; if enough of the bottom goes, the part above comes down; not the capitol") (TowerBreak)
+const TOWER_VOXEL := 2.5          # the blocks a hit tower wall turns into (m)
+const TOWER_FALL_BLOCK := 6.0     # the coarser blocks a falling top is drawn with (m)
+const TOWER_COLLAPSE_FRAC := 0.5  # a 5 m band of a tower that has lost this share of its wall brings down everything above it
+const TOWER_CUTS_MAX := 32        # holes the tower shader can hold
+const TOWER_BOX_CUTS_MAX := 16    # whole pieces gone (fallen tops) the tower shader can hold
+const TOWER_DEBRIS_MAX := 160     # debris pieces alive at once (the oldest go first)
+const TOWER_DEBRIS_LIFE := 25.0   # seconds a piece lies about
+const TOWER_LAND_PIECES := 70     # debris pieces a falling top bursts into where it lands
+const TOWER_GRAVITY := 9.8
 const CITY_BRIDGE_MIN_FLOOR := 3       # v13.305 (owner: "a bridge so low the traffic can hit it"): walkway bridges only this floor up (~25 m)
 const CITY_PODIUM_FLOORS := 4           # floors of rooms under each tower
 const TOWER_H_DOWNTOWN := Vector2(475.0, 575.0)   # v13.305 (owner: "way too high: half that at the tallest")  # m over the podium: the downtown block's giant
