@@ -12140,6 +12140,7 @@ func _run() -> void:
 		await _wait(2.0)
 		_tp(eye, look)
 		main.hud.visible = false
+		s.player.visible = false   # (the ship would sit right over the hit in the middle of the view)
 		await _wait(0.5)
 		await _capture("tower_before")
 		var at: Vector3 = tb.ray(eye, Vector3(cen.x, hy, cen.y))

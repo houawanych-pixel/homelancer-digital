@@ -230,7 +230,7 @@ func _collapse(ti: int, y: float) -> void:
 		var a: AABB = ps[i]
 		if a.end.y <= y: continue
 		var lo := Vector3(a.position.x, maxf(a.position.y, y), a.position.z)
-		box_cuts.append([lo, a.end + Vector3(0.05, 0.05, 0.05)])
+		box_cuts.append([lo - Vector3(0.6, 0.0, 0.6), a.end + Vector3(0.6, 0.6, 0.6)])   # (a little wider than the part: its own wall faces go too)
 		# the falling piece: this part's walls (and roof) as coarse blocks
 		var nx := maxi(1, int(round(a.size.x / step)))
 		var nz := maxi(1, int(round(a.size.z / step)))
