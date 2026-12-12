@@ -12115,13 +12115,14 @@ func _run() -> void:
 			return
 		var crect: Rect2i = CityPlan.rect(pid, 0)
 		var cc: Vector2 = BlockField.region_centre(crect.position + crect.size / 2)
-		var pick := -1   # a regular building's tower (not the block's big one) near the city's middle
-		var bd := INF
+		var pick := -1   # a tall regular building's tower (not the block's big one) near the city's middle
+		var bd := -INF
 		for i in tb.towers.size():
 			var tw: Dictionary = tb.towers[i]
 			if tw["main"]: continue
-			var dd: float = (tw["centre"] as Vector2).distance_to(cc)
-			if dd < bd: bd = dd; pick = i
+			if (tw["centre"] as Vector2).distance_to(cc) > 700.0: continue
+			var hh: float = float(tw["top"]) - float(tw["base"])
+			if hh > bd: bd = hh; pick = i
 		var T: Dictionary = tb.towers[pick]
 		var tall: AABB = T["parts"][0]
 		for a: AABB in T["parts"]:
@@ -12131,11 +12132,14 @@ func _run() -> void:
 		var hy: float = tall.position.y + minf(25.0, tall.size.y * 0.3)
 		var dirv := Vector2(1, 1).normalized()
 		var span: float = maxf(tall.size.x, tall.size.z)
-		var eye := Vector3(cen.x + dirv.x * (span * 2.2 + 90.0), hy + 35.0, cen.y + dirv.y * (span * 2.2 + 90.0))
-		_tp(eye, Vector3(cen.x, hy, cen.y))
+		var eye := Vector3(cen.x + dirv.x * (span * 1.3 + 45.0), hy + 6.0, cen.y + dirv.y * (span * 1.3 + 45.0))
+		var look := Vector3(cen.x, hy + 14.0, cen.y)   # (aim above the hit: the ship sits low in the middle of the view)
+		main.hud.visible = false
+		_tp(eye, look)
 		await _until(func(): return not s.regions_pending, 120.0)
 		await _wait(2.0)
-		_tp(eye, Vector3(cen.x, hy, cen.y))
+		_tp(eye, look)
+		main.hud.visible = false
 		await _wait(0.5)
 		await _capture("tower_before")
 		var at: Vector3 = tb.ray(eye, Vector3(cen.x, hy, cen.y))
@@ -12169,7 +12173,7 @@ func _run() -> void:
 		await _until(func(): return tb.landed > 0, 14.0)
 		await _wait(1.5)
 		await _capture("tower_down")
-		_tp(eye + Vector3(0, 60, 0), Vector3(cen.x, g, cen.y))
+		_tp(eye + Vector3(dirv.x * 80.0, 70, dirv.y * 80.0), Vector3(cen.x, g, cen.y))
 		await _wait(0.8)
 		await _capture("tower_down_from_above")
 		_check("v13.471: with its bottom blown out the tower's top comes down (%d hits round the base, collapsed %d, landed %d); its solid goes (%d -> %d parts, %d -> %d solids); the capitol is not a tower" % [ring, tb.collapsed, tb.landed, parts0, tb.standing_parts(), solids0, s.tower_solids.size()],
