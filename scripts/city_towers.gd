@@ -1042,6 +1042,20 @@ void fragment() {
 		rough = 0.35;
 		metal = 0.7;
 	}
+	float burn = 0.0;   // v13.472 (owner: "a spray paint effect, a little crack through it all"): soot and cracks round a hole
+	float crack = 0.0;
+	for (int i = 0; i < cut_n; i++) {
+		float d = distance(wpos, cut_s[i].xyz);
+		float r = cut_s[i].w;
+		float ring = 1.0 - smoothstep(r, r * 1.9, d + (n2(f * 0.9) - 0.5) * r * 0.5);
+		burn = max(burn, ring);
+		float fl = abs(n2(f * 0.35 + vec2(float(i) * 7.1)) - 0.5);
+		float reach = 1.0 - smoothstep(r, r * 2.6, d);
+		crack = max(crack, (1.0 - smoothstep(0.0, 0.035, fl)) * reach);
+	}
+	c = mix(c, c * 0.25 + vec3(0.015), burn * 0.85);
+	c = mix(c, vec3(0.01), crack);
+	em *= 1.0 - max(burn, crack);
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	METALLIC = metal;

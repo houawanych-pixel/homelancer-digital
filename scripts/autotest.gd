@@ -12158,6 +12158,14 @@ func _run() -> void:
 		await _capture("tower_hit2_settled")
 		_check("v13.471: a missile turns the wall round the hit into blocks (%d made, shot found the wall: %s); a second hit breaks them loose as debris (%d broken, %d pieces)" % [made1, str(ray_ok), broke2, tb.debris.size()],
 			ray_ok and made1 >= 10 and broke2 >= 10 and tb.debris.size() >= 5, "")
+		# v13.472: the hole is cut out of the solid too (fly in through it), and a holed tower is a shell
+		var hole_c: Vector4 = tb.cuts[0]
+		var hp := Vector3(hole_c.x, hole_c.y, hole_c.z)
+		var pass_ok: bool = tb.passable(hp) or tb.passable(hp + (Vector3(cen.x, hp.y, cen.y) - hp).normalized() * 1.5)
+		var shell := false
+		for a: AABB in T["parts"]: shell = shell or tb.holed(a)
+		_check("v13.472: a blown hole lets the ship through (passable %s) and its tower part is a hollow shell (%s); a whole wall elsewhere is still solid (%s)" % [str(pass_ok), str(shell), str(not tb.passable(Vector3(tall.position.x, tall.end.y - 3.0, tall.position.z)))],
+			pass_ok and shell and not tb.passable(Vector3(tall.position.x, tall.end.y - 3.0, tall.position.z)), "")
 		var parts0: int = tb.standing_parts()
 		var solids0: int = s.tower_solids.size()
 		var ring := 0   # blow out the wall all round at that height until the top comes down
@@ -12179,6 +12187,12 @@ func _run() -> void:
 		await _capture("tower_down_from_above")
 		_check("v13.471: with its bottom blown out the tower's top comes down (%d hits round the base, collapsed %d, landed %d); its solid goes (%d -> %d parts, %d -> %d solids); the capitol is not a tower" % [ring, tb.collapsed, tb.landed, parts0, tb.standing_parts(), solids0, s.tower_solids.size()],
 			tb.collapsed == 1 and tb.landed == 1 and tb.standing_parts() < parts0 and s.tower_solids.size() < solids0, "")
+		await _wait(6.0)
+		_tp(eye + Vector3(dirv.x * 40.0, 30, dirv.y * 40.0), Vector3(cen.x, g, cen.y))
+		await _wait(0.6)
+		await _capture("tower_rubble_heap")
+		_check("v13.472: the fallen top leaves a big heap that settles and merges into one rubble object of coloured blocks (%d merged, %d in the heap, %d still flying)" % [tb.merged, tb.rubble.size(), tb.debris.size()],
+			tb.merged >= 80 and tb.rubble.size() >= 80, "")
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return

@@ -28,8 +28,12 @@ var hits := 0                 # (tests) blasts that reached a tower
 var made := 0                 # (tests) blocks made from tower wall
 var broke := 0                # (tests) blocks broken loose
 var collapsed := 0            # (tests) towers that came down
+var merged := 0               # (tests) settled pieces merged into the rubble object
 var landed := 0               # (tests) falling tops that burst on the ground
 var _mm: MultiMeshInstance3D
+var rubble: Array = []        # v13.472: settled pieces merged into one object: [{x: Transform3D, c: Color, life}]
+var _rm: MultiMeshInstance3D
+var _rubble_dirty := false
 var _dirty := false
 var _theme := {}
 var _box: BoxMesh
@@ -61,7 +65,8 @@ func setup(sp: Node, planet: String, t: int) -> void:
 	_box.size = Vector3.ONE * Data.TOWER_VOXEL * 0.96
 	_mat = StandardMaterial3D.new()
 	_mat.vertex_color_use_as_albedo = true
-	_mat.roughness = 0.6
+	_mat.roughness = 0.35
+	_mat.metallic = 0.5
 	_box.material = _mat
 	_mm = MultiMeshInstance3D.new()
 	_mm.name = "TowerBlocks"
@@ -71,6 +76,16 @@ func setup(sp: Node, planet: String, t: int) -> void:
 	mm.mesh = _box
 	_mm.multimesh = mm
 	add_child(_mm)
+	var ub := BoxMesh.new()
+	ub.material = _mat
+	_rm = MultiMeshInstance3D.new()
+	_rm.name = "TowerRubble"
+	var rm := MultiMesh.new()
+	rm.transform_format = MultiMesh.TRANSFORM_3D
+	rm.use_colors = true
+	rm.mesh = ub
+	_rm.multimesh = rm
+	add_child(_rm)
 	_push_cuts()
 
 ## Where the segment a -> b first meets a standing tower wall or one of its blocks (Vector3.INF if it doesn't).
@@ -101,6 +116,17 @@ func ray(a: Vector3, b: Vector3) -> Vector3:
 func _in_cut(p: Vector3) -> bool:
 	for c: Vector4 in cuts:
 		if p.distance_to(Vector3(c.x, c.y, c.z)) < c.w - 0.5: return true
+	return false
+
+## v13.472 (owner, Dec 12: "it seems like I can't fly inside it ... can it just be like a subtraction?"): a blown hole
+## is cut out of the tower's solid too. A spot in a hole with no blocks left in it lets the ship through.
+func passable(p: Vector3) -> bool:
+	return _in_cut(p) and not vox.has(_cell(p))
+
+## A tower part with a hole blown in it is a hollow shell: the ship can be inside it (its walls are one block thick).
+func holed(a: AABB) -> bool:
+	for c: Vector4 in cuts:
+		if a.grow(c.w).has_point(Vector3(c.x, c.y, c.z)): return true
 	return false
 
 func _vox_near(p: Vector3) -> bool:
@@ -179,17 +205,20 @@ func hit(p: Vector3, kind: String) -> bool:
 	for ti in touched: _check_collapse(ti)
 	return true
 
-## The block's colour: the tower's own look at that spot (a dark glass band and a white panel band each floor, a trim
-## line between), so the blocks read as the same building.
+## The block's colour: the tower's own look at that spot. v13.472 (owner, Dec 12: "why are they so colourful? they
+## should be based more on the object itself, a darker tone"): the towers are dark glass on a black frame grid, so the
+## blocks are that dark glass, a little lighter or darker block by block, some black like the frames; blocks deeper
+## in than the outer wall are darker still (the inside). No white bands, no glowing trim stripes.
 func _tone(q: Vector3, a: AABB) -> Color:
-	var panel: Color = _theme.get("panel", Color(0.92, 0.92, 0.9))
-	var glass := Color(0.08, 0.1, 0.13) * (_theme.get("glass", Color.WHITE) as Color)
-	var trim: Color = _theme.get("trim", Color(0.3, 0.95, 1.0))
-	var f := fposmod(q.y - a.position.y, 4.0)
-	var col := glass if f < 2.4 else panel * Color(0.9, 0.9, 0.9)
-	if f >= 2.4 and f < 2.9: col = trim
-	var n := absf(sin(q.x * 12.9898 + q.z * 78.233 + q.y * 3.1)) * 0.12
-	return col.darkened(n)
+	var tint: Color = _theme.get("glass", Color.WHITE)
+	var glass := Color(0.09, 0.11, 0.14) * tint
+	var h := absf(sin(q.x * 12.9898 + q.z * 78.233 + q.y * 3.1) * 43758.5453)
+	h -= floorf(h)
+	var col := glass.lightened(h * 0.12)
+	if h > 0.8: col = Color(0.03, 0.03, 0.035)
+	var edge := minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z))
+	if edge > Data.TOWER_VOXEL * 1.5: col = col.darkened(0.45)
+	return col
 
 func _check_collapse(ti: int) -> void:
 	var t: Dictionary = towers[ti]
@@ -314,17 +343,19 @@ func _push_cuts() -> void:
 
 ## Forget every hole (a new tile, or leaving the planet): the towers stand whole again next visit.
 func clear_cuts() -> void:
+	rubble.clear()
+	if _rm != null: _redraw_rubble()
 	cuts.clear()
 	box_cuts.clear()
 	_push_cuts()
 
-func _throw(at: Vector3, col: Color, from: Vector3) -> void:
+func _throw(at: Vector3, col: Color, from: Vector3, big := 1.0, speed := 1.0, life := -1.0) -> void:
 	if debris.size() >= Data.TOWER_DEBRIS_MAX:
 		var old: Dictionary = debris.pop_front()
 		if is_instance_valid(old["node"]): old["node"].queue_free()
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	var sz: float = Data.TOWER_VOXEL * randf_range(0.45, 0.95)
+	var sz: float = Data.TOWER_VOXEL * randf_range(0.45, 0.95) * big
 	bm.size = Vector3(sz, sz * randf_range(0.6, 1.0), sz * randf_range(0.6, 1.0))
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = col
@@ -335,8 +366,8 @@ func _throw(at: Vector3, col: Color, from: Vector3) -> void:
 	mi.position = at
 	var out := (at - from)
 	out.y = maxf(out.y, 0.2)
-	var v := out.normalized() * randf_range(8.0, 22.0) + Vector3(randf_range(-3, 3), randf_range(2, 8), randf_range(-3, 3))
-	debris.append({"node": mi, "vel": v, "spin": Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4)), "rest": false, "life": Data.TOWER_DEBRIS_LIFE})
+	var v := (out.normalized() * randf_range(8.0, 22.0) + Vector3(randf_range(-3, 3), randf_range(2, 8), randf_range(-3, 3))) * speed
+	debris.append({"node": mi, "vel": v, "spin": Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4)), "rest": false, "life": Data.TOWER_DEBRIS_LIFE if life < 0.0 else life})
 
 func _ground_y(x: float, z: float) -> float:
 	if space != null and space.has_method("_ground"): return float(space._ground(x, z))
@@ -360,6 +391,7 @@ func _process(dt: float) -> void:
 			if absf(v.y) < 3.0:
 				d["rest"] = true
 				v = Vector3.ZERO
+				_merge(d)
 			else:
 				v = Vector3(v.x * 0.45, -v.y * 0.3, v.z * 0.45)
 				d["spin"] = (d["spin"] as Vector3) * 0.5
@@ -368,6 +400,14 @@ func _process(dt: float) -> void:
 		if float(debris[k]["life"]) <= 0.0:
 			if is_instance_valid(debris[k]["node"]): debris[k]["node"].queue_free()
 			debris.remove_at(k)
+	for k in range(debris.size() - 1, -1, -1):
+		if debris[k]["rest"]: debris.remove_at(k)
+	for k in range(rubble.size() - 1, -1, -1):
+		rubble[k]["life"] = float(rubble[k]["life"]) - dt
+		if float(rubble[k]["life"]) <= 0.0:
+			rubble.remove_at(k)
+			_rubble_dirty = true
+	if _rubble_dirty: _redraw_rubble()
 	for k in range(falling.size() - 1, -1, -1):
 		var f: Dictionary = falling[k]
 		var node: Node3D = f["node"]
@@ -401,12 +441,37 @@ func _land(f: Dictionary) -> void:
 	var n := mini(Data.TOWER_LAND_PIECES, cells.size())
 	var stride := maxi(1, int(float(cells.size()) / maxi(1, n)))
 	var mid: Vector3 = node.to_global(Vector3.ZERO)
+	# v13.472 (owner: "when it fell over it just left a little mess; it should leave a bigger mess at the bottom"):
+	# big chunks, slow, so they heap up where the top came down, and they stay a good while
 	for i in range(0, cells.size(), stride):
 		var w: Vector3 = node.to_global(cells[i])
-		_throw(w, cols[i], mid - Vector3(0, 20, 0))
+		_throw(w, (cols[i] as Color).darkened(0.15), mid - Vector3(0, 20, 0), randf_range(1.2, 2.4), 0.35, Data.TOWER_RUBBLE_LIFE)
 	if space != null and space.has_method("_blast"):
 		space._blast(mid, Data.BLAST_WING, "ground")
 	node.queue_free()
+
+## v13.472 (owner: "the pile of rubble stays there a bit, then disappears ... it becomes one object, merge after it
+## settles ... it just becomes the blocks, with colours"): a piece that has come to rest leaves its own node and joins
+## one rubble object (a MultiMesh of coloured blocks), so a big heap costs one draw.
+func _merge(d: Dictionary) -> void:
+	var n: MeshInstance3D = d["node"]
+	if not is_instance_valid(n): return
+	var bm: BoxMesh = n.mesh
+	var col: Color = (bm.material as StandardMaterial3D).albedo_color
+	var x := Transform3D(Basis.from_euler(n.rotation).scaled(bm.size), n.position)
+	rubble.append({"x": x, "c": col, "life": float(d["life"])})
+	merged += 1
+	if rubble.size() > Data.TOWER_RUBBLE_MAX: rubble.pop_front()
+	n.queue_free()
+	_rubble_dirty = true
+
+func _redraw_rubble() -> void:
+	_rubble_dirty = false
+	var mm := _rm.multimesh
+	mm.instance_count = rubble.size()
+	for i in rubble.size():
+		mm.set_instance_transform(i, rubble[i]["x"])
+		mm.set_instance_color(i, rubble[i]["c"])
 
 func _redraw() -> void:
 	_dirty = false
