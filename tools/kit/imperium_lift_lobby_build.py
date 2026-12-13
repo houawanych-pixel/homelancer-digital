@@ -38,8 +38,9 @@ M_EMBLEM = mat("trident", (0.9, 0.05, 0.03), 0.0, 0.4, (1.0, 0.06, 0.03), 6.0)
 M_YELLOW = mat("yellow", (0.85, 0.55, 0.02), 0.0, 0.5)
 M_SCREEN = mat("screen", (0.5, 0.02, 0.05), 0.0, 0.3, (1.0, 0.1, 0.15), 5.0)
 M_LEATHER = mat("seat", (0.02, 0.02, 0.02), 0.0, 0.35)
-M_PLANT = mat("plant", (0.12, 0.42, 0.05), 0.0, 0.55)
+M_PLANT = mat("plant", (0.16, 0.45, 0.08), 0.0, 0.5)
 M_STEEL = mat("steel", (0.5, 0.5, 0.52), 1.0, 0.2)
+M_POT = mat("pot_steel", (0.62, 0.63, 0.66), 0.55, 0.25)
 def floor_mat():
     m = bpy.data.materials.new("floor_tiles"); m.use_nodes = True; nt = m.node_tree
     b = nt.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.5; b.inputs["Roughness"].default_value = 0.16
@@ -251,14 +252,35 @@ def bench(x, y):
     box(Mc, -1.9, 1.9, 0.3, 0.65, 0.02, 0.06, M_RED, 0.0, "props")
     for lx in (-1.7, 0, 1.7): box(Mc, lx - 0.08, lx + 0.08, 0.3, 0.6, 0, 0.42, M_TRIM, 0.02, "props")
 def plant(x, y):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.42, depth=1.1, location=(x, y, 0.55)); p = bpy.context.object
-    p.data.materials.append(M_STEEL); bpy.context.scene.collection.objects.unlink(p); coll("props").objects.link(p)
-    for k in range(30):   # long blade leaves fanning out from the pot, three rings
-        ang = k * 2.39996; ring = k % 3; tilt = (0.15, 0.45, 0.8)[ring]; ln = (1.7, 1.45, 1.1)[ring]
-        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.09, depth=ln, location=(x, y, 1.05))
-        lf = bpy.context.object; lf.data.transform(Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)) @ Matrix.Translation((0, 0, ln / 2)))
-        lf.rotation_euler = (tilt * math.cos(ang), tilt * math.sin(ang), ang)
-        lf.data.materials.append(M_PLANT); bpy.context.scene.collection.objects.unlink(lf); coll("props").objects.link(lf)
+    """an agave-style plant like the sheet's: a tapered steel pot with a rim and soil, broad leaves that arch out and droop"""
+    bm = bmesh.new()   # the pot: a lathed profile (wider at the top, a lip, soil sunk inside)
+    prof = [(0.0, 0.0), (0.34, 0.0), (0.42, 0.95), (0.47, 1.0), (0.47, 1.08), (0.40, 1.08), (0.36, 0.98), (0.0, 0.98)]
+    n = 28
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / n) + x, r * math.sin(2 * math.pi * k / n) + y, z)) for k in range(n)] for r, z in prof]
+    for r0, r1 in zip(rings[:-1], rings[1:]):
+        for k in range(n): bm.faces.new((r0[k], r0[(k + 1) % n], r1[(k + 1) % n], r1[k]))
+    ob = finish(bm, "pot", M_POT, 0.0, "props")
+    bm = bmesh.new()
+    for k in range(26):   # leaves: a folded (V-section) blade along an arching curve, tapering to a point
+        ang = k * 2.39996
+        lift = (1.35, 1.1, 0.8, 0.5)[k % 4]; ln = (1.25, 1.45, 1.55, 1.4)[k % 4]; wd = (0.11, 0.13, 0.15, 0.14)[k % 4]
+        dx, dy = math.cos(ang), math.sin(ang)
+        px, py = -dy, dx
+        prev = None
+        segs = 8
+        for i in range(segs + 1):
+            t = i / segs
+            out = ln * t
+            up = lift * math.sin(t * math.pi * 0.62) - 0.35 * t * t   # rises, then droops at the tip
+            cx, cy, cz = x + dx * (0.05 + out * 0.9), y + dy * (0.05 + out * 0.9), 1.0 + up
+            w = wd * (1.0 - t) ** 0.8 + 0.004
+            fold = w * 0.5
+            row = [bm.verts.new((cx + px * w, cy + py * w, cz + fold)), bm.verts.new((cx, cy, cz)), bm.verts.new((cx - px * w, cy - py * w, cz + fold))]
+            if prev:
+                bm.faces.new((prev[0], prev[1], row[1], row[0])); bm.faces.new((prev[1], prev[2], row[2], row[1]))
+            prev = row
+    lf = finish(bm, "leaves", M_PLANT, 0.0, "props")
+    sol = lf.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 0.015
 ME, MW = frame((14, -6.5), (14, 9)), frame((-14, 9), (-14, -6.5))
 console(ME, 11.4, 13.4); console(MW, 2.1, 4.1)
 crates(ME, 8.0, 2); crates(MW, 4.9, 2)
