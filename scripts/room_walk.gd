@@ -88,7 +88,7 @@ func _room() -> void:
 	var haz := StandardMaterial3D.new()
 	haz.albedo_texture = _stripes()
 	haz.uv1_triplanar = true
-		haz.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	haz.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	haz.roughness = 0.45
 	for m in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
