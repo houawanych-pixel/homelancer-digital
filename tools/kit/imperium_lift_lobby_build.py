@@ -25,11 +25,11 @@ def mat(name, col, metal=0.8, rough=0.4, emit=None, es=0.0):
     if emit:
         b.inputs["Emission Color"].default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = es
     return m
-M_METAL = mat("gunmetal", (0.055, 0.058, 0.065), 0.85, 0.38)
-M_PANEL = mat("panel", (0.035, 0.036, 0.04), 0.7, 0.5)
+M_METAL = mat("gunmetal", (0.085, 0.088, 0.095), 0.85, 0.36)
+M_PANEL = mat("panel", (0.05, 0.052, 0.058), 0.75, 0.45)
 M_TRIM = mat("trim", (0.12, 0.12, 0.13), 0.9, 0.3)
 M_DOOR = mat("door", (0.05, 0.05, 0.055), 0.8, 0.42)
-M_RED = mat("red_light", (0.4, 0.0, 0.0), 0.0, 0.5, (1.0, 0.03, 0.02), 7.0)
+M_RED = mat("red_light", (0.4, 0.0, 0.0), 0.0, 0.5, (1.0, 0.03, 0.02), 5.0)
 M_REDDIM = mat("red_trim", (0.35, 0.01, 0.01), 0.3, 0.4, (1.0, 0.02, 0.02), 2.0)
 M_WHITE = mat("ceiling_light", (0.9, 0.9, 0.9), 0.0, 0.5, (0.85, 0.9, 1.0), 12.0)
 M_WARM = mat("warm_lamp", (0.9, 0.6, 0.3), 0.0, 0.5, (1.0, 0.55, 0.25), 9.0)
@@ -38,7 +38,7 @@ M_EMBLEM = mat("trident", (0.9, 0.05, 0.03), 0.0, 0.4, (1.0, 0.06, 0.03), 6.0)
 M_YELLOW = mat("yellow", (0.85, 0.55, 0.02), 0.0, 0.5)
 M_SCREEN = mat("screen", (0.5, 0.02, 0.05), 0.0, 0.3, (1.0, 0.1, 0.15), 5.0)
 M_LEATHER = mat("seat", (0.02, 0.02, 0.02), 0.0, 0.35)
-M_PLANT = mat("plant", (0.08, 0.3, 0.04), 0.0, 0.6)
+M_PLANT = mat("plant", (0.12, 0.42, 0.05), 0.0, 0.55)
 M_STEEL = mat("steel", (0.5, 0.5, 0.52), 1.0, 0.2)
 def floor_mat():
     m = bpy.data.materials.new("floor_tiles"); m.use_nodes = True; nt = m.node_tree
@@ -173,9 +173,19 @@ def wall_edge(i, p0, p1):
             if z1 <= top: continue
             zz0 = max(z0, top)
             box(M, a0 + 0.45, a1 - 0.45, 0.0, d, zz0, z1, mm, 0.03, "walls")
+            if mm is M_PANEL and z1 - zz0 > 3.0 and a1 - a0 > 2.4:   # a framed inset plate with rivet rows top and bottom
+                box(M, a0 + 0.85, a1 - 0.85, d, d + 0.05, zz0 + 0.45, z1 - 0.45, M_METAL, 0.04, "walls")
+                box(M, a0 + 1.05, a1 - 1.05, d + 0.05, d + 0.07, zz0 + 0.65, z1 - 0.65, M_PANEL, 0.02, "walls")
+                for zr in (zz0 + 0.27, z1 - 0.27):
+                    k = a0 + 0.75
+                    while k < a1 - 0.7:
+                        box(M, k - 0.05, k + 0.05, d, d + 0.05, zr - 0.05, zr + 0.05, M_STEEL, 0.0, "walls"); k += 0.55
         if not door and a1 - a0 > 2.0:
             box(M, (a0 + a1) / 2 - 0.5, (a0 + a1) / 2 + 0.5, 0.0, 0.3, 9.6, 9.9, M_WARM, 0.02, "walls")
             box(M, a0 + 0.8, a1 - 0.8, 0.10, 0.16, 2.3, 2.5, M_REDDIM, 0.0, "walls")
+            if int(a0 * 7) % 2 == 0:   # a vent grille low on every other bay
+                for v in range(6):
+                    box(M, (a0 + a1) / 2 - 0.9, (a0 + a1) / 2 + 0.9, 0.12, 0.2, 0.95 + v * 0.16, 1.03 + v * 0.16, M_TRIM, 0.0, "walls")
     for s in stations:   # chamfered pillar with a red strip
         prism([(-0.55, 0), (0.55, 0), (0.55, H), (-0.55, H)], 0.0, 0.42, M_METAL, 0.12, "walls", M @ Matrix.Translation((s, 0, 0)), "az")
         box(M, s - 0.09, s + 0.09, 0.42, 0.5, 3.0, 9.0, M_RED, 0.0, "walls")
@@ -190,6 +200,15 @@ box(Mb, 0.0, 2.0, 0.42, 0.7, 18.6, 18.9, M_TRIM, 0.03, "props")
 for P, Q, t in [((1.0, 10.6), (1.0, 15.6), 0.16), ((0.55, 13.4), (1.45, 13.4), 0.14), ((0.55, 13.4), (0.5, 15.0), 0.12),
                 ((1.45, 13.4), (1.5, 15.0), 0.12), ((1.0, 15.6), (1.0, 16.4), 0.12), ((0.5, 15.0), (0.38, 15.3), 0.1), ((1.5, 15.0), (1.62, 15.3), 0.1)]:
     bar(Mb, P, Q, t, 0.56, 0.6, M_EMBLEM, 0.0, "props")
+def banner(Mw, a, z_top, z_bot, d=0.2, w=1.8):
+    prism([(a - w / 2, z_top), (a + w / 2, z_top), (a + w / 2, z_bot), (a, z_bot + 1.0), (a - w / 2, z_bot)], d, d + 0.08, M_CLOTH, 0.0, "props", Mw, "az")
+    box(Mw, a - w / 2 - 0.1, a + w / 2 + 0.1, d - 0.05, d + 0.25, z_top, z_top + 0.3, M_TRIM, 0.03, "props")
+    c = a; zb = z_bot + 2.0; zt = z_top - 1.4; zx = zb + (zt - zb) * 0.6
+    for P, Q, t in [((c, zb), (c, zt), 0.16), ((c - 0.45, zx), (c + 0.45, zx), 0.14), ((c - 0.45, zx), (c - 0.5, zt - 0.4), 0.12),
+                    ((c + 0.45, zx), (c + 0.5, zt - 0.4), 0.12), ((c - 0.5, zt - 0.4), (c - 0.62, zt - 0.1), 0.1), ((c + 0.5, zt - 0.4), (c + 0.62, zt - 0.1), 0.1)]:
+        bar(Mw, P, Q, t, d + 0.08, d + 0.12, M_EMBLEM, 0.0, "props")
+MS = frame((-11.5, -9), (11.5, -9))
+banner(MS, 11.5 - 6.6, 12.6, 4.4); banner(MS, 11.5 + 6.6, 12.6, 4.4)
 # little kiosk at the banner's foot
 def console(Mc, a0, a1, d0=0.45, deep=1.15, top=1.4, wall_screen=True):
     """a sloped-top console against a wall: profile drawn in (depth, z), run along the wall from a0 to a1"""
@@ -224,14 +243,21 @@ def bench(x, y):
     box(Mc, -2.0, 2.0, 0.2, 0.75, 0.42, 0.55, M_LEATHER, 0.06, "props")
     box(Mc, -2.0, 2.0, 0.15, 0.3, 0.55, 1.1, M_LEATHER, 0.06, "props")
     box(Mc, -2.0, 2.0, 0.6, 0.75, 0.36, 0.42, M_RED, 0.0, "props")
+    for k in range(4):   # four seats, each with a red stripe and a red glow underneath
+        sx0 = -2.0 + k * 1.0
+        box(Mc, sx0 + 0.04, sx0 + 0.96, 0.25, 0.72, 0.55, 0.66, M_LEATHER, 0.08, "props")
+        box(Mc, sx0 + 0.1, sx0 + 0.9, 0.72, 0.74, 0.55, 0.62, M_RED, 0.0, "props")
+        box(Mc, sx0 + 0.1, sx0 + 0.9, 0.2, 0.26, 0.75, 1.05, M_RED, 0.0, "props")
+    box(Mc, -1.9, 1.9, 0.3, 0.65, 0.02, 0.06, M_RED, 0.0, "props")
     for lx in (-1.7, 0, 1.7): box(Mc, lx - 0.08, lx + 0.08, 0.3, 0.6, 0, 0.42, M_TRIM, 0.02, "props")
 def plant(x, y):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.38, depth=0.9, location=(x, y, 0.45)); p = bpy.context.object
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.42, depth=1.1, location=(x, y, 0.55)); p = bpy.context.object
     p.data.materials.append(M_STEEL); bpy.context.scene.collection.objects.unlink(p); coll("props").objects.link(p)
-    for k in range(14):
-        ang = k * 2.4; tilt = 0.35 + 0.05 * (k % 3)
-        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.13, depth=1.3 + 0.25 * (k % 2), location=(x, y, 1.3))
-        lf = bpy.context.object; lf.rotation_euler = (tilt * math.cos(ang) * 1.6, tilt * math.sin(ang) * 1.6, ang)
+    for k in range(30):   # long blade leaves fanning out from the pot, three rings
+        ang = k * 2.39996; ring = k % 3; tilt = (0.15, 0.45, 0.8)[ring]; ln = (1.7, 1.45, 1.1)[ring]
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.09, depth=ln, location=(x, y, 1.05))
+        lf = bpy.context.object; lf.data.transform(Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)) @ Matrix.Translation((0, 0, ln / 2)))
+        lf.rotation_euler = (tilt * math.cos(ang), tilt * math.sin(ang), ang)
         lf.data.materials.append(M_PLANT); bpy.context.scene.collection.objects.unlink(lf); coll("props").objects.link(lf)
 ME, MW = frame((14, -6.5), (14, 9)), frame((-14, 9), (-14, -6.5))
 console(ME, 11.4, 13.4); console(MW, 2.1, 4.1)
@@ -280,10 +306,10 @@ sc = bpy.context.scene
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.004, 0.004, 0.006, 1)
 for x, y in ((-7, -3), (7, -3), (0, 3), (-7, 5), (7, 5)):
-    ld = bpy.data.lights.new("a", "AREA"); ld.energy = 3500; ld.size = 5; ld.color = (0.9, 0.92, 1.0)
+    ld = bpy.data.lights.new("a", "AREA"); ld.energy = 5000; ld.size = 5; ld.color = (0.9, 0.92, 1.0)
     lo = bpy.data.objects.new("a", ld); lo.location = (x, y, H - 1.5); sc.collection.objects.link(lo); lo.visible_glossy = False
 for x, y, z in ((0, 0, 6), (-10, 2, 5), (10, 2, 5)):
-    ld = bpy.data.lights.new("r", "POINT"); ld.energy = 180; ld.color = (1.0, 0.15, 0.1); ld.shadow_soft_size = 2
+    ld = bpy.data.lights.new("r", "POINT"); ld.energy = 50; ld.color = (1.0, 0.15, 0.1); ld.shadow_soft_size = 2
     lo = bpy.data.objects.new("r", ld); lo.location = (x, y, z); sc.collection.objects.link(lo)
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 16 if FAST else 40
 sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4

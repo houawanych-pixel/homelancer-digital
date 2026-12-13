@@ -56,7 +56,8 @@ func _ready() -> void:
 	hub.galaxy_requested.connect(func(): galaxymap.open(GS.system_id))   # v3.1: the GALAXY MAP tile on HOME
 	hub.descend_requested.connect(descend_to)
 	hub.walk_requested.connect(_on_walk_requested)   # v13.02: WALK THE STATION (rebuilt stations); v13.165: every other station walks its own deck
-	hub.interior_requested.connect(open_ship_interior)   # v12.97: a fleet ship's DECK PLAN (ShipInterior)
+	hub.interior_requested.connect(open_ship_interior)
+	hub.room_walk_requested.connect(open_room_walk)   # v13.486: a built 3D room on foot (RoomWalk)   # v12.97: a fleet ship's DECK PLAN (ShipInterior)
 	navmap.closed.connect(_on_map_closed)
 	navmap.wild_toggle.connect(func(): if is_instance_valid(space) and space.surface_mode: wild_test_here(not space.wild_park))
 	navmap.course_set.connect(_on_course)
@@ -537,6 +538,28 @@ func open_ship_interior(id: String) -> bool:
 	hub.visible = false
 	state = "ship_deck"
 	st.left.connect(_close_ship_interior)
+	return true
+
+## v13.486 (owner: "put it in the game so I can walk it"): walk a built 3D room (RoomWalk) over everything; LEAVE puts
+## you back where you were, the same way the ship deck plans do.
+const RoomWalkScript := preload("res://scripts/room_walk.gd")
+var room_walk: Control
+func open_room_walk(id: String) -> bool:
+	if is_instance_valid(room_walk) or is_instance_valid(ship_deck): return false
+	var rw = RoomWalkScript.create(id)
+	if rw == null:
+		hud.flash_message("That room isn't built yet.")
+		return false
+	room_walk = rw
+	_deck_from = state
+	_deck_layer = CanvasLayer.new()
+	_deck_layer.layer = 60
+	add_child(_deck_layer)
+	_deck_layer.add_child(rw)
+	hud.visible = false
+	hub.visible = false
+	state = "ship_deck"
+	rw.left.connect(_close_ship_interior)
 	return true
 
 func _close_ship_interior() -> void:

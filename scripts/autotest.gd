@@ -5625,6 +5625,30 @@ func _run() -> void:
 		if not _flag("HL_INTERIOR"):
 			_finish_group()
 			return
+	if _flag("HL_ROOMWALK"):   # v13.486 (owner: "put it in the game so I can walk it"): the Imperium lift lobby, built in 3D
+		var okw: bool = main.open_room_walk("imperium_lift_lobby")
+		await _wait(1.0)
+		var rw = main.room_walk
+		_check("v13.486: the lift lobby opens on foot (%d solid meshes)" % (rw.solid_meshes if is_instance_valid(rw) else 0),
+			okw and is_instance_valid(rw) and main.state == "ship_deck" and rw.solid_meshes > 50, "")
+		await _wait(1.0)
+		await _shot("roomwalk_lifts", 0.3)
+		var pw: Vector3 = rw.body.global_position
+		rw.move_override = Vector2(0, 1)   # toward the lifts: the floor holds you and the lift doors stop you
+		await _wait(4.0)
+		rw.move_override = Vector2.ZERO
+		var pz: float = rw.body.global_position.z
+		_check("v13.486: you walk on the floor (y %.2f) toward the lifts and the wall stops you (z %.1f, wall at -9)" % [rw.body.global_position.y, pz],
+			absf(rw.body.global_position.y) < 0.6 and pz < pw.z - 5.0 and pz > -9.6, "")
+		await _shot("roomwalk_at_lifts", 0.3)
+		rw.yaw = PI
+		rw.body.global_position = Vector3(0, 0.1, -2.0)
+		await _shot("roomwalk_back", 0.5)
+		rw.close()
+		await _wait(0.4)
+		_check("v13.486: LEAVE puts you back", not is_instance_valid(main.room_walk), main.state)
+		_finish_group()
+		return
 	if _flag("HL_INTERIOR"):   # v12.97 (owner brief job 2): Unity Capital main deck, on foot, from the HoloDeck plan
 		main.autotest_old_deck = true   # (v13.89: the old walk-through stage, not the boarding run)
 		_check("v12.97: only ships with a built plan open", ShipInterior.can_open("unity_capital") and not ShipInterior.can_open("elyza_scout"))

@@ -9,6 +9,7 @@ signal map_requested
 signal galaxy_requested   # v3.1: the GALAXY MAP tile on HOME
 signal descend_requested(planet_id: String, location_id: String)
 signal walk_requested(station_id: String)   # v13.02: walk the rebuilt station you are docked at (StationInterior)
+signal room_walk_requested(room_id: String)   # v13.486: walk a built 3D room (RoomWalk)
 signal interior_requested(ship_id: String)   # v12.97: walk a fleet ship's deck plan (ShipInterior)
 
 const CYAN := Color(0.4, 0.86, 1.0)
@@ -7807,6 +7808,14 @@ func _surface_page() -> void:
 ## for sale. Not for sale; stats are the PLACEHOLDER table. A ship whose deck plan is built has a DECK PLAN button.
 func _fleet_dealer_cards(list: VBoxContainer) -> void:
 	var fac := str((Data.SYSTEMS.get(GS.system_id, {}) as Dictionary).get("faction", ""))
+	for rid in Data.ROOM_WALK:   # v13.486 (owner: "put it in the game so I can walk it"): the built 3D test rooms, at every dealer
+		var rb := Button.new()
+		rb.name = "WalkRoom_" + str(rid)
+		rb.text = "WALK ROOM: " + str((Data.ROOM_WALK[rid] as Dictionary)["title"]).to_upper()
+		rb.custom_minimum_size = Vector2(0, 54)
+		var rr := str(rid)
+		rb.pressed.connect(func(): room_walk_requested.emit(rr))
+		list.add_child(rb)
 	var ents := FleetCatalog.dealer_entries(fac)
 	if ents.is_empty(): return
 	var hd := _label(18, GOLD)
