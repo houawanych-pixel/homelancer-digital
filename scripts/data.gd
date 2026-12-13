@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.475"
+const VERSION := "v13.476"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -716,6 +716,8 @@ const TOWER_TIP_OFF := 0.3       # the gap is lopsided when its middle sits this
 const TOWER_CHUNK_VOL := 1200.0  # m3 of falling building per chunk where it lands (the mess scales with how much comes down)
 const TOWER_LAND_MIN := 30       # the least chunks a fallen top leaves
 const TOWER_GRAVITY := 9.8
+const TOWER_BLOCK_DARKEN := 0.22  # v13.476 (owner: "the building's own colour, a bit darker"): blocks and rubble are the tower's own colour this much darker
+const TOWER_BLOCK_VARY := 0.12    # and vary this much from block to block
 const CITY_BRIDGE_MIN_FLOOR := 3       # v13.305 (owner: "a bridge so low the traffic can hit it"): walkway bridges only this floor up (~25 m)
 const CITY_PODIUM_FLOORS := 4           # floors of rooms under each tower
 const TOWER_H_DOWNTOWN := Vector2(475.0, 575.0)   # v13.305 (owner: "way too high: half that at the tallest")  # m over the podium: the downtown block's giant

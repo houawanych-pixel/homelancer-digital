@@ -41,6 +41,7 @@ var _rubble_dirty := false
 var _fm: MultiMeshInstance3D  # v13.473: the floors inside holed towers
 var _dirty := false
 var _theme := {}
+var _tone_col := Color(0.1, 0.12, 0.15)   # (the tower being turned into blocks right now)
 var _box: BoxMesh
 var _mat: StandardMaterial3D
 
@@ -65,7 +66,8 @@ func setup(sp: Node, planet: String, t: int) -> void:
 				var live: Array = []
 				live.resize(ps.size())
 				live.fill(true)
-				towers.append({"parts": ps, "live": live, "centre": tw["c"], "base": lo, "top": hi, "fallen": false, "broken": {}, "side": {}, "main": bool(tw.get("main", false))})
+				towers.append({"parts": ps, "live": live, "centre": tw["c"], "base": lo, "top": hi, "fallen": false, "broken": {}, "side": {}, "main": bool(tw.get("main", false)),
+					"col": _own_colour(tw)})
 	_box = BoxMesh.new()
 	_box.size = Vector3.ONE * Data.TOWER_VOXEL * 0.96
 	_mat = StandardMaterial3D.new()
@@ -132,8 +134,18 @@ func ray(a: Vector3, b: Vector3) -> Vector3:
 
 func _in_cut(p: Vector3) -> bool:
 	for c: Vector4 in cuts:
-		if p.distance_to(Vector3(c.x, c.y, c.z)) < c.w - 0.5: return true
+		if p.distance_to(Vector3(c.x, c.y, c.z)) < reach(c, p) - 0.5: return true
 	return false
+
+## v13.476 (owner: "not a circle cutout, a more realistic cutout"): how far a hole reaches toward p: a ragged edge, from
+## half to a little over the blast radius, different for every hole. The tower shader (city_towers.gd, cut_reach) uses the
+## very same formula, so the drawn hole and the blocks round it agree.
+static func reach(c: Vector4, p: Vector3) -> float:
+	var q := p + Vector3(c.x, c.y, c.z) * 0.13
+	var j := sin(q.x * 0.31 + sin(q.y * 0.47) * 1.7) * cos(q.z * 0.37 - q.y * 0.23)
+	j += 0.5 * sin(q.y * 0.83 + q.x * 0.29 - q.z * 0.19) * sin(q.z * 0.71 + q.x * 0.53)
+	j += 0.25 * sin(q.x * 1.9 + q.y * 1.3) * sin(q.z * 2.1 - q.y * 1.7)
+	return c.w * (0.8 + 0.3 * j / 1.75)
 
 ## v13.472 (owner, Dec 12: "it seems like I can't fly inside it ... can it just be like a subtraction?"): a blown hole
 ## is cut out of the tower's solid too. A spot in a hole with no blocks left in it lets the ship through.
@@ -241,11 +253,12 @@ func hit(p: Vector3, kind: String) -> bool:
 					for z in range(c0.z, c1.z + 1):
 						var c := Vector3i(x, y, z)
 						var q := _centre(c)
-						if q.distance_to(p) > r: continue
+						if q.distance_to(p) > reach(Vector4(p.x, p.y, p.z, r), q): continue
 						if not a.has_point(q): continue
 						var edge := minf(minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z)), minf(q.y - a.position.y, a.end.y - q.y))
 						if edge > s * 1.01: continue   # (only the wall: the towers are shells)
 						if vox.has(c) or _in_cut(q) or loose.has(c): continue
+						_tone_col = t["col"]
 						fresh[c] = {"t": ti, "c": _tone(q, a), "a": i}
 						touched[ti] = true
 	for c in fresh:
@@ -266,15 +279,29 @@ func hit(p: Vector3, kind: String) -> bool:
 ## blocks are that dark glass, a little lighter or darker block by block, some black like the frames; blocks deeper
 ## in than the outer wall are darker still (the inside). No white bands, no glowing trim stripes.
 func _tone(q: Vector3, a: AABB) -> Color:
-	var tint: Color = _theme.get("glass", Color.WHITE)
-	var glass := Color(0.09, 0.11, 0.14) * tint
+	var base: Color = _tone_col
 	var h := absf(sin(q.x * 12.9898 + q.z * 78.233 + q.y * 3.1) * 43758.5453)
 	h -= floorf(h)
-	var col := glass.lightened(h * 0.12)
-	if h > 0.8: col = Color(0.03, 0.03, 0.035)
-	var edge := minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z))
-	if edge > Data.TOWER_VOXEL * 1.5: col = col.darkened(0.45)
-	return col
+	return base.darkened(Data.TOWER_BLOCK_DARKEN + (h - 0.5) * Data.TOWER_BLOCK_VARY)   # v13.476 (owner: "one colour, the building's own, a bit darker, not all these different block colours")
+
+## v13.476: a tower's own colour: the material most of its wall is made of (white panel, dark glass or dark metal), in
+## this world's tints.
+func _own_colour(tw: Dictionary) -> Color:
+	var area := {}
+	for p in CityTowers.parts(tw):
+		var k := str(p["k"])
+		if not (k in ["white", "glass", "dark", "solid", "pod"]): continue
+		var sz: Vector3 = p["s"]
+		area[k] = float(area.get(k, 0.0)) + 2.0 * (sz.x + sz.z) * sz.y
+	var best := "glass"
+	var most := -1.0
+	for k in area:
+		if area[k] > most: most = area[k]; best = k
+	var tint: Color = _theme.get("glass", Color.WHITE)
+	match best:
+		"white", "solid", "pod": return (_theme.get("panel", Color(0.92, 0.92, 0.9)) as Color) * Color(0.94, 0.94, 0.94)
+		"dark": return Color(0.17, 0.18, 0.2)
+	return Color(0.1, 0.12, 0.15) * tint
 
 func _check_collapse(ti: int) -> void:
 	var t: Dictionary = towers[ti]
@@ -301,6 +328,7 @@ func _check_collapse(ti: int) -> void:
 ## Everything of tower ti above height y comes down.
 func _collapse(ti: int, y: float) -> void:
 	var t: Dictionary = towers[ti]
+	_tone_col = t["col"]
 	t["fallen"] = true
 	collapsed += 1
 	var ps: Array = t["parts"]

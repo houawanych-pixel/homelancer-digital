@@ -978,6 +978,14 @@ varying float kind;
 varying vec3 wpos;
 varying vec3 wnrm;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// v13.476: a hole's ragged edge (the same formula as TowerBreak.reach)
+float cut_reach(vec4 c, vec3 p) {
+	vec3 q = p + c.xyz * 0.13;
+	float j = sin(q.x * 0.31 + sin(q.y * 0.47) * 1.7) * cos(q.z * 0.37 - q.y * 0.23);
+	j += 0.5 * sin(q.y * 0.83 + q.x * 0.29 - q.z * 0.19) * sin(q.z * 0.71 + q.x * 0.53);
+	j += 0.25 * sin(q.x * 1.9 + q.y * 1.3) * sin(q.z * 2.1 - q.y * 1.7);
+	return c.w * (0.8 + 0.3 * j / 1.75);
+}
 float n2(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
@@ -991,7 +999,7 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	for (int i = 0; i < cut_n; i++) { if (distance(wpos, cut_s[i].xyz) < cut_s[i].w) discard; }
+	for (int i = 0; i < cut_n; i++) { if (distance(wpos, cut_s[i].xyz) < cut_reach(cut_s[i], wpos)) discard; }
 	for (int i = 0; i < cut_bn; i++) { if (all(greaterThan(wpos, cut_lo[i])) && all(lessThan(wpos, cut_hi[i]))) discard; }
 	vec3 c = COLOR.rgb;
 	float rough = 0.5;
@@ -1047,7 +1055,8 @@ void fragment() {
 	for (int i = 0; i < cut_n; i++) {
 		float d = distance(wpos, cut_s[i].xyz);
 		float r = cut_s[i].w;
-		float ring = 1.0 - smoothstep(r, r * 1.9, d + (n2(f * 0.9) - 0.5) * r * 0.5);
+		float re = cut_reach(cut_s[i], wpos);
+		float ring = 1.0 - smoothstep(re, re + r * 0.9, d + (n2(f * 0.9) - 0.5) * r * 0.5);
 		burn = max(burn, ring);
 		float fl = abs(n2(f * 0.35 + vec2(float(i) * 7.1)) - 0.5);
 		float reach = 1.0 - smoothstep(r, r * 2.6, d);
