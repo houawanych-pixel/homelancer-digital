@@ -27,6 +27,7 @@ var falling: Array = []       # [{node, vel, ang, axis, t, cells: [Vector3 local
 var hits := 0                 # (tests) blasts that reached a tower
 var made := 0                 # (tests) blocks made from tower wall
 var broke := 0                # (tests) blocks broken loose
+var floor_broke := 0          # (tests) floor pieces knocked out (v13.479)
 var collapsed := 0            # (tests) towers that came down
 var last_mode := ""            # (tests) how the last tower came down: "tip" or "drop"
 var last_gone := 0.0          # (tests) share of the wall gone round the cut
@@ -39,6 +40,8 @@ var rubble: Array = []        # v13.472: settled pieces merged into one object: 
 var _rm: MultiMeshInstance3D
 var _rubble_dirty := false
 var _fm: MultiMeshInstance3D  # v13.473: the floors inside holed towers
+var _fmat: ShaderMaterial
+var _slabs: Array = []   # v13.479: [AABB, tower index] of every floor drawn now (shots can hit them)
 var _dirty := false
 var _theme := {}
 var _tone_col := Color(0.1, 0.12, 0.15)   # (the tower being turned into blocks right now)
@@ -94,14 +97,14 @@ func setup(sp: Node, planet: String, t: int) -> void:
 	_rm.multimesh = rm
 	add_child(_rm)
 	var fb := BoxMesh.new()
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.2, 0.21, 0.23)
-	fmat.roughness = 0.8
-	fb.material = fmat
+	_fmat = ShaderMaterial.new()   # v13.479: floors in the tower's own colour, darker, with the same ragged holes as the walls
+	_fmat.shader = _floor_shader()
+	fb.material = _fmat
 	_fm = MultiMeshInstance3D.new()
 	_fm.name = "TowerFloors"
 	var fmm := MultiMesh.new()
 	fmm.transform_format = MultiMesh.TRANSFORM_3D
+	fmm.use_colors = true
 	fmm.mesh = fb
 	_fm.multimesh = fmm
 	add_child(_fm)
@@ -129,6 +132,14 @@ func ray(a: Vector3, b: Vector3) -> Vector3:
 			if d >= best: continue
 			if _in_cut(hp) and not _vox_near(hp): continue   # (a hole: the shot goes on through it)
 			best = d
+	for st in _slabs:   # v13.479: the floors inside a holed tower stop a shot too
+		var f: AABB = st[0]
+		if not f.intersects(bb): continue
+		var fh = f.intersects_segment(a, b)
+		if fh == null: continue
+		var fp: Vector3 = fh
+		var fd := a.distance_to(fp)
+		if fd < best and not _in_cut(fp): best = fd
 	if best == INF: return Vector3.INF
 	return a + seg / L * best
 
@@ -174,22 +185,64 @@ func floors_of(a: AABB) -> Array:
 
 func floor_slabs() -> Array:
 	var out: Array = []
+	for st in _floor_slabs_t(): out.append(st[0])
+	return out
+
+func _floor_slabs_t() -> Array:
+	var out: Array = []
 	if cuts.is_empty(): return out
-	for t in towers:
+	for ti in towers.size():
+		var t: Dictionary = towers[ti]
 		var ps: Array = t["parts"]
 		var lv: Array = t["live"]
 		for i in ps.size():
-			if lv[i] and holed(ps[i]): out.append_array(floors_of(ps[i]))
+			if lv[i] and holed(ps[i]):
+				for f in floors_of(ps[i]): out.append([f, ti])
 	return out
+
+## v13.479 (owner, Dec 13: "if you hit the floor, don't you think you should have a chunk cut out of the floor too?"):
+## floors draw with the towers' hole formula (cut_reach), so a blast near a floor takes a ragged bite out of it too.
+func _floor_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+uniform vec4 cut_s[32];
+uniform int cut_n = 0;
+varying vec3 wpos;
+float cut_reach(vec4 c, vec3 p) {
+	vec3 q = p + c.xyz * 0.13;
+	float j = sin(q.x * 0.31 + sin(q.y * 0.47) * 1.7) * cos(q.z * 0.37 - q.y * 0.23);
+	j += 0.5 * sin(q.y * 0.83 + q.x * 0.29 - q.z * 0.19) * sin(q.z * 0.71 + q.x * 0.53);
+	j += 0.25 * sin(q.x * 1.9 + q.y * 1.3) * sin(q.z * 2.1 - q.y * 1.7);
+	return c.w * (0.8 + 0.3 * j / 1.75);
+}
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float soot = 0.0;
+	for (int i = 0; i < cut_n; i++) {
+		float re = cut_reach(cut_s[i], wpos);
+		float d = distance(wpos, cut_s[i].xyz);
+		if (d < re) discard;
+		soot = max(soot, 1.0 - smoothstep(re, re + cut_s[i].w * 0.6, d));
+	}
+	ALBEDO = COLOR.rgb * (1.0 - 0.75 * soot);
+	ROUGHNESS = 0.85;
+}
+"""
+	return sh
 
 func _redraw_floors() -> void:
 	if _fm == null: return
-	var sl := floor_slabs()
+	_slabs = _floor_slabs_t()
 	var mm := _fm.multimesh
-	mm.instance_count = sl.size()
-	for i in sl.size():
-		var b: AABB = sl[i]
+	mm.instance_count = _slabs.size()
+	for i in _slabs.size():
+		var b: AABB = _slabs[i][0]
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(b.size), b.get_center()))
+		mm.set_instance_color(i, _floor_col(int(_slabs[i][1])))
+
+## A floor's colour: its tower's own colour, darker than the blocks (the inside, out of the light).
+func _floor_col(ti: int) -> Color:
+	return (towers[ti]["col"] as Color).darkened(Data.TOWER_BLOCK_DARKEN + Data.TOWER_FLOOR_DARKEN)
 
 func _vox_near(p: Vector3) -> bool:
 	return vox.has(_cell(p))
@@ -261,6 +314,26 @@ func hit(p: Vector3, kind: String) -> bool:
 						_tone_col = t["col"]
 						fresh[c] = {"t": ti, "c": _tone(q, a), "a": i}
 						touched[ti] = true
+	# 2b. v13.479: a floor the blast reaches loses a ragged chunk (the cut below hides it); its pieces fall as debris
+	for st in _slabs:
+		var f: AABB = st[0]
+		if not f.grow(r).has_point(p): continue
+		var ti: int = st[1]
+		var fy := f.get_center().y
+		var fc := _floor_col(ti)
+		var n := 0
+		var x := maxf(f.position.x, p.x - r) + s * 0.5
+		while x < minf(f.end.x, p.x + r) and n < Data.TOWER_FLOOR_CHUNKS:
+			var z := maxf(f.position.z, p.z - r) + s * 0.5
+			while z < minf(f.end.z, p.z + r) and n < Data.TOWER_FLOOR_CHUNKS:
+				var q := Vector3(x, fy, z)
+				if q.distance_to(p) < reach(Vector4(p.x, p.y, p.z, r), q) and not _in_cut(q):
+					_throw(q, fc.lightened(randf_range(-0.05, 0.05)) if randf() < 0.5 else fc, p)
+					floor_broke += 1
+					n += 1
+					touched[ti] = true
+				z += s
+			x += s
 	for c in fresh:
 		vox[c] = fresh[c]
 		made_here += 1
@@ -440,6 +513,9 @@ func _push_cuts() -> void:
 	m.set_shader_parameter("cut_lo", blo.slice(0, Data.TOWER_BOX_CUTS_MAX))
 	m.set_shader_parameter("cut_hi", bhi.slice(0, Data.TOWER_BOX_CUTS_MAX))
 	m.set_shader_parameter("cut_bn", mini(box_cuts.size(), Data.TOWER_BOX_CUTS_MAX))
+	if _fmat:
+		_fmat.set_shader_parameter("cut_s", arr)
+		_fmat.set_shader_parameter("cut_n", cuts.size())
 	_redraw_floors()
 
 ## Forget every hole (a new tile, or leaving the planet): the towers stand whole again next visit.

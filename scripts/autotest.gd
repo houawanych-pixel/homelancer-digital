@@ -12175,6 +12175,20 @@ func _run() -> void:
 		await _capture("tower_floors_inside")
 		_check("v13.473: the holed tower gets floors inside, one every %.0f m so a 6 m mech fits (%d slabs drawn %d, gap ok %s)" % [Data.TOWER_FLOOR_H, slabs.size(), tb._fm.multimesh.instance_count, str(gap_ok)],
 			slabs.size() >= 2 and tb._fm.multimesh.instance_count == slabs.size() and gap_ok, "")
+		# v13.479: a shot into a floor takes a ragged chunk out of it; the floors are the tower's own colour, darker
+		var fsl: AABB = slabs[0]
+		for f: AABB in slabs:
+			if not tb._in_cut(f.get_center()) and f.get_center().distance_to(hp) > 10.0: fsl = f; break
+		var fpt := fsl.get_center() + Vector3(0, fsl.size.y * 0.5, 0)
+		var fray: Vector3 = tb.ray(fpt + Vector3(0, 3.0, 0), fpt - Vector3(0, 3.0, 0))
+		var fb0: int = tb.floor_broke
+		tb.hit(fpt, "missile")
+		var fcol: Color = tb._fm.multimesh.get_instance_color(0) if tb._fm.multimesh.instance_count > 0 else Color.WHITE
+		_tp(fpt + Vector3(6, 5, 6), fpt)
+		await _wait(0.6)
+		await _capture("tower_floor_hit")
+		_check("v13.479: a shot into a floor stops on it (%s) and knocks a chunk out (%d pieces, hole there now %s); the floor is the building's colour, darker (%s)" % [str(fray != Vector3.INF), tb.floor_broke - fb0, str(tb._in_cut(fpt)), str(fcol)],
+			tb.floor_broke - fb0 >= 4 and tb._in_cut(fpt) and fcol.get_luminance() < 0.8, "")
 		var parts0: int = tb.standing_parts()
 		var solids0: int = s.tower_solids.size()
 		var ring := 0   # blow out the wall all round at that height until the top comes down
