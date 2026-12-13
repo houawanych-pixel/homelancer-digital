@@ -62,6 +62,29 @@ def hazard_mat():
     nt.links.new(wv.outputs["Fac"], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], b.inputs["Base Color"])
     return m
 M_FLOOR = floor_mat(); M_HAZ = hazard_mat()
+TRIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imperium_trim")
+def trim_mat():
+    m = bpy.data.materials.new("imperium_trim"); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0.55; b.inputs["Roughness"].default_value = 0.42
+    ci = nt.nodes.new("ShaderNodeTexImage"); ci.image = bpy.data.images.load(os.path.join(TRIM, "imperium_trim_color.png"))
+    ni = nt.nodes.new("ShaderNodeTexImage"); ni.image = bpy.data.images.load(os.path.join(TRIM, "imperium_trim_normal.png")); ni.image.colorspace_settings.name = "Non-Color"
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
+    nt.links.new(ci.outputs["Color"], b.inputs["Base Color"]); nt.links.new(ni.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    return m
+M_SHEET = trim_mat()
+# regions of the trim sheet (pixels on the 878 px sheet, x0, y0, x1, y1 from the top left)
+TR_PANEL = [(248, 2, 417, 245), (417, 2, 586, 245), (2, 2, 245, 245)]
+TR_VENT = (2, 254, 500, 333); TR_CLAMP = (2, 838, 876, 876); TR_DARK = (300, 840, 310, 850)
+def uv_box(ob, M, a0, a1, z0, z1, rect):
+    """map the box's room-facing face to rect on the trim sheet, every other face to a dark trim spot"""
+    me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted(); nloc = Vector(M.col[1][:3])
+    def uv(rc, fu, fv): return ((rc[0] + (rc[2] - rc[0]) * fu) / 878.0, 1.0 - (rc[3] - (rc[3] - rc[1]) * fv) / 878.0)
+    for f in me.polygons:
+        front = f.normal.dot(nloc) > 0.9
+        for li in f.loop_indices:
+            co = Mi @ me.vertices[me.loops[li].vertex_index].co
+            fu = (co.x - a0) / max(1e-6, a1 - a0); fv = (co.z - z0) / max(1e-6, z1 - z0)
+            uvl.data[li].uv = uv(rect, fu, fv) if front else uv(TR_DARK, 0.5, 0.5)
 # ---------------------------------------------------------------- geometry helpers
 COLL = {}
 def coll(name):
@@ -173,20 +196,13 @@ def wall_edge(i, p0, p1):
         for z0, z1, mm, d in BANDS:
             if z1 <= top: continue
             zz0 = max(z0, top)
-            box(M, a0 + 0.45, a1 - 0.45, 0.0, d, zz0, z1, mm, 0.03, "walls")
-            if mm is M_PANEL and z1 - zz0 > 3.0 and a1 - a0 > 2.4:   # a framed inset plate with rivet rows top and bottom
-                box(M, a0 + 0.85, a1 - 0.85, d, d + 0.05, zz0 + 0.45, z1 - 0.45, M_METAL, 0.04, "walls")
-                box(M, a0 + 1.05, a1 - 1.05, d + 0.05, d + 0.07, zz0 + 0.65, z1 - 0.65, M_PANEL, 0.02, "walls")
-                for zr in (zz0 + 0.27, z1 - 0.27):
-                    k = a0 + 0.75
-                    while k < a1 - 0.7:
-                        box(M, k - 0.05, k + 0.05, d, d + 0.05, zr - 0.05, zr + 0.05, M_STEEL, 0.0, "walls"); k += 0.55
+            # v13.493: every wall band wears the owner's Imperium trim sheet (panels, vents, clamp trim)
+            rect = TR_VENT if z1 <= 0.75 else (TR_PANEL[int(abs(a0) * 3 + zz0) % 3] if mm is M_PANEL else TR_CLAMP)
+            ob = box(M, a0 + 0.45, a1 - 0.45, 0.0, d, zz0, z1, M_SHEET, 0.0, "walls")
+            uv_box(ob, M, a0 + 0.45, a1 - 0.45, zz0, z1, rect)
         if not door and a1 - a0 > 2.0:
             box(M, (a0 + a1) / 2 - 0.5, (a0 + a1) / 2 + 0.5, 0.0, 0.3, 9.6, 9.9, M_WARM, 0.02, "walls")
-            box(M, a0 + 0.8, a1 - 0.8, 0.10, 0.16, 2.3, 2.5, M_REDDIM, 0.0, "walls")
-            if int(a0 * 7) % 2 == 0:   # a vent grille low on every other bay
-                for v in range(6):
-                    box(M, (a0 + a1) / 2 - 0.9, (a0 + a1) / 2 + 0.9, 0.12, 0.2, 0.95 + v * 0.16, 1.03 + v * 0.16, M_TRIM, 0.0, "walls")
+
     for s in stations:   # chamfered pillar with a red strip
         prism([(-0.55, 0), (0.55, 0), (0.55, H), (-0.55, H)], 0.0, 0.42, M_METAL, 0.12, "walls", M @ Matrix.Translation((s, 0, 0)), "az")
         box(M, s - 0.09, s + 0.09, 0.42, 0.5, 3.0, 9.0, M_RED, 0.0, "walls")
