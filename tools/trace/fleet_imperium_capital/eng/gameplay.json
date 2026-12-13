@@ -43,160 +43,154 @@
  "entry": {
   "room": "Hangar Bay",
   "at": [
-   528,
-   825
+   528.9,
+   825.4
   ]
  },
  "exit": {
-  "room": "Launch Lock",
+  "deck": "lower2",
+  "room": "Airlock Vestibule (starboard)",
   "at": [
-   529,
-   204
+   706.1,
+   546.8
   ]
  },
  "locks": [
   {
    "door": [
-    564.8,
-    1188.8
+    528.0,
+    240.1
    ],
    "key": 3,
-   "why": "the objective (Reactor Core)"
-  },
-  {
-   "door": [
-    619.8,
-    237.2
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
+   "why": "the Throne Hall (red door)"
   },
   {
    "door": [
     601.0,
     274.5
    ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    661.9,
-    290.2
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    614.4,
-    302.4
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    528.0,
-    240.1
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    456.0,
-    221.6
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
-  },
-  {
-   "door": [
-    602.5,
-    221.6
-   ],
-   "key": 2,
-   "why": "the red card / the way out"
+   "key": 3,
+   "why": "the Throne Hall (red door)"
   },
   {
    "door": [
     485.4,
     335.25
    ],
-   "key": 1,
-   "why": "the orange card's room (Mech Loop Port)"
+   "key": 3,
+   "why": "the Throne Hall (red door)"
   },
   {
    "door": [
-    485.4,
-    469.25
+    574.5,
+    335.25
+   ],
+   "key": 3,
+   "why": "the Throne Hall (red door)"
+  },
+  {
+   "door": [
+    642.6,
+    718.6
    ],
    "key": 1,
-   "why": "the orange card's room (Mech Loop Port)"
+   "why": "the yellow door by Lift D"
+  },
+  {
+   "door": [
+    682.2,
+    675.5
+   ],
+   "key": 1,
+   "why": "the yellow door by Lift D"
+  },
+  {
+   "door": [
+    601.0,
+    689.6
+   ],
+   "key": 1,
+   "why": "the yellow door by Lift D"
+  },
+  {
+   "door": [
+    628.6,
+    660.6
+   ],
+   "key": 1,
+   "why": "the yellow door by Lift D"
+  },
+  {
+   "door": [
+    682.2,
+    704.5
+   ],
+   "key": 1,
+   "why": "the yellow door by Lift D"
   }
  ],
  "guards": [
   {
+   "deck": "lower",
    "key": 1,
-   "room": "Damage Locker Annex",
+   "room": "Detention Block (starboard)",
    "at": [
-    685,
-    340
+    593.8,
+    504.7
    ]
   },
   {
+   "deck": "upper",
    "key": 2,
-   "room": "Mech Loop Port",
+   "room": "Comms Room",
    "at": [
-    485,
-    402
+    615.4,
+    643.9
    ]
   },
   {
+   "deck": "upper2",
    "key": 3,
-   "room": "Prow Sensors",
+   "room": "Briefing Room",
    "at": [
-    632,
-    270
+    470.1,
+    863.2
    ]
   }
  ],
  "targets": {
   "sabotage": {
-   "room": "Reactor Core",
+   "room": "Throne Hall",
    "at": [
-    528,
-    1168
+    530.0,
+    288.0
    ],
    "key": 3
   },
   "capture": {
-   "room": "Reactor Core",
+   "room": "Throne Hall",
    "at": [
-    528,
-    1168
+    530.0,
+    288.0
    ],
    "key": 3
   },
   "rescue": {
-   "room": "Reactor Core",
+   "room": "Throne Hall",
    "at": [
-    528,
-    1168
+    530.0,
+    288.0
    ],
    "key": 3
   }
  },
  "room_guards": {
-  "Reactor Core": 2,
-  "Mech Loop Port": 2,
-  "Prow Sensors": 2
+  "Throne Hall": 3
  },
  "room_level": {
   "Hangar Bay": 0,
   "Engine Room": 0,
-  "Launch Lock": 2,
+  "Launch Lock": 0,
   "Tool Crib": 0,
   "Gym": 0,
   "Suit Lockers": 0,
@@ -214,7 +208,7 @@
   "Barracks": 0,
   "Mech Tech Office": 0,
   "Brig Checkpoint": 0,
-  "Prow Sensors": 2,
+  "Prow Sensors": 0,
   "Damage Locker Annex": 0,
   "Galley Annex": 0,
   "Damage Locker": 0,
@@ -226,9 +220,13 @@
   "Head": 0,
   "Locker Room": 0,
   "Storage": 0,
-  "Reactor Core": 3,
-  "Mech Hall Fore": 0,
-  "Mech Loop Port": 1,
+  "Lift A": 0,
+  "Lift B": 0,
+  "Lift D": 0,
+  "Lift C": 0,
+  "Reactor Core": 0,
+  "Throne Hall": 3,
+  "Mech Loop Port": 0,
   "Mech Loop Starboard": 0,
   "Mech Hall Mid": 0,
   "Mech Hall Aft": 0
@@ -236,9 +234,11 @@
  "elevators": [
   {
    "decks": [
+    "lower2",
     "lower",
     "main",
-    "upper"
+    "upper",
+    "upper2"
    ],
    "at": [
     343,
@@ -246,14 +246,17 @@
    ],
    "label": "LIFT A",
    "need": {
-    "upper": 3
+    "upper": 1,
+    "upper2": 2
    }
   },
   {
    "decks": [
+    "lower2",
     "lower",
     "main",
-    "upper"
+    "upper",
+    "upper2"
    ],
    "at": [
     418,
@@ -261,14 +264,17 @@
    ],
    "label": "LIFT B",
    "need": {
-    "upper": 3
+    "upper": 1,
+    "upper2": 2
    }
   },
   {
    "decks": [
+    "lower2",
     "lower",
     "main",
-    "upper"
+    "upper",
+    "upper2"
    ],
    "at": [
     717,
@@ -276,14 +282,17 @@
    ],
    "label": "LIFT C",
    "need": {
-    "upper": 3
+    "upper": 1,
+    "upper2": 2
    }
   },
   {
    "decks": [
+    "lower2",
     "lower",
     "main",
-    "upper"
+    "upper",
+    "upper2"
    ],
    "at": [
     642,
@@ -291,13 +300,51 @@
    ],
    "label": "LIFT D",
    "need": {
-    "upper": 3
+    "upper": 1,
+    "upper2": 2
    }
   }
  ],
  "deck_names": {
+  "upper2": "UPPER 2 - COMMAND / BRIEFING",
+  "upper": "UPPER - CREW / COMMS",
+  "main": "MAIN - HANGAR / THRONE HALL",
   "lower": "LOWER - VEHICLE BAY / DETENTION",
-  "main": "MAIN - HANGAR",
-  "upper": "UPPER - CREW / BRIDGE"
+  "lower2": "LOWER 2 - CARGO / ESCAPE PODS"
+ },
+ "decks": {
+  "lower": {
+   "room_guards": {
+    "Detention Block (starboard)": 2
+   }
+  },
+  "upper": {
+   "room_guards": {
+    "Comms Room": 2
+   },
+   "locks": [
+    {
+     "door": [
+      458.9,
+      695.4
+     ],
+     "key": 2,
+     "why": "the orange door by Lift B"
+    },
+    {
+     "door": [
+      437.6,
+      662.0
+     ],
+     "key": 2,
+     "why": "the orange door by Lift B"
+    }
+   ]
+  },
+  "upper2": {
+   "room_guards": {
+    "Briefing Room": 2
+   }
+  }
  }
 }

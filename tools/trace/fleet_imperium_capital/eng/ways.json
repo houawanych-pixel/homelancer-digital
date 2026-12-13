@@ -38,7 +38,7 @@
   "Lift D": "lift",
   "Lift C": "lift",
   "Reactor Core": "mech",
-  "Mech Hall Fore": "mech",
+  "Throne Hall": "mech",
   "Mech Loop Port": "mech",
   "Mech Loop Starboard": "mech",
   "Mech Hall Mid": "mech",
@@ -82,7 +82,7 @@
   "Lift D": "lift",
   "Lift C": "lift",
   "Reactor Core": "mech",
-  "Mech Hall Fore": "mech",
+  "Throne Hall": "mech",
   "Mech Loop Port": "mech",
   "Mech Loop Starboard": "mech",
   "Mech Hall Mid": "mech",
@@ -100,7 +100,7 @@
     "Reactor Core"
    ],
    "type": "mech",
-   "key": 3
+   "key": 0
   },
   {
    "at": [
@@ -160,7 +160,7 @@
     "Engine Room"
    ],
    "type": "mech",
-   "key": 1
+   "key": 0
   },
   {
    "at": [
@@ -330,10 +330,10 @@
    "o": "h",
    "rooms": [
     "Launch Lock",
-    "Mech Hall Fore"
+    "Throne Hall"
    ],
    "type": "mech",
-   "key": 2
+   "key": 3
   },
   {
    "at": [
@@ -417,7 +417,7 @@
     "Engine Room"
    ],
    "type": "mech",
-   "key": 1
+   "key": 0
   },
   {
    "at": [
@@ -429,7 +429,7 @@
     "Engine Room"
    ],
    "type": "mech",
-   "key": 1
+   "key": 0
   },
   {
    "at": [
@@ -466,7 +466,7 @@
     "Lift D"
    ],
    "type": "mech",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -625,7 +625,7 @@
     "Launch Lock"
    ],
    "type": "mech",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -649,7 +649,7 @@
     "Launch Lock"
    ],
    "type": "mech",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -661,7 +661,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -709,10 +709,10 @@
    "o": "v",
    "rooms": [
     "Prow Sensors",
-    "Mech Hall Fore"
+    "Throne Hall"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 3
   },
   {
    "at": [
@@ -762,7 +762,7 @@
     "Lift D"
    ],
    "type": "mech",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -788,7 +788,7 @@
     "Mech Hall Aft"
    ],
    "type": "mech",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -813,7 +813,7 @@
     "Lift D"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -946,7 +946,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -1018,7 +1018,7 @@
     "Prow Sensors"
    ],
    "type": "pilot",
-   "key": 2
+   "key": 0
   },
   {
    "at": [
@@ -1054,7 +1054,7 @@
     "Pilot Lounge"
    ],
    "type": "pilot",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -1066,7 +1066,7 @@
     "Lift D"
    ],
    "type": "mech",
-   "key": 0
+   "key": 1
   },
   {
    "at": [
@@ -1160,11 +1160,11 @@
    ],
    "o": "h",
    "rooms": [
-    "Mech Hall Fore",
+    "Throne Hall",
     "Mech Loop Port"
    ],
    "type": "mech",
-   "key": 0
+   "key": 3
   },
   {
    "at": [
@@ -1173,11 +1173,11 @@
    ],
    "o": "h",
    "rooms": [
-    "Mech Hall Fore",
+    "Throne Hall",
     "Mech Loop Starboard"
    ],
    "type": "mech",
-   "key": 0
+   "key": 3
   },
   {
    "at": [
@@ -1227,10 +1227,10 @@
   "mech_doors": 34,
   "pilot_doors": 58,
   "locked": {
-   "OPEN": 81,
-   "YELLOW": 3,
-   "ORANGE": 7,
-   "RED": 1
+   "OPEN": 82,
+   "YELLOW": 6,
+   "ORANGE": 0,
+   "RED": 4
   }
  }
 }

@@ -25,7 +25,7 @@ ISL0, ISL1 = 512.0, 548.0      # the machinery block between the loop lanes (3.6
 GAP = 1.5                      # same seam the sheet leaves between rooms (the wall goes in it)
 Y = [241.55, 336.0, 470.0, 577.0, 711.35]
 rooms = {
-    "Mech Hall Fore": box(X0, Y[0], X1, Y[1] - GAP),
+    "Throne Hall": box(X0, Y[0], X1, Y[1] - GAP),
     "Mech Loop Port": box(X0, Y[1], ISL0, Y[2] - GAP),
     "Mech Loop Starboard": box(ISL1, Y[1], X1, Y[2] - GAP),
     "Mech Hall Mid": box(X0, Y[2], 572.0, Y[3] - GAP),

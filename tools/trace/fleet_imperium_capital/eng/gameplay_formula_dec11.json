@@ -1,0 +1,303 @@
+{
+ "wreck": [],
+ "patrols": [],
+ "lifts": [
+  {
+   "room": "Lift A",
+   "at": [
+    343,
+    958
+   ]
+  },
+  {
+   "room": "Lift B",
+   "at": [
+    418,
+    690
+   ]
+  },
+  {
+   "room": "Lift C",
+   "at": [
+    717,
+    959
+   ]
+  },
+  {
+   "room": "Lift D",
+   "at": [
+    642,
+    690
+   ]
+  }
+ ],
+ "formula": {
+  "C": "Reactor Core",
+  "A_gate": "Mech Loop Port",
+  "card_yellow": "Damage Locker Annex",
+  "card_red": "Prow Sensors",
+  "entry": "Hangar Bay",
+  "way_out": "Launch Lock",
+  "note": "owner's boarding formula (tools/trace/fleet_formula.py)"
+ },
+ "entry": {
+  "room": "Hangar Bay",
+  "at": [
+   528,
+   825
+  ]
+ },
+ "exit": {
+  "room": "Launch Lock",
+  "at": [
+   529,
+   204
+  ]
+ },
+ "locks": [
+  {
+   "door": [
+    564.8,
+    1188.8
+   ],
+   "key": 3,
+   "why": "the objective (Reactor Core)"
+  },
+  {
+   "door": [
+    619.8,
+    237.2
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    601.0,
+    274.5
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    661.9,
+    290.2
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    614.4,
+    302.4
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    528.0,
+    240.1
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    456.0,
+    221.6
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    602.5,
+    221.6
+   ],
+   "key": 2,
+   "why": "the red card / the way out"
+  },
+  {
+   "door": [
+    485.4,
+    335.25
+   ],
+   "key": 1,
+   "why": "the orange card's room (Mech Loop Port)"
+  },
+  {
+   "door": [
+    485.4,
+    469.25
+   ],
+   "key": 1,
+   "why": "the orange card's room (Mech Loop Port)"
+  }
+ ],
+ "guards": [
+  {
+   "key": 1,
+   "room": "Damage Locker Annex",
+   "at": [
+    685,
+    340
+   ]
+  },
+  {
+   "key": 2,
+   "room": "Mech Loop Port",
+   "at": [
+    485,
+    402
+   ]
+  },
+  {
+   "key": 3,
+   "room": "Prow Sensors",
+   "at": [
+    632,
+    270
+   ]
+  }
+ ],
+ "targets": {
+  "sabotage": {
+   "room": "Reactor Core",
+   "at": [
+    528,
+    1168
+   ],
+   "key": 3
+  },
+  "capture": {
+   "room": "Reactor Core",
+   "at": [
+    528,
+    1168
+   ],
+   "key": 3
+  },
+  "rescue": {
+   "room": "Reactor Core",
+   "at": [
+    528,
+    1168
+   ],
+   "key": 3
+  }
+ },
+ "room_guards": {
+  "Reactor Core": 2,
+  "Mech Loop Port": 2,
+  "Prow Sensors": 2
+ },
+ "room_level": {
+  "Hangar Bay": 0,
+  "Engine Room": 0,
+  "Launch Lock": 2,
+  "Tool Crib": 0,
+  "Gym": 0,
+  "Suit Lockers": 0,
+  "Workshop": 0,
+  "Security Post": 0,
+  "Flight Control": 0,
+  "Parts Storage": 0,
+  "Supply Room": 0,
+  "Airlock Vestibule (aft port)": 0,
+  "Spares Store": 0,
+  "Sensor Room": 0,
+  "Damage Control": 0,
+  "Watch Office": 0,
+  "Armory": 0,
+  "Barracks": 0,
+  "Mech Tech Office": 0,
+  "Brig Checkpoint": 0,
+  "Prow Sensors": 2,
+  "Damage Locker Annex": 0,
+  "Galley Annex": 0,
+  "Damage Locker": 0,
+  "Pilot Lounge": 0,
+  "Ready Room": 0,
+  "Maint Closet": 0,
+  "Airlock Vestibule (aft starboard)": 0,
+  "Med Station": 0,
+  "Head": 0,
+  "Locker Room": 0,
+  "Storage": 0,
+  "Reactor Core": 3,
+  "Mech Hall Fore": 0,
+  "Mech Loop Port": 1,
+  "Mech Loop Starboard": 0,
+  "Mech Hall Mid": 0,
+  "Mech Hall Aft": 0
+ },
+ "elevators": [
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper"
+   ],
+   "at": [
+    343,
+    958
+   ],
+   "label": "LIFT A",
+   "need": {
+    "upper": 3
+   }
+  },
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper"
+   ],
+   "at": [
+    418,
+    690
+   ],
+   "label": "LIFT B",
+   "need": {
+    "upper": 3
+   }
+  },
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper"
+   ],
+   "at": [
+    717,
+    959
+   ],
+   "label": "LIFT C",
+   "need": {
+    "upper": 3
+   }
+  },
+  {
+   "decks": [
+    "lower",
+    "main",
+    "upper"
+   ],
+   "at": [
+    642,
+    690
+   ],
+   "label": "LIFT D",
+   "need": {
+    "upper": 3
+   }
+  }
+ ],
+ "deck_names": {
+  "lower": "LOWER - VEHICLE BAY / DETENTION",
+  "main": "MAIN - HANGAR",
+  "upper": "UPPER - CREW / BRIDGE"
+ }
+}
