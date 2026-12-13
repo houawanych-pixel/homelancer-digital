@@ -1,0 +1,90 @@
+[
+ {
+  "deck": "MAIN DECK",
+  "from": "Hangar Bay",
+  "to": "Lift B",
+  "note": "START at the docking port, open way to Lift B",
+  "ok": true,
+  "mech": true
+ },
+ {
+  "deck": "LOWER DECK",
+  "from": "Lift B",
+  "to": "Detention Block (starboard)",
+  "note": "YELLOW card",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "LOWER DECK",
+  "from": "Detention Block (starboard)",
+  "to": "Lift B",
+  "note": "",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "MAIN DECK",
+  "from": "Lift B",
+  "to": "Lift D",
+  "note": "through the YELLOW door",
+  "ok": true,
+  "mech": true
+ },
+ {
+  "deck": "UPPER DECK",
+  "from": "Lift D",
+  "to": "Comms Room",
+  "note": "ORANGE card",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "UPPER DECK",
+  "from": "Comms Room",
+  "to": "Lift B",
+  "note": "through the ORANGE door",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "UPPER DECK 2",
+  "from": "Lift B",
+  "to": "Briefing Room",
+  "note": "RED card",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "UPPER DECK 2",
+  "from": "Briefing Room",
+  "to": "Lift B",
+  "note": "",
+  "ok": true,
+  "mech": false
+ },
+ {
+  "deck": "MAIN DECK",
+  "from": "Lift B",
+  "to": "Mech Hall Fore",
+  "note": "through the RED door: THRONE HALL boss",
+  "ok": true,
+  "mech": true
+ },
+ {
+  "deck": "MAIN DECK",
+  "from": "Mech Hall Fore",
+  "to": "Lift C",
+  "note": "after the boss",
+  "ok": true,
+  "mech": true
+ },
+ {
+  "deck": "LOWER DECK 2",
+  "from": "Lift C",
+  "to": "Airlock Vestibule (starboard)",
+  "note": "EXIT: escape pods",
+  "ok": true,
+  "mech": false
+ }
+]
