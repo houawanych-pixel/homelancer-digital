@@ -24,6 +24,8 @@ SHIP_LEN_M = 600.0          # the route map's scale: the whole ship (main deck t
 SNAP = 1.0                  # straighten onto a 1 m grid
 DOOR_MECH = 12.0            # door widths in metres (mech halls / pilot rooms)
 DOOR_PILOT = 4.0
+LIFT = 24.0
+LIFT_NAME = {}
 
 
 def masks(im):
@@ -74,7 +76,9 @@ def square(p, s):
                 x = round((a[0] + b[0]) / 2 / s) * s; pts[i] = (x, a[1]); pts[(i + 1) % n] = (x, b[1])
     q = Polygon(pts).buffer(0)
     if isinstance(q, MultiPolygon): q = max(q.geoms, key=lambda g: g.area)
-    return q.simplify(0.01) if q.area > 0 else p
+    if q.area < 0.92 * p.area or q.area > 1.08 * p.area:      # snapping folded the shape: keep it unsnapped
+        return p
+    return q.simplify(0.01)
 
 
 def mirror_rooms(rooms, ax):
@@ -85,9 +89,9 @@ def mirror_rooms(rooms, ax):
         c = p.centroid.x
         if p.bounds[0] < ax - 0.5 and p.bounds[2] > ax + 0.5:       # spans the axis
             r = p.intersection(box(ax, -big, big, big))
-            q = unary_union([r, affinity.scale(r, -1, 1, origin=(ax, 0))]).buffer(0)
-            if isinstance(q, MultiPolygon): q = max(q.geoms, key=lambda g: g.area)
-            out.append((kind, q))
+            q = unary_union([r, affinity.scale(r, -1, 1, origin=(ax, 0))]).buffer(0.05, join_style=2).buffer(-0.05, join_style=2)
+            for g in (list(q.geoms) if isinstance(q, MultiPolygon) else [q]):
+                if g.area > 20: out.append((kind, g))
         elif c >= ax:
             out.append((kind, p)); out.append((kind, affinity.scale(p, -1, 1, origin=(ax, 0))))
     return out
@@ -126,7 +130,31 @@ def trace():
         rooms = mirror_rooms(rooms, ax)
         # shift so the axis is x = 0 and the deck's top is y = 0 (same y for every deck: lifts line up)
         rooms = [(k, affinity.translate(p, -ax, -ys.min() * m_per_px)) for k, p in rooms]
+        rooms = [("hall" if k == "lift" and (p.area < 100 or abs(p.centroid.x) < 10) else k, p) for k, p in rooms]
         decks[dn] = {"rooms": rooms, "src": (x0, x1, ax_px)}
+    # lifts A-D: one 24 m square per shaft, the same place on every deck (the sheet's lifts averaged over the decks)
+    slots = {}
+    for dn in DECKS:
+        for k, p in decks[dn]["rooms"]:
+            if k != "lift": continue
+            c = p.centroid; key = ("fore" if c.y < 285 else "aft", 1 if c.x > 0 else -1)
+            slots.setdefault(key, []).append((abs(c.x), c.y))
+    sq = {}
+    for (row, side), v in slots.items():
+        x = round(sum(a for a, _ in v) / len(v)); y = round(sum(b for _, b in v) / len(v))
+        sq[(row, side)] = box(side * x - LIFT / 2, y - LIFT / 2, side * x + LIFT / 2, y + LIFT / 2)
+    LIFT_NAME.clear(); LIFT_NAME.update({("aft", -1): "Lift A", ("aft", 1): "Lift B", ("fore", -1): "Lift C", ("fore", 1): "Lift D"})
+    for dn in DECKS:
+        cut = unary_union(list(sq.values())).buffer(WALL)
+        keep = []
+        for k, p in decks[dn]["rooms"]:
+            if k == "lift": continue
+            q = p.difference(cut).buffer(0)
+            for g in (list(q.geoms) if isinstance(q, MultiPolygon) else [q]):   # a lift that splits a room: keep every piece
+                if not g.is_empty and g.area > 20: keep.append((k, g))
+        for key, b in sorted(sq.items()): keep.append(("lift", b))
+        decks[dn]["rooms"] = keep
+        decks[dn]["lift_slot"] = {len(keep) - 4 + n: LIFT_NAME[key] for n, key in enumerate(sorted(sq))}
     return decks, m_per_px, ys.min(), im
 
 
@@ -162,6 +190,89 @@ def doors_and_names(dn, rooms):
                 doors.append(door(i, j)); seen |= reach(rooms, doors, i if i in seen else j); added = True
         if not added: break
     return doors
+
+
+LIFT = 24.0
+LIFT_NAME = {}
+WALL = 0.6       # wall thickness after thinning (m)
+
+
+def thin_walls(rooms):
+    """the sheet's outlines are 4-6 m thick: each room grows into the gap (largest first) until a 0.6 m wall is left"""
+    orig = [p for _, p in rooms]
+    out = [None] * len(rooms)
+    done = Polygon()
+    for i in sorted(range(len(rooms)), key=lambda i: -orig[i].area):
+        others = unary_union([q for j, q in enumerate(orig) if j != i])
+        g = orig[i].buffer(3.2, join_style=2).difference(others.buffer(WALL / 2)).difference(done.buffer(WALL))
+        g = g.buffer(0)
+        if isinstance(g, MultiPolygon): g = max(g.geoms, key=lambda q: q.intersection(orig[i]).area)
+        if g.is_empty or g.area < orig[i].area * 0.8: g = orig[i]
+        out[i] = g; done = unary_union([done, g])
+    return [(k, out[i]) for i, (k, _) in enumerate(rooms)]
+
+
+def walk_check(rooms, doors, start, res=0.5):
+    """physical check on a 0.5 m grid: the floor is the rooms, walls are the gaps between them, doors open the gap.
+    A pilot (0.6 m round) must reach every room; a mech (4 m round) every mech hall, hub and lift"""
+    floor = unary_union([p for _, p in rooms])
+    opens = []
+    for d in doors:
+        a, b = d["rooms"]
+        pair = unary_union([rooms[a][1], rooms[b][1]]).buffer(WALL * 2, join_style=2)
+        opens.append(Point(d["at"]).buffer(d["w"] / 2, cap_style=3).intersection(pair))
+    walk = unary_union([floor] + opens)
+    x0, y0, x1, y1 = walk.bounds
+    W = int((x1 - x0) / res) + 3; H = int((y1 - y0) / res) + 3
+    from PIL import Image as _I, ImageDraw as _D
+    img = _I.new("L", (W, H), 0); dd = _D.Draw(img)
+    T = lambda c: ((c[0] - x0) / res + 1, (c[1] - y0) / res + 1)
+    for g in ([walk] if isinstance(walk, Polygon) else list(walk.geoms)):
+        dd.polygon([T(c) for c in g.exterior.coords], fill=255)
+        for r in g.interiors: dd.polygon([T(c) for c in r.coords], fill=0)
+    m = np.array(img) > 0
+    res_out = {}
+    for who, rad in (("pilot", 0.6), ("mech", 4.0)):
+        ok = nd.binary_erosion(m, iterations=max(1, int(rad / res)))
+        lab, _ = nd.label(ok)
+        parts = {}
+        for i, (kind, p) in enumerate(rooms):
+            ri = _I.new("L", (W, H), 0); _D.Draw(ri).polygon([T(cc) for cc in p.exterior.coords], fill=255)
+            parts[i] = set(np.unique(lab[(np.array(ri) > 0) & ok]).tolist()) - {0}
+        res_out[who] = parts
+    return res_out
+
+
+def ship_check(decks, report):
+    """the whole ship: start in the Main Deck's biggest mech hall (the hangar); lifts join the same shaft on every
+    deck. A pilot must reach every room; a mech every mech hall, hub and lift."""
+    for who in ("pilot", "mech"):
+        adj = {}
+        def link(a, b): adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
+        shafts = {}
+        for dn in DECKS:
+            for i, nm in decks[dn]["lift_slot"].items():
+                for L in decks[dn]["parts"][who][i]: shafts.setdefault(nm, []).append((dn, L))
+        for nm, nodes in shafts.items():
+            for n in nodes[1:]: link(nodes[0], n)
+        rooms = decks["main"]["rooms"]
+        hb = max((i for i, (k, _) in enumerate(rooms) if k == "mech"), key=lambda i: rooms[i][1].area)
+        st = [("main", L) for L in decks["main"]["parts"][who][hb]]
+        seen = set(st); q = list(st)
+        while q:
+            u = q.pop()
+            for v in adj.get(u, ()):
+                if v not in seen: seen.add(v); q.append(v)
+        need = ("pilot", "hall", "mech", "lift", "core") if who == "pilot" else ("mech", "lift", "core")
+        for dn in DECKS:
+            rooms = decks[dn]["rooms"]; miss = []
+            for i, (k, p) in enumerate(rooms):
+                if k not in need: continue
+                if who == "mech" and k == "mech" and p.area < 300: continue
+                if not any((dn, L) in seen for L in decks[dn]["parts"][who][i]): miss.append(i)
+            report[dn][who + "_cant_reach"] = len(miss)
+            decks[dn].setdefault("unreached", [])
+            decks[dn]["unreached"] = sorted(set(decks[dn]["unreached"]) | set(miss))
 
 
 def reach(rooms, doors, start):
@@ -223,7 +334,7 @@ def main():
     decks, mpp, ytop, src = trace()
     report = {}
     for dn in DECKS:
-        rooms = decks[dn]["rooms"]
+        rooms = thin_walls(decks[dn]["rooms"]); decks[dn]["rooms"] = rooms
         doors = doors_and_names(dn, rooms)
         decks[dn]["doors"] = doors
         lifts = [i for i, (k, _) in enumerate(rooms) if k == "lift"]
@@ -249,10 +360,49 @@ def main():
             doors.append({"at": [round(b.x, 1), round(b.y, 1)], "w": w, "rooms": [k, j]})
             seen = reach(rooms, doors, start); links += 1
         decks[dn]["unreached"] = [i for i in range(len(rooms)) if i not in seen]
+        decks[dn]["parts"] = walk_check(rooms, doors, start)
         report[dn] = {"links": links, "rooms": len(rooms), "lifts": len(lifts), "doors": len(doors), "unreached": len(decks[dn]["unreached"])}
         json.dump({"deck": dn, "units": "m", "axis_x": 0.0, "m_per_src_px": mpp,
                    "rooms": [{"id": "%s_%d" % (dn, i), "kind": k, "poly": mapping(p)} for i, (k, p) in enumerate(rooms)],
                    "doors": doors}, open(os.path.join(HERE, "plan_%s.json" % dn), "w"))
+    ship_check(decks, report)
+    # anything still cut off on foot or for a mech: a door (or a short link) to the nearest room that is reached
+    from shapely.ops import nearest_points
+    for it in range(6):
+        fixed = 0
+        for dn in DECKS:
+            rooms = decks[dn]["rooms"]; doors = decks[dn]["doors"]; bad = set(decks[dn]["unreached"])
+            for i in sorted(bad):
+                k = rooms[i][0]
+                cands = [j for j in range(len(rooms)) if j != i and j not in bad]
+                if k in ("mech", "core", "lift"): cands = [j for j in cands if rooms[j][0] in ("mech", "core", "lift", "hall")] or cands
+                if not cands: continue
+                j = min(cands, key=lambda j: rooms[i][1].distance(rooms[j][1]))
+                a, b = nearest_points(rooms[i][1], rooms[j][1])
+                w = DOOR_MECH if k in ("mech", "core", "lift") and rooms[j][0] != "pilot" else DOOR_PILOT + 2
+                if a.distance(b) < 2:
+                    c = LineString([a, b]).interpolate(0.5, normalized=True)
+                    doors.append({"at": [round(c.x, 1), round(c.y, 1)], "w": w, "rooms": [i, j]})
+                else:
+                    for sx in ((1, -1) if abs(a.x) > 1 or abs(b.x) > 1 else (1,)):   # mirror-true: the twin link too
+                        A = Point(sx * a.x, a.y); Bp = Point(sx * b.x, b.y)
+                        ri = i if sx == 1 else min(range(len(rooms)), key=lambda r: rooms[r][1].distance(A))
+                        rj = j if sx == 1 else min(range(len(rooms)), key=lambda r: rooms[r][1].distance(Bp) if r != ri else 1e9)
+                        rooms.append(("hall", LineString([A, Bp]).buffer(w / 2, cap_style=2))); n = len(rooms) - 1
+                        doors.append({"at": [round(A.x, 1), round(A.y, 1)], "w": w, "rooms": [ri, n]})
+                        doors.append({"at": [round(Bp.x, 1), round(Bp.y, 1)], "w": w, "rooms": [n, rj]})
+                fixed += 1
+            hubs = [i for i, (kk, _) in enumerate(rooms) if kk in ("lift", "hall")]
+            decks[dn]["parts"] = walk_check(rooms, doors, max(hubs, key=lambda i: rooms[i][1].area))
+            decks[dn]["unreached"] = []
+        ship_check(decks, report)
+        print("fix pass", it, fixed, {dn: report[dn]["pilot_cant_reach"] + report[dn]["mech_cant_reach"] for dn in DECKS})
+        if not any(decks[dn]["unreached"] for dn in DECKS): break
+    for dn in DECKS:
+        report[dn]["doors"] = len(decks[dn]["doors"]); report[dn]["rooms"] = len(decks[dn]["rooms"])
+        json.dump({"deck": dn, "units": "m", "axis_x": 0.0, "lifts": {str(i): nm for i, nm in decks[dn]["lift_slot"].items()},
+                   "rooms": [{"id": "%s_%d" % (dn, i), "kind": k, "poly": mapping(p)} for i, (k, p) in enumerate(decks[dn]["rooms"])],
+                   "doors": decks[dn]["doors"]}, open(os.path.join(HERE, "plan_%s.json" % dn), "w"))
     draw(decks, os.path.join(HERE, "plans.png"))
     print(json.dumps(report), "m/px %.3f" % mpp)
 
