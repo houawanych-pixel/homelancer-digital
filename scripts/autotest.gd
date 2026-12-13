@@ -3654,9 +3654,10 @@ func _run() -> void:
 				main.hud.planet_map = false
 				s._fleet_card(1, s.player.global_position)
 				await _wait(0.4)
-				var off: bool = not bool(b["fleet"]["wp_on"]) and not (b["fleet"]["beacon"] as Node3D).visible
+				var off: bool = (not bool(b["fleet"]["wp_on"]) and not (b["fleet"]["beacon"] as Node3D).visible) \
+					or str(b["fleet"].get("wp_label", "")) != first   # v13.185: she leads on to the next point instead
 				b["fleet"]["cards"] = [true, false, false, false]
-				_check("%s: no guide line until you ASK EVEE; she marks the next step (%s: %s); got it, it goes" % [fid, first, said], hidden0 and said != "" and shown and off, "%s %s %s" % [hidden0, shown, off])
+				_check("%s: no guide line until you ASK EVEE; she marks the next step (%s: %s); got it, it goes or moves on" % [fid, first, said], hidden0 and said != "" and shown and off, "%s %s %s" % [hidden0, shown, off])
 			if kind == "sabotage":
 				await _capture("fb_%s_start" % fid)
 				main.hud.planet_map = true
