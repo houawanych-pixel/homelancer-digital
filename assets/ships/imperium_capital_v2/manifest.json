@@ -1,0 +1,7023 @@
+{
+ "ship": "imperium_capital",
+ "version": 2,
+ "units": "m",
+ "deck_gap": 32.0,
+ "decks": {
+  "upper2": [
+   {
+    "id": "upper2_0",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_0.glb",
+    "bounds": [
+     2.66,
+     462.74,
+     65.06,
+     565.28
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_1",
+      "at": [
+       -0.0,
+       509.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_21",
+      "at": [
+       65.5,
+       462.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_23",
+      "at": [
+       64.9,
+       497.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       32.9,
+       462.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_1",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_1.glb",
+    "bounds": [
+     -65.06,
+     462.74,
+     -2.66,
+     565.28
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_0",
+      "at": [
+       -0.0,
+       509.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_22",
+      "at": [
+       -65.5,
+       462.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_24",
+      "at": [
+       -64.9,
+       497.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       -32.9,
+       462.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_2",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_2.glb",
+    "bounds": [
+     24.66,
+     25.91,
+     41.06,
+     50.83
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_4",
+      "at": [
+       33.4,
+       50.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_3",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_3.glb",
+    "bounds": [
+     -41.06,
+     25.91,
+     -24.66,
+     50.83
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_4",
+      "at": [
+       -33.4,
+       50.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_4",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_4.glb",
+    "bounds": [
+     -43.16,
+     32.74,
+     43.16,
+     93.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_11",
+      "at": [
+       -0.0,
+       91.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_7",
+      "at": [
+       42.2,
+       80.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_8",
+      "at": [
+       -42.2,
+       80.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_2",
+      "at": [
+       33.4,
+       50.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_3",
+      "at": [
+       -33.4,
+       50.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_5",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_5.glb",
+    "bounds": [
+     42.66,
+     39.56,
+     79.06,
+     89.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_7",
+      "at": [
+       56.7,
+       79.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_6",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_6.glb",
+    "bounds": [
+     -79.06,
+     39.56,
+     -42.66,
+     89.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_8",
+      "at": [
+       -56.7,
+       79.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_7",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_7.glb",
+    "bounds": [
+     43.01,
+     71.17,
+     56.74,
+     90.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_4",
+      "at": [
+       42.2,
+       80.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_5",
+      "at": [
+       56.7,
+       79.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_8",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_8.glb",
+    "bounds": [
+     -56.74,
+     71.17,
+     -43.01,
+     90.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_4",
+      "at": [
+       -42.2,
+       80.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_6",
+      "at": [
+       -56.7,
+       79.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_9",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_9.glb",
+    "bounds": [
+     42.66,
+     90.74,
+     79.46,
+     150.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_11",
+      "at": [
+       41.9,
+       121.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_10",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_10.glb",
+    "bounds": [
+     -79.46,
+     90.74,
+     -42.66,
+     150.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_11",
+      "at": [
+       -41.9,
+       121.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_11",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_11.glb",
+    "bounds": [
+     -41.06,
+     88.24,
+     41.06,
+     192.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       0.0,
+       190.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_4",
+      "at": [
+       -0.0,
+       91.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_9",
+      "at": [
+       41.9,
+       121.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_10",
+      "at": [
+       -41.9,
+       121.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_12",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_12.glb",
+    "bounds": [
+     14.04,
+     190.74,
+     31.06,
+     212.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       18.4,
+       204.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_33",
+      "at": [
+       31.2,
+       209.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_13",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_13.glb",
+    "bounds": [
+     -31.06,
+     190.74,
+     -14.04,
+     212.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       -18.4,
+       204.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_32",
+      "at": [
+       -31.2,
+       209.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_14",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_14.glb",
+    "bounds": [
+     -37.06,
+     236.74,
+     37.06,
+     331.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       0.0,
+       236.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_26",
+      "at": [
+       -0.0,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_32",
+      "at": [
+       -35.4,
+       238.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_33",
+      "at": [
+       35.4,
+       238.7
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_15",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_15.glb",
+    "bounds": [
+     37.66,
+     237.58,
+     103.39,
+     331.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       36.8,
+       237.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_26",
+      "at": [
+       47.9,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_31",
+      "at": [
+       75.4,
+       328.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_33",
+      "at": [
+       49.7,
+       238.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_16",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_16.glb",
+    "bounds": [
+     -103.39,
+     237.58,
+     -37.66,
+     331.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_25",
+      "at": [
+       -36.8,
+       237.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_26",
+      "at": [
+       -47.9,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_30",
+      "at": [
+       -75.4,
+       328.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_32",
+      "at": [
+       -49.7,
+       238.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_17",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_17.glb",
+    "bounds": [
+     -37.43,
+     351.82,
+     37.43,
+     395.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_26",
+      "at": [
+       0.0,
+       353.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_20",
+      "at": [
+       -0.0,
+       395.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_18",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_18.glb",
+    "bounds": [
+     34.27,
+     353.74,
+     71.06,
+     395.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_26",
+      "at": [
+       48.8,
+       353.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_27",
+      "at": [
+       70.5,
+       373.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_31",
+      "at": [
+       64.1,
+       356.0
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_19",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_19.glb",
+    "bounds": [
+     -71.06,
+     353.74,
+     -34.27,
+     395.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_26",
+      "at": [
+       -48.8,
+       353.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_28",
+      "at": [
+       -70.5,
+       373.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_30",
+      "at": [
+       -64.1,
+       356.0
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_20",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_20.glb",
+    "bounds": [
+     -71.06,
+     395.74,
+     71.06,
+     447.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_29",
+      "at": [
+       0.0,
+       446.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_17",
+      "at": [
+       -0.0,
+       395.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_21",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_21.glb",
+    "bounds": [
+     65.66,
+     448.74,
+     97.04,
+     463.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_0",
+      "at": [
+       65.5,
+       462.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       65.4,
+       455.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_22",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_22.glb",
+    "bounds": [
+     -97.04,
+     448.74,
+     -65.66,
+     463.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_1",
+      "at": [
+       -65.5,
+       462.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       -65.4,
+       455.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_23",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_23.glb",
+    "bounds": [
+     64.66,
+     462.74,
+     97.18,
+     535.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_0",
+      "at": [
+       64.9,
+       497.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       65.4,
+       462.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_24",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_24.glb",
+    "bounds": [
+     -97.18,
+     462.74,
+     -64.66,
+     535.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_1",
+      "at": [
+       -64.9,
+       497.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_29",
+      "at": [
+       -65.4,
+       462.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_25",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_25.glb",
+    "bounds": [
+     -35.09,
+     186.91,
+     35.09,
+     237.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_11",
+      "at": [
+       0.0,
+       190.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_12",
+      "at": [
+       18.4,
+       204.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_13",
+      "at": [
+       -18.4,
+       204.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_14",
+      "at": [
+       0.0,
+       236.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_15",
+      "at": [
+       36.8,
+       237.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_16",
+      "at": [
+       -36.8,
+       237.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_32",
+      "at": [
+       -34.4,
+       224.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_33",
+      "at": [
+       34.4,
+       224.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_26",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_26.glb",
+    "bounds": [
+     -62.06,
+     331.28,
+     62.06,
+     353.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_14",
+      "at": [
+       -0.0,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_15",
+      "at": [
+       47.9,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_16",
+      "at": [
+       -47.9,
+       331.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_17",
+      "at": [
+       0.0,
+       353.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_18",
+      "at": [
+       48.8,
+       353.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_19",
+      "at": [
+       -48.8,
+       353.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_30",
+      "at": [
+       -61.6,
+       343.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_31",
+      "at": [
+       61.6,
+       343.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_27",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_27.glb",
+    "bounds": [
+     69.66,
+     357.8,
+     84.1,
+     387.43
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_18",
+      "at": [
+       70.5,
+       373.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_31",
+      "at": [
+       76.8,
+       357.7
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_28",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_28.glb",
+    "bounds": [
+     -84.1,
+     357.8,
+     -69.66,
+     387.43
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_19",
+      "at": [
+       -70.5,
+       373.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_30",
+      "at": [
+       -76.8,
+       357.7
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_29",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_29.glb",
+    "bounds": [
+     -65.06,
+     446.74,
+     65.06,
+     464.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper2_0",
+      "at": [
+       32.9,
+       462.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_1",
+      "at": [
+       -32.9,
+       462.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_20",
+      "at": [
+       0.0,
+       446.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_21",
+      "at": [
+       65.4,
+       455.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_22",
+      "at": [
+       -65.4,
+       455.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_23",
+      "at": [
+       65.4,
+       462.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_24",
+      "at": [
+       -65.4,
+       462.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_30",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_30.glb",
+    "bounds": [
+     -91.2,
+     326.8,
+     -60.8,
+     357.2
+    ],
+    "lift": "Lift A",
+    "doors": [
+     {
+      "to": "upper2_16",
+      "at": [
+       -75.4,
+       328.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_19",
+      "at": [
+       -64.1,
+       356.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_26",
+      "at": [
+       -61.6,
+       343.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_28",
+      "at": [
+       -76.8,
+       357.7
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_31",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_31.glb",
+    "bounds": [
+     60.8,
+     326.8,
+     91.2,
+     357.2
+    ],
+    "lift": "Lift B",
+    "doors": [
+     {
+      "to": "upper2_15",
+      "at": [
+       75.4,
+       328.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_18",
+      "at": [
+       64.1,
+       356.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_26",
+      "at": [
+       61.6,
+       343.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper2_27",
+      "at": [
+       76.8,
+       357.7
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_32",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_32.glb",
+    "bounds": [
+     -62.2,
+     208.8,
+     -31.8,
+     239.2
+    ],
+    "lift": "Lift C",
+    "doors": [
+     {
+      "to": "upper2_13",
+      "at": [
+       -31.2,
+       209.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_14",
+      "at": [
+       -35.4,
+       238.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_16",
+      "at": [
+       -49.7,
+       238.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_25",
+      "at": [
+       -34.4,
+       224.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper2_33",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper2/upper2_33.glb",
+    "bounds": [
+     31.8,
+     208.8,
+     62.2,
+     239.2
+    ],
+    "lift": "Lift D",
+    "doors": [
+     {
+      "to": "upper2_12",
+      "at": [
+       31.2,
+       209.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_14",
+      "at": [
+       35.4,
+       238.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_15",
+      "at": [
+       49.7,
+       238.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper2_25",
+      "at": [
+       34.4,
+       224.1
+      ],
+      "w": 12.0
+     }
+    ]
+   }
+  ],
+  "upper": [
+   {
+    "id": "upper_0",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_0.glb",
+    "bounds": [
+     -30.7,
+     50.74,
+     30.7,
+     212.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_10",
+      "at": [
+       -0.0,
+       211.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_1",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_1.glb",
+    "bounds": [
+     9.85,
+     234.24,
+     28.7,
+     247.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_10",
+      "at": [
+       17.3,
+       238.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_16",
+      "at": [
+       30.3,
+       237.0
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_2",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_2.glb",
+    "bounds": [
+     -28.7,
+     234.24,
+     -9.85,
+     247.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_10",
+      "at": [
+       -17.3,
+       238.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_15",
+      "at": [
+       -30.3,
+       237.0
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_3",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_3.glb",
+    "bounds": [
+     34.3,
+     238.74,
+     102.7,
+     281.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_16",
+      "at": [
+       47.9,
+       238.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_4",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_4.glb",
+    "bounds": [
+     -102.7,
+     238.74,
+     -34.3,
+     281.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_15",
+      "at": [
+       -47.9,
+       238.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_5",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_5.glb",
+    "bounds": [
+     -102.7,
+     247.74,
+     102.7,
+     355.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_10",
+      "at": [
+       -0.0,
+       247.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_11",
+      "at": [
+       -0.0,
+       331.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_13",
+      "at": [
+       -80.3,
+       337.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_14",
+      "at": [
+       80.3,
+       337.0
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_6",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_6.glb",
+    "bounds": [
+     -38.7,
+     354.74,
+     38.7,
+     405.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_11",
+      "at": [
+       -0.0,
+       354.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_12",
+      "at": [
+       -0.0,
+       401.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_7",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_7.glb",
+    "bounds": [
+     39.3,
+     356.74,
+     102.7,
+     451.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_11",
+      "at": [
+       44.8,
+       355.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_12",
+      "at": [
+       40.9,
+       413.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_14",
+      "at": [
+       75.9,
+       356.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_8",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_8.glb",
+    "bounds": [
+     -102.7,
+     356.74,
+     -39.3,
+     451.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_11",
+      "at": [
+       -44.8,
+       355.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_12",
+      "at": [
+       -40.9,
+       413.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_13",
+      "at": [
+       -75.9,
+       356.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_9",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_9.glb",
+    "bounds": [
+     -16.7,
+     408.74,
+     16.7,
+     502.61
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_12",
+      "at": [
+       0.0,
+       415.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_10",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_10.glb",
+    "bounds": [
+     -33.7,
+     210.74,
+     33.7,
+     247.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_0",
+      "at": [
+       -0.0,
+       211.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_1",
+      "at": [
+       17.3,
+       238.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_2",
+      "at": [
+       -17.3,
+       238.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_5",
+      "at": [
+       -0.0,
+       247.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_15",
+      "at": [
+       -32.7,
+       224.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper_16",
+      "at": [
+       32.7,
+       224.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper_11",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_11.glb",
+    "bounds": [
+     -59.7,
+     330.77,
+     59.7,
+     355.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_5",
+      "at": [
+       -0.0,
+       331.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_6",
+      "at": [
+       -0.0,
+       354.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_7",
+      "at": [
+       44.8,
+       355.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_8",
+      "at": [
+       -44.8,
+       355.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_13",
+      "at": [
+       -60.0,
+       342.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "upper_14",
+      "at": [
+       60.0,
+       342.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper_12",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_12.glb",
+    "bounds": [
+     -41.2,
+     394.74,
+     41.2,
+     425.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "upper_6",
+      "at": [
+       -0.0,
+       401.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_7",
+      "at": [
+       40.9,
+       413.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_8",
+      "at": [
+       -40.9,
+       413.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_9",
+      "at": [
+       0.0,
+       415.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "upper_13",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_13.glb",
+    "bounds": [
+     -91.2,
+     328.74,
+     -60.8,
+     356.14
+    ],
+    "lift": "Lift A",
+    "doors": [
+     {
+      "to": "upper_5",
+      "at": [
+       -80.3,
+       337.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_8",
+      "at": [
+       -75.9,
+       356.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_11",
+      "at": [
+       -60.0,
+       342.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper_14",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_14.glb",
+    "bounds": [
+     60.8,
+     328.74,
+     91.2,
+     356.14
+    ],
+    "lift": "Lift B",
+    "doors": [
+     {
+      "to": "upper_5",
+      "at": [
+       80.3,
+       337.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_7",
+      "at": [
+       75.9,
+       356.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_11",
+      "at": [
+       60.0,
+       342.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper_15",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_15.glb",
+    "bounds": [
+     -62.2,
+     208.8,
+     -31.8,
+     239.2
+    ],
+    "lift": "Lift C",
+    "doors": [
+     {
+      "to": "upper_2",
+      "at": [
+       -30.3,
+       237.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_4",
+      "at": [
+       -47.9,
+       238.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_10",
+      "at": [
+       -32.7,
+       224.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "upper_16",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/upper/upper_16.glb",
+    "bounds": [
+     31.8,
+     208.8,
+     62.2,
+     239.2
+    ],
+    "lift": "Lift D",
+    "doors": [
+     {
+      "to": "upper_1",
+      "at": [
+       30.3,
+       237.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_3",
+      "at": [
+       47.9,
+       238.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "upper_10",
+      "at": [
+       32.7,
+       224.3
+      ],
+      "w": 12.0
+     }
+    ]
+   }
+  ],
+  "main": [
+   {
+    "id": "main_0",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_0.glb",
+    "bounds": [
+     -45.73,
+     -3.43,
+     45.73,
+     29.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       0.0,
+       29.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_6",
+      "at": [
+       38.5,
+       23.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_7",
+      "at": [
+       -38.5,
+       23.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_1",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_1.glb",
+    "bounds": [
+     -73.73,
+     234.33,
+     73.73,
+     335.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       0.0,
+       236.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_3",
+      "at": [
+       49.9,
+       335.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_4",
+      "at": [
+       -49.9,
+       335.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_18",
+      "at": [
+       70.8,
+       260.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_19",
+      "at": [
+       -70.8,
+       260.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_20",
+      "at": [
+       72.9,
+       307.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_21",
+      "at": [
+       -72.9,
+       307.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       0.0,
+       335.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_42",
+      "at": [
+       -67.4,
+       330.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_43",
+      "at": [
+       67.4,
+       330.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -47.5,
+       236.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       47.5,
+       236.4
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_2",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_2.glb",
+    "bounds": [
+     -33.73,
+     29.28,
+     33.73,
+     236.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_0",
+      "at": [
+       0.0,
+       29.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_1",
+      "at": [
+       0.0,
+       236.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_6",
+      "at": [
+       32.0,
+       43.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_7",
+      "at": [
+       -32.0,
+       43.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_8",
+      "at": [
+       32.0,
+       98.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_9",
+      "at": [
+       -32.0,
+       98.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_16",
+      "at": [
+       32.1,
+       176.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_17",
+      "at": [
+       -32.1,
+       176.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_31",
+      "at": [
+       33.8,
+       66.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_32",
+      "at": [
+       -33.8,
+       66.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -33.4,
+       222.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       33.4,
+       222.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_3",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_3.glb",
+    "bounds": [
+     20.86,
+     335.74,
+     67.73,
+     453.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       49.9,
+       335.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_5",
+      "at": [
+       27.6,
+       453.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       32.7,
+       382.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_25",
+      "at": [
+       68.1,
+       373.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_27",
+      "at": [
+       68.1,
+       406.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       68.1,
+       428.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_39",
+      "at": [
+       24.8,
+       433.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       23.5,
+       432.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_43",
+      "at": [
+       64.9,
+       347.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_4",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_4.glb",
+    "bounds": [
+     -67.73,
+     335.74,
+     -20.86,
+     453.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       -49.9,
+       335.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_5",
+      "at": [
+       -27.6,
+       453.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       -32.7,
+       382.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_26",
+      "at": [
+       -68.1,
+       373.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_28",
+      "at": [
+       -68.1,
+       406.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -68.1,
+       428.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_40",
+      "at": [
+       -24.8,
+       433.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       -23.5,
+       432.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_42",
+      "at": [
+       -64.9,
+       347.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_5",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_5.glb",
+    "bounds": [
+     -35.97,
+     452.83,
+     35.97,
+     603.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       27.6,
+       453.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_4",
+      "at": [
+       -27.6,
+       453.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_39",
+      "at": [
+       14.2,
+       460.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_40",
+      "at": [
+       -14.2,
+       460.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       0.0,
+       459.7
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_6",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_6.glb",
+    "bounds": [
+     30.33,
+     15.96,
+     59.4,
+     59.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_0",
+      "at": [
+       38.5,
+       23.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_2",
+      "at": [
+       32.0,
+       43.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_31",
+      "at": [
+       46.0,
+       57.8
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_7",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_7.glb",
+    "bounds": [
+     -59.4,
+     15.96,
+     -30.33,
+     59.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_0",
+      "at": [
+       -38.5,
+       23.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_2",
+      "at": [
+       -32.0,
+       43.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_32",
+      "at": [
+       -46.0,
+       57.8
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_8",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_8.glb",
+    "bounds": [
+     32.33,
+     51.83,
+     46.23,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       32.0,
+       98.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_31",
+      "at": [
+       44.1,
+       101.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_9",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_9.glb",
+    "bounds": [
+     -46.23,
+     51.83,
+     -32.33,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       -32.0,
+       98.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_32",
+      "at": [
+       -44.1,
+       101.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_10",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_10.glb",
+    "bounds": [
+     57.71,
+     62.74,
+     70.73,
+     94.59
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_31",
+      "at": [
+       59.8,
+       79.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_11",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_11.glb",
+    "bounds": [
+     -70.73,
+     62.74,
+     -57.71,
+     94.59
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_32",
+      "at": [
+       -59.8,
+       79.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_12",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_12.glb",
+    "bounds": [
+     62.2,
+     92.41,
+     79.04,
+     143.22
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_31",
+      "at": [
+       63.3,
+       119.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       62.1,
+       143.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_13",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_13.glb",
+    "bounds": [
+     -79.04,
+     92.41,
+     -62.2,
+     143.22
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_32",
+      "at": [
+       -63.3,
+       119.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -62.1,
+       143.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_14",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_14.glb",
+    "bounds": [
+     58.83,
+     142.74,
+     106.73,
+     214.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_31",
+      "at": [
+       61.6,
+       144.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       64.1,
+       178.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       83.1,
+       214.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       64.2,
+       213.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_15",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_15.glb",
+    "bounds": [
+     -106.73,
+     142.74,
+     -58.83,
+     214.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_32",
+      "at": [
+       -61.6,
+       144.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -64.1,
+       178.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -83.1,
+       214.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -64.2,
+       213.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_16",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_16.glb",
+    "bounds": [
+     32.33,
+     144.74,
+     54.73,
+     211.7
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       32.1,
+       176.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_31",
+      "at": [
+       48.2,
+       144.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       53.1,
+       177.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       44.5,
+       209.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_17",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_17.glb",
+    "bounds": [
+     -54.73,
+     144.74,
+     -32.33,
+     211.7
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       -32.1,
+       176.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_32",
+      "at": [
+       -48.2,
+       144.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -53.1,
+       177.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -44.5,
+       209.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_18",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_18.glb",
+    "bounds": [
+     61.33,
+     226.74,
+     96.73,
+     287.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       70.8,
+       260.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       88.5,
+       247.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       94.3,
+       286.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       61.1,
+       231.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_19",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_19.glb",
+    "bounds": [
+     -96.73,
+     226.74,
+     -61.33,
+     287.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       -70.8,
+       260.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -88.5,
+       247.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -94.3,
+       286.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -61.1,
+       231.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_20",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_20.glb",
+    "bounds": [
+     72.65,
+     287.74,
+     93.63,
+     327.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       72.9,
+       307.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       94.3,
+       286.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       93.3,
+       307.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_43",
+      "at": [
+       82.0,
+       327.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_21",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_21.glb",
+    "bounds": [
+     -93.63,
+     287.74,
+     -72.65,
+     327.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       -72.9,
+       307.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -94.3,
+       286.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -93.3,
+       307.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_42",
+      "at": [
+       -82.0,
+       327.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_22",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_22.glb",
+    "bounds": [
+     -33.73,
+     335.74,
+     33.73,
+     415.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       0.0,
+       335.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_3",
+      "at": [
+       32.7,
+       382.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_4",
+      "at": [
+       -32.7,
+       382.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_39",
+      "at": [
+       20.1,
+       416.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_40",
+      "at": [
+       -20.1,
+       416.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       -0.0,
+       412.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_23",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_23.glb",
+    "bounds": [
+     99.83,
+     351.74,
+     119.73,
+     398.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_37",
+      "at": [
+       102.5,
+       374.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_24",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_24.glb",
+    "bounds": [
+     -119.73,
+     351.74,
+     -99.83,
+     398.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_38",
+      "at": [
+       -102.5,
+       374.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_25",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_25.glb",
+    "bounds": [
+     68.33,
+     356.74,
+     92.67,
+     390.44
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       68.1,
+       373.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       86.9,
+       373.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_43",
+      "at": [
+       80.3,
+       357.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_26",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_26.glb",
+    "bounds": [
+     -92.67,
+     356.74,
+     -68.33,
+     390.44
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_4",
+      "at": [
+       -68.1,
+       373.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -86.9,
+       373.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_42",
+      "at": [
+       -80.3,
+       357.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_27",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_27.glb",
+    "bounds": [
+     68.33,
+     390.09,
+     85.62,
+     421.34
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       68.1,
+       406.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       81.9,
+       410.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_28",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_28.glb",
+    "bounds": [
+     -85.62,
+     390.09,
+     -68.33,
+     421.34
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_4",
+      "at": [
+       -68.1,
+       406.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -81.9,
+       410.5
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_29",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_29.glb",
+    "bounds": [
+     91.33,
+     398.74,
+     119.73,
+     455.12
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_37",
+      "at": [
+       97.8,
+       417.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_30",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_30.glb",
+    "bounds": [
+     -119.73,
+     398.74,
+     -91.33,
+     455.12
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_38",
+      "at": [
+       -97.8,
+       417.9
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "main_31",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_31.glb",
+    "bounds": [
+     35.02,
+     56.74,
+     64.68,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       33.8,
+       66.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_6",
+      "at": [
+       46.0,
+       57.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_8",
+      "at": [
+       44.1,
+       101.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_10",
+      "at": [
+       59.8,
+       79.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_12",
+      "at": [
+       63.3,
+       119.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_14",
+      "at": [
+       61.6,
+       144.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_16",
+      "at": [
+       48.2,
+       144.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       56.6,
+       145.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_32",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_32.glb",
+    "bounds": [
+     -64.68,
+     56.74,
+     -35.02,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_2",
+      "at": [
+       -33.8,
+       66.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_7",
+      "at": [
+       -46.0,
+       57.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_9",
+      "at": [
+       -44.1,
+       101.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_11",
+      "at": [
+       -59.8,
+       79.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_13",
+      "at": [
+       -63.3,
+       119.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_15",
+      "at": [
+       -61.6,
+       144.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_17",
+      "at": [
+       -48.2,
+       144.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -56.6,
+       145.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_33",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_33.glb",
+    "bounds": [
+     50.83,
+     144.03,
+     66.23,
+     214.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_12",
+      "at": [
+       62.1,
+       143.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_14",
+      "at": [
+       64.1,
+       178.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_16",
+      "at": [
+       53.1,
+       177.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_31",
+      "at": [
+       56.6,
+       145.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       64.4,
+       214.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       59.1,
+       211.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_34",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_34.glb",
+    "bounds": [
+     -66.23,
+     144.03,
+     -50.83,
+     214.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_13",
+      "at": [
+       -62.1,
+       143.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_15",
+      "at": [
+       -64.1,
+       178.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_17",
+      "at": [
+       -53.1,
+       177.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_32",
+      "at": [
+       -56.6,
+       145.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -64.4,
+       214.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -59.1,
+       211.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_35",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_35.glb",
+    "bounds": [
+     61.33,
+     214.74,
+     106.73,
+     286.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_14",
+      "at": [
+       83.1,
+       214.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_18",
+      "at": [
+       88.5,
+       247.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_20",
+      "at": [
+       94.3,
+       286.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       64.4,
+       214.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       101.5,
+       286.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_45",
+      "at": [
+       61.4,
+       220.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_36",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_36.glb",
+    "bounds": [
+     -106.73,
+     214.74,
+     -61.33,
+     286.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_15",
+      "at": [
+       -83.1,
+       214.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_19",
+      "at": [
+       -88.5,
+       247.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_21",
+      "at": [
+       -94.3,
+       286.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -64.4,
+       214.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -101.5,
+       286.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_44",
+      "at": [
+       -61.4,
+       220.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_37",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_37.glb",
+    "bounds": [
+     68.33,
+     286.74,
+     107.73,
+     436.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       68.1,
+       428.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_18",
+      "at": [
+       94.3,
+       286.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_20",
+      "at": [
+       93.3,
+       307.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_23",
+      "at": [
+       102.5,
+       374.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_25",
+      "at": [
+       86.9,
+       373.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_27",
+      "at": [
+       81.9,
+       410.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_29",
+      "at": [
+       97.8,
+       417.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       101.5,
+       286.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_43",
+      "at": [
+       92.5,
+       344.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_38",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_38.glb",
+    "bounds": [
+     -107.73,
+     286.74,
+     -68.33,
+     436.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_4",
+      "at": [
+       -68.1,
+       428.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_19",
+      "at": [
+       -94.3,
+       286.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_21",
+      "at": [
+       -93.3,
+       307.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_24",
+      "at": [
+       -102.5,
+       374.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_26",
+      "at": [
+       -86.9,
+       373.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_28",
+      "at": [
+       -81.9,
+       410.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_30",
+      "at": [
+       -97.8,
+       417.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -101.5,
+       286.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_42",
+      "at": [
+       -92.5,
+       344.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_39",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_39.glb",
+    "bounds": [
+     4.32,
+     416.74,
+     26.73,
+     464.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       24.8,
+       433.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_5",
+      "at": [
+       14.2,
+       460.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       20.1,
+       416.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       18.8,
+       440.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_40",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_40.glb",
+    "bounds": [
+     -26.73,
+     416.74,
+     -4.32,
+     464.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_4",
+      "at": [
+       -24.8,
+       433.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_5",
+      "at": [
+       -14.2,
+       460.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       -20.1,
+       416.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_41",
+      "at": [
+       -18.8,
+       440.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_41",
+    "kind": "core",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_41.glb",
+    "bounds": [
+     -23.73,
+     410.74,
+     23.73,
+     459.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "main_3",
+      "at": [
+       23.5,
+       432.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_4",
+      "at": [
+       -23.5,
+       432.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_5",
+      "at": [
+       0.0,
+       459.7
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_22",
+      "at": [
+       -0.0,
+       412.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_39",
+      "at": [
+       18.8,
+       440.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_40",
+      "at": [
+       -18.8,
+       440.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_42",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_42.glb",
+    "bounds": [
+     -91.2,
+     327.54,
+     -63.24,
+     357.2
+    ],
+    "lift": "Lift A",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       -67.4,
+       330.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_4",
+      "at": [
+       -64.9,
+       347.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_21",
+      "at": [
+       -82.0,
+       327.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_26",
+      "at": [
+       -80.3,
+       357.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_38",
+      "at": [
+       -92.5,
+       344.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_43",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_43.glb",
+    "bounds": [
+     63.24,
+     327.54,
+     91.2,
+     357.2
+    ],
+    "lift": "Lift B",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       67.4,
+       330.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_3",
+      "at": [
+       64.9,
+       347.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_20",
+      "at": [
+       82.0,
+       327.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_25",
+      "at": [
+       80.3,
+       357.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_37",
+      "at": [
+       92.5,
+       344.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_44",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_44.glb",
+    "bounds": [
+     -62.2,
+     208.8,
+     -32.33,
+     236.14
+    ],
+    "lift": "Lift C",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       -47.5,
+       236.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_2",
+      "at": [
+       -33.4,
+       222.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_15",
+      "at": [
+       -64.2,
+       213.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_17",
+      "at": [
+       -44.5,
+       209.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_19",
+      "at": [
+       -61.1,
+       231.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_34",
+      "at": [
+       -59.1,
+       211.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_36",
+      "at": [
+       -61.4,
+       220.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "main_45",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/main/main_45.glb",
+    "bounds": [
+     32.33,
+     208.8,
+     62.2,
+     236.14
+    ],
+    "lift": "Lift D",
+    "doors": [
+     {
+      "to": "main_1",
+      "at": [
+       47.5,
+       236.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_2",
+      "at": [
+       33.4,
+       222.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_14",
+      "at": [
+       64.2,
+       213.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_16",
+      "at": [
+       44.5,
+       209.9
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_18",
+      "at": [
+       61.1,
+       231.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "main_33",
+      "at": [
+       59.1,
+       211.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "main_35",
+      "at": [
+       61.4,
+       220.1
+      ],
+      "w": 12.0
+     }
+    ]
+   }
+  ],
+  "lower": [
+   {
+    "id": "lower_0",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_0.glb",
+    "bounds": [
+     -57.98,
+     221.65,
+     57.98,
+     334.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_1",
+      "at": [
+       0.0,
+       334.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_11",
+      "at": [
+       18.5,
+       226.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_12",
+      "at": [
+       -18.5,
+       226.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_19",
+      "at": [
+       -0.0,
+       223.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_22",
+      "at": [
+       53.4,
+       295.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_23",
+      "at": [
+       -53.4,
+       295.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_28",
+      "at": [
+       -59.0,
+       331.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_29",
+      "at": [
+       59.0,
+       331.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_30",
+      "at": [
+       -38.3,
+       236.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_31",
+      "at": [
+       38.3,
+       236.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_1",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_1.glb",
+    "bounds": [
+     -74.94,
+     334.74,
+     74.94,
+     400.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       0.0,
+       334.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_2",
+      "at": [
+       43.5,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_3",
+      "at": [
+       -43.5,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       -0.0,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_28",
+      "at": [
+       -62.4,
+       344.9
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_29",
+      "at": [
+       62.4,
+       344.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_2",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_2.glb",
+    "bounds": [
+     12.54,
+     400.74,
+     74.94,
+     449.74
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_1",
+      "at": [
+       43.5,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       22.2,
+       423.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_25",
+      "at": [
+       33.2,
+       447.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       23.2,
+       428.8
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_3",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_3.glb",
+    "bounds": [
+     -74.94,
+     400.74,
+     -12.54,
+     449.74
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_1",
+      "at": [
+       -43.5,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       -22.2,
+       423.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_26",
+      "at": [
+       -33.2,
+       447.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       -23.2,
+       428.8
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_4",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_4.glb",
+    "bounds": [
+     -25.25,
+     459.41,
+     25.25,
+     488.05
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_15",
+      "at": [
+       0.0,
+       486.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       0.0,
+       456.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_25",
+      "at": [
+       23.5,
+       458.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_26",
+      "at": [
+       -23.5,
+       458.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       0.0,
+       460.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_32",
+      "at": [
+       -6.1,
+       462.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_33",
+      "at": [
+       6.1,
+       462.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_5",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_5.glb",
+    "bounds": [
+     6.54,
+     -31.05,
+     63.96,
+     104.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_19",
+      "at": [
+       6.3,
+       36.8
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_6",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_6.glb",
+    "bounds": [
+     -63.96,
+     -31.05,
+     -6.54,
+     104.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_19",
+      "at": [
+       -6.3,
+       36.8
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_7",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_7.glb",
+    "bounds": [
+     6.04,
+     104.74,
+     64.94,
+     192.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_19",
+      "at": [
+       6.1,
+       148.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_20",
+      "at": [
+       54.7,
+       148.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_8",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_8.glb",
+    "bounds": [
+     -64.94,
+     104.74,
+     -6.04,
+     192.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_19",
+      "at": [
+       -6.1,
+       148.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_21",
+      "at": [
+       -54.7,
+       148.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_9",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_9.glb",
+    "bounds": [
+     58.54,
+     107.74,
+     73.94,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_20",
+      "at": [
+       66.0,
+       141.7
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_10",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_10.glb",
+    "bounds": [
+     -73.94,
+     107.74,
+     -58.54,
+     145.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_21",
+      "at": [
+       -66.0,
+       141.7
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_11",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_11.glb",
+    "bounds": [
+     9.04,
+     192.74,
+     42.94,
+     229.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       18.5,
+       226.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_19",
+      "at": [
+       8.9,
+       208.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_31",
+      "at": [
+       34.9,
+       217.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_12",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_12.glb",
+    "bounds": [
+     -42.94,
+     192.74,
+     -9.04,
+     229.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       -18.5,
+       226.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_19",
+      "at": [
+       -8.9,
+       208.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_30",
+      "at": [
+       -34.9,
+       217.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_13",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_13.glb",
+    "bounds": [
+     108.47,
+     208.74,
+     160.15,
+     475.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_22",
+      "at": [
+       122.6,
+       295.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_14",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_14.glb",
+    "bounds": [
+     -160.15,
+     208.74,
+     -108.47,
+     475.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_23",
+      "at": [
+       -122.6,
+       295.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_15",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_15.glb",
+    "bounds": [
+     -24.24,
+     486.13,
+     24.24,
+     551.64
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_4",
+      "at": [
+       0.0,
+       486.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_16",
+      "at": [
+       -0.0,
+       551.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_34",
+      "at": [
+       0.0,
+       486.8
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_16",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_16.glb",
+    "bounds": [
+     -16.42,
+     549.74,
+     16.42,
+     559.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_15",
+      "at": [
+       -0.0,
+       551.0
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_35",
+      "at": [
+       16.4,
+       549.7
+      ],
+      "w": 6.0
+     },
+     {
+      "to": "lower_36",
+      "at": [
+       -16.4,
+       549.7
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_17",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_17.glb",
+    "bounds": [
+     58.54,
+     494.74,
+     87.21,
+     549.92
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_25",
+      "at": [
+       68.5,
+       497.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_35",
+      "at": [
+       61.2,
+       531.1
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_18",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_18.glb",
+    "bounds": [
+     -87.21,
+     494.74,
+     -58.54,
+     549.92
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_26",
+      "at": [
+       -68.5,
+       497.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_36",
+      "at": [
+       -61.2,
+       531.1
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_19",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_19.glb",
+    "bounds": [
+     -8.94,
+     -31.26,
+     8.94,
+     223.85
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       -0.0,
+       223.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_5",
+      "at": [
+       6.3,
+       36.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_6",
+      "at": [
+       -6.3,
+       36.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_7",
+      "at": [
+       6.1,
+       148.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_8",
+      "at": [
+       -6.1,
+       148.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_11",
+      "at": [
+       8.9,
+       208.4
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_12",
+      "at": [
+       -8.9,
+       208.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_20",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_20.glb",
+    "bounds": [
+     46.96,
+     136.74,
+     68.94,
+     159.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_7",
+      "at": [
+       54.7,
+       148.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_9",
+      "at": [
+       66.0,
+       141.7
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_21",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_21.glb",
+    "bounds": [
+     -68.94,
+     136.74,
+     -46.96,
+     159.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_8",
+      "at": [
+       -54.7,
+       148.2
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_10",
+      "at": [
+       -66.0,
+       141.7
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_22",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_22.glb",
+    "bounds": [
+     52.55,
+     286.74,
+     122.94,
+     303.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       53.4,
+       295.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_13",
+      "at": [
+       122.6,
+       295.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_23",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_23.glb",
+    "bounds": [
+     -122.94,
+     286.74,
+     -52.55,
+     303.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       -53.4,
+       295.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_14",
+      "at": [
+       -122.6,
+       295.2
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_24",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_24.glb",
+    "bounds": [
+     -27.42,
+     400.74,
+     27.42,
+     453.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_1",
+      "at": [
+       -0.0,
+       400.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_2",
+      "at": [
+       22.2,
+       423.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_3",
+      "at": [
+       -22.2,
+       423.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_4",
+      "at": [
+       0.0,
+       456.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_25",
+      "at": [
+       25.9,
+       451.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_26",
+      "at": [
+       -25.9,
+       451.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       0.0,
+       428.4
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_25",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_25.glb",
+    "bounds": [
+     24.0,
+     444.79,
+     82.46,
+     500.82
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_2",
+      "at": [
+       33.2,
+       447.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_4",
+      "at": [
+       23.5,
+       458.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_17",
+      "at": [
+       68.5,
+       497.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       25.9,
+       451.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_26",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_26.glb",
+    "bounds": [
+     -82.46,
+     444.79,
+     -24.0,
+     500.82
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_3",
+      "at": [
+       -33.2,
+       447.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_4",
+      "at": [
+       -23.5,
+       458.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_18",
+      "at": [
+       -68.5,
+       497.7
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       -25.9,
+       451.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_27",
+    "kind": "core",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_27.glb",
+    "bounds": [
+     -23.44,
+     410.24,
+     23.44,
+     459.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_2",
+      "at": [
+       23.2,
+       428.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_3",
+      "at": [
+       -23.2,
+       428.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_4",
+      "at": [
+       0.0,
+       460.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_24",
+      "at": [
+       0.0,
+       428.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_32",
+      "at": [
+       -5.5,
+       459.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_33",
+      "at": [
+       5.5,
+       459.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_28",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_28.glb",
+    "bounds": [
+     -91.2,
+     326.8,
+     -60.8,
+     357.2
+    ],
+    "lift": "Lift A",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       -59.0,
+       331.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_1",
+      "at": [
+       -62.4,
+       344.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_29",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_29.glb",
+    "bounds": [
+     60.8,
+     326.8,
+     91.2,
+     357.2
+    ],
+    "lift": "Lift B",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       59.0,
+       331.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_1",
+      "at": [
+       62.4,
+       344.9
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_30",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_30.glb",
+    "bounds": [
+     -62.2,
+     208.8,
+     -31.8,
+     239.2
+    ],
+    "lift": "Lift C",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       -38.3,
+       236.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_12",
+      "at": [
+       -34.9,
+       217.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_31",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_31.glb",
+    "bounds": [
+     31.8,
+     208.8,
+     62.2,
+     239.2
+    ],
+    "lift": "Lift D",
+    "doors": [
+     {
+      "to": "lower_0",
+      "at": [
+       38.3,
+       236.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_11",
+      "at": [
+       34.9,
+       217.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower_32",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_32.glb",
+    "bounds": [
+     -11.98,
+     458.04,
+     0.4,
+     463.35
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_4",
+      "at": [
+       -6.1,
+       462.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       -5.5,
+       459.1
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_34",
+      "at": [
+       -0.2,
+       463.4
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_33",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_33.glb",
+    "bounds": [
+     -0.4,
+     458.04,
+     11.98,
+     463.35
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_4",
+      "at": [
+       6.1,
+       462.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower_27",
+      "at": [
+       5.5,
+       459.1
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower_34",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_34.glb",
+    "bounds": [
+     -3.18,
+     463.33,
+     3.0,
+     486.84
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_15",
+      "at": [
+       0.0,
+       486.8
+      ],
+      "w": 6.0
+     },
+     {
+      "to": "lower_32",
+      "at": [
+       -0.2,
+       463.4
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_35",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_35.glb",
+    "bounds": [
+     15.26,
+     528.3,
+     62.4,
+     552.51
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_16",
+      "at": [
+       16.4,
+       549.7
+      ],
+      "w": 6.0
+     },
+     {
+      "to": "lower_17",
+      "at": [
+       61.2,
+       531.1
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower_36",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower/lower_36.glb",
+    "bounds": [
+     -62.4,
+     528.3,
+     -15.26,
+     552.51
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower_16",
+      "at": [
+       -16.4,
+       549.7
+      ],
+      "w": 6.0
+     },
+     {
+      "to": "lower_18",
+      "at": [
+       -61.2,
+       531.1
+      ],
+      "w": 6.0
+     }
+    ]
+   }
+  ],
+  "lower2": [
+   {
+    "id": "lower2_0",
+    "kind": "mech",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_0.glb",
+    "bounds": [
+     -60.09,
+     396.72,
+     60.09,
+     537.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_12",
+      "at": [
+       62.1,
+       428.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_13",
+      "at": [
+       -62.1,
+       428.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_14",
+      "at": [
+       61.0,
+       493.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_15",
+      "at": [
+       -61.0,
+       493.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       -0.0,
+       404.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_22",
+      "at": [
+       60.9,
+       454.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_23",
+      "at": [
+       -60.9,
+       454.3
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_1",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_1.glb",
+    "bounds": [
+     -23.26,
+     12.6,
+     23.26,
+     42.43
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       0.0,
+       40.8
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_2",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_2.glb",
+    "bounds": [
+     5.19,
+     58.74,
+     68.09,
+     192.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       13.3,
+       114.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_3",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_3.glb",
+    "bounds": [
+     -68.09,
+     58.74,
+     -5.19,
+     192.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       -13.3,
+       114.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_4",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_4.glb",
+    "bounds": [
+     64.69,
+     242.74,
+     94.07,
+     298.17
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_18",
+      "at": [
+       64.5,
+       272.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_5",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_5.glb",
+    "bounds": [
+     -94.07,
+     242.74,
+     -64.69,
+     298.17
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_19",
+      "at": [
+       -64.5,
+       272.1
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_6",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_6.glb",
+    "bounds": [
+     9.69,
+     352.24,
+     37.09,
+     378.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_20",
+      "at": [
+       19.1,
+       360.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       29.1,
+       371.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       33.3,
+       353.4
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_7",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_7.glb",
+    "bounds": [
+     -37.09,
+     352.24,
+     -9.69,
+     378.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_20",
+      "at": [
+       -19.1,
+       360.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       -29.1,
+       371.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       -17.9,
+       355.9
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_8",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_8.glb",
+    "bounds": [
+     63.69,
+     358.74,
+     88.09,
+     379.0
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_21",
+      "at": [
+       71.1,
+       372.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_26",
+      "at": [
+       76.1,
+       358.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_9",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_9.glb",
+    "bounds": [
+     -88.09,
+     358.74,
+     -63.69,
+     379.0
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_21",
+      "at": [
+       -71.1,
+       372.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_25",
+      "at": [
+       -76.1,
+       358.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_10",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_10.glb",
+    "bounds": [
+     66.69,
+     389.74,
+     88.09,
+     407.64
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_21",
+      "at": [
+       75.9,
+       398.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_11",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_11.glb",
+    "bounds": [
+     -88.09,
+     389.74,
+     -66.69,
+     407.64
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_21",
+      "at": [
+       -75.9,
+       398.3
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_12",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_12.glb",
+    "bounds": [
+     63.69,
+     420.86,
+     88.09,
+     437.64
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       62.1,
+       428.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       74.3,
+       422.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_22",
+      "at": [
+       76.9,
+       436.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_13",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_13.glb",
+    "bounds": [
+     -88.09,
+     420.86,
+     -63.69,
+     437.64
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       -62.1,
+       428.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       -74.3,
+       422.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_23",
+      "at": [
+       -76.9,
+       436.6
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_14",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_14.glb",
+    "bounds": [
+     61.69,
+     446.43,
+     89.09,
+     529.95
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       61.0,
+       493.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_22",
+      "at": [
+       74.0,
+       458.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_15",
+    "kind": "pilot",
+    "height": 8.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_15.glb",
+    "bounds": [
+     -89.09,
+     446.43,
+     -61.69,
+     529.95
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       -61.0,
+       493.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_23",
+      "at": [
+       -74.0,
+       458.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_16",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_16.glb",
+    "bounds": [
+     -56.09,
+     39.96,
+     56.09,
+     215.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_1",
+      "at": [
+       0.0,
+       40.8
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_2",
+      "at": [
+       13.3,
+       114.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_3",
+      "at": [
+       -13.3,
+       114.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_17",
+      "at": [
+       0.0,
+       215.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_27",
+      "at": [
+       -29.9,
+       212.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_28",
+      "at": [
+       29.9,
+       212.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_17",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_17.glb",
+    "bounds": [
+     -31.24,
+     215.38,
+     31.24,
+     243.92
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       0.0,
+       215.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_24",
+      "at": [
+       0.0,
+       242.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_27",
+      "at": [
+       -30.7,
+       225.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_28",
+      "at": [
+       30.7,
+       225.6
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_18",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_18.glb",
+    "bounds": [
+     40.69,
+     238.74,
+     64.09,
+     301.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_4",
+      "at": [
+       64.5,
+       272.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_24",
+      "at": [
+       39.9,
+       279.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_28",
+      "at": [
+       49.7,
+       239.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_19",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_19.glb",
+    "bounds": [
+     -64.09,
+     238.74,
+     -40.69,
+     301.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_5",
+      "at": [
+       -64.5,
+       272.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_24",
+      "at": [
+       -39.9,
+       279.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_27",
+      "at": [
+       -49.7,
+       239.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_20",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_20.glb",
+    "bounds": [
+     -57.09,
+     322.9,
+     57.09,
+     379.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_6",
+      "at": [
+       19.1,
+       360.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_7",
+      "at": [
+       -19.1,
+       360.5
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       -0.0,
+       359.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_24",
+      "at": [
+       -0.0,
+       323.2
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_25",
+      "at": [
+       -58.9,
+       342.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_26",
+      "at": [
+       58.9,
+       342.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_6",
+      "at": [
+       33.3,
+       353.4
+      ],
+      "w": 6.0
+     },
+     {
+      "to": "lower2_7",
+      "at": [
+       -17.9,
+       355.9
+      ],
+      "w": 6.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_21",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_21.glb",
+    "bounds": [
+     -92.09,
+     348.22,
+     92.09,
+     426.34
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       -0.0,
+       404.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_6",
+      "at": [
+       29.1,
+       371.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_7",
+      "at": [
+       -29.1,
+       371.1
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_8",
+      "at": [
+       71.1,
+       372.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_9",
+      "at": [
+       -71.1,
+       372.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_10",
+      "at": [
+       75.9,
+       398.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_11",
+      "at": [
+       -75.9,
+       398.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_12",
+      "at": [
+       74.3,
+       422.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_13",
+      "at": [
+       -74.3,
+       422.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       -0.0,
+       359.4
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_25",
+      "at": [
+       -64.0,
+       356.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_26",
+      "at": [
+       64.0,
+       356.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_22",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_22.glb",
+    "bounds": [
+     61.69,
+     436.74,
+     92.09,
+     471.85
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       60.9,
+       454.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_12",
+      "at": [
+       76.9,
+       436.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_14",
+      "at": [
+       74.0,
+       458.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_23",
+    "kind": "hall",
+    "height": 12.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_23.glb",
+    "bounds": [
+     -92.09,
+     436.74,
+     -61.69,
+     471.85
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_0",
+      "at": [
+       -60.9,
+       454.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_13",
+      "at": [
+       -76.9,
+       436.6
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_15",
+      "at": [
+       -74.0,
+       458.4
+      ],
+      "w": 4.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_24",
+    "kind": "core",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_24.glb",
+    "bounds": [
+     -40.16,
+     242.24,
+     40.16,
+     323.14
+    ],
+    "lift": "",
+    "doors": [
+     {
+      "to": "lower2_17",
+      "at": [
+       0.0,
+       242.8
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_18",
+      "at": [
+       39.9,
+       279.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_19",
+      "at": [
+       -39.9,
+       279.3
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       -0.0,
+       323.2
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_25",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_25.glb",
+    "bounds": [
+     -91.2,
+     326.8,
+     -60.8,
+     357.2
+    ],
+    "lift": "Lift A",
+    "doors": [
+     {
+      "to": "lower2_9",
+      "at": [
+       -76.1,
+       358.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       -58.9,
+       342.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       -64.0,
+       356.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_26",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_26.glb",
+    "bounds": [
+     60.8,
+     326.8,
+     91.2,
+     357.2
+    ],
+    "lift": "Lift B",
+    "doors": [
+     {
+      "to": "lower2_8",
+      "at": [
+       76.1,
+       358.3
+      ],
+      "w": 4.0
+     },
+     {
+      "to": "lower2_20",
+      "at": [
+       58.9,
+       342.5
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_21",
+      "at": [
+       64.0,
+       356.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_27",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_27.glb",
+    "bounds": [
+     -62.2,
+     208.8,
+     -31.8,
+     239.2
+    ],
+    "lift": "Lift C",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       -29.9,
+       212.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_17",
+      "at": [
+       -30.7,
+       225.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_19",
+      "at": [
+       -49.7,
+       239.0
+      ],
+      "w": 12.0
+     }
+    ]
+   },
+   {
+    "id": "lower2_28",
+    "kind": "lift",
+    "height": 24.0,
+    "glb": "assets/ships/imperium_capital_v2/lower2/lower2_28.glb",
+    "bounds": [
+     31.8,
+     208.8,
+     62.2,
+     239.2
+    ],
+    "lift": "Lift D",
+    "doors": [
+     {
+      "to": "lower2_16",
+      "at": [
+       29.9,
+       212.0
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_17",
+      "at": [
+       30.7,
+       225.6
+      ],
+      "w": 12.0
+     },
+     {
+      "to": "lower2_18",
+      "at": [
+       49.7,
+       239.0
+      ],
+      "w": 12.0
+     }
+    ]
+   }
+  ]
+ }
+}
