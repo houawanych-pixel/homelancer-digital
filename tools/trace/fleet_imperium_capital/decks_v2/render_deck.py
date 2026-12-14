@@ -36,9 +36,9 @@ for r in man["decks"][deck]:
     for o in bpy.context.selected_objects:
         if o.type != "MESH": continue
         nm = o.name.lower()
-        if "ceiling" in nm: o.hide_render = True; continue
-        o.data.materials.clear()
-        o.data.materials.append(M_FLOOR[r["kind"]] if "floor" in nm else M_WALL)
+        if "ceiling" in nm or "catwalk" in nm: o.hide_render = True; continue
+        for i, m in enumerate(o.data.materials):
+            if m and m.name.startswith("imperium_trim"): o.data.materials[i] = M_WALL
         objs.append(o)
 
 pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
