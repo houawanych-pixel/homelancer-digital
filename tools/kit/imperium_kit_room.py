@@ -24,7 +24,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../.."))
 PLANS = os.path.join(REPO, "tools/trace/fleet_imperium_capital/decks_v2")
-OUT = os.path.join(REPO, "assets/ships/imperium_capital_v2")
+OUT = os.environ.get("HL_KIT_OUT", os.path.join(REPO, "assets/ships/imperium_capital_v2"))   # a staging folder while a long build runs
 RENDER = "--render" in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
