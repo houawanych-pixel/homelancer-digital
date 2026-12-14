@@ -13864,6 +13864,15 @@ func _cam_clip(rel: Vector3) -> Vector3:
 				break
 		var rb := _ray_blocks(pivot, c)
 		if rb[0] != null: f = minf(f, pivot.distance_to(rb[1]) / full)
+		# v13.510 (owner, Dec 14: the whole screen went white for a moment): the camera swung into a white city
+		# tower. It stops in front of tower walls too (not inside a blown hole, not in the tower you are inside).
+		var tbk: Node = tower_break if is_instance_valid(tower_break) else null
+		for bx: AABB in tower_solids:
+			if not bx.grow(full + 2.0).has_point(pivot) or bx.has_point(pivot): continue
+			var hp = bx.grow(Data.CAM_CLEAR).intersects_segment(pivot, c)
+			if hp == null: continue
+			if tbk != null and not tbk.cuts.is_empty() and tbk.passable(hp): continue
+			f = minf(f, pivot.distance_to(hp) / full)
 	if boarding:   # v12.0 (owner: "the camera goes outside the wall"): inside, the camera stops at the walls, roof and deck
 		var nb := 20
 		for i in range(1, nb + 1):
