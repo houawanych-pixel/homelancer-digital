@@ -403,6 +403,7 @@ func _check_collapse(ti: int) -> void:
 		while yb < hi_y:
 			var cs := _cut_shape(t["parts"], t["live"], yb)
 			if float(cs[0]) >= Data.TOWER_COLLAPSE_FRAC:
+				if OS.has_environment("HL_TOWERBREAK"): print("[towerbreak] tower %d wall gone %.2f at y %.0f: collapse" % [ti, float(cs[0]), yb])
 				_collapse(ti, maxf(lo_y, yb - Data.BLOCK_MIN * 0.5))
 				return
 			yb += Data.BLOCK_MIN
@@ -510,11 +511,23 @@ func _drop_unsupported(ti: int) -> void:
 	var t: Dictionary = towers[ti]
 	var ps: Array = t["parts"]
 	var lv: Array = t["live"]
-	var ok := {}
-	var cen2: Vector2 = t["centre"]
+	var now := _held(ps, lv)
+	var all_live: Array = []
+	for i in ps.size(): all_live.append(true)
+	var built := _held(ps, all_live)   # (parts the city itself built hanging off nothing are left as they are)
+	var drop: Array = []
 	for i in ps.size():
-		if lv[i] and (ps[i] as AABB).position.y <= _ground_y((ps[i] as AABB).get_center().x, (ps[i] as AABB).get_center().z) + 1.5:
-			ok[i] = true
+		if lv[i] and not now.has(i) and built.has(i): drop.append(i)
+	if drop.is_empty(): return
+	_drop_parts(ti, drop)
+
+## Which parts stand: on the ground, on a standing part right under them, or fixed to the side of one (the same
+## heights, faces touching).
+func _held(ps: Array, lv: Array) -> Dictionary:
+	var ok := {}
+	for i in ps.size():
+		var a: AABB = ps[i]
+		if lv[i] and a.position.y <= _ground_y(a.get_center().x, a.get_center().z) + 1.5: ok[i] = true
 	var grew := true
 	while grew:
 		grew = false
@@ -523,21 +536,22 @@ func _drop_unsupported(ti: int) -> void:
 			var a: AABB = ps[i]
 			for j in ok.keys():
 				var b: AABB = ps[j]
-				var touch_y := absf(b.end.y - a.position.y) < 1.2 or (b.position.y < a.position.y and b.end.y > a.position.y)
 				var over := a.position.x < b.end.x and a.end.x > b.position.x and a.position.z < b.end.z and a.end.z > b.position.z
-				if touch_y and over:
+				var on_top := over and (absf(b.end.y - a.position.y) < 1.2 or (b.position.y < a.position.y and b.end.y > a.position.y))
+				var ya := maxf(a.position.y, b.position.y)
+				var yb := minf(a.end.y, b.end.y)
+				var g := a.grow(1.0)
+				var side := yb - ya > 2.0 and g.position.x < b.end.x and g.end.x > b.position.x and g.position.z < b.end.z and g.end.z > b.position.z
+				if on_top or side:
 					ok[i] = true
 					grew = true
 					break
-	var drop: Array = []
-	for i in ps.size():
-		if lv[i] and not ok.has(i): drop.append(i)
-	if drop.is_empty(): return
-	_drop_parts(ti, drop)
+	return ok
 
 ## v13.508: the given parts of tower ti fall as one piece and tip over away from the tower's middle.
 func _drop_parts(ti: int, idx: Array) -> void:
 	var t: Dictionary = towers[ti]
+	if OS.has_environment("HL_TOWERBREAK"): print("[towerbreak] tower %d drops %d unsupported parts" % [ti, idx.size()])
 	_tone_col = t["col"]
 	var ps: Array = t["parts"]
 	var lv: Array = t["live"]
