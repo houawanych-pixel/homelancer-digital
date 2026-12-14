@@ -13981,6 +13981,16 @@ func _spark(at: Vector3, col: Color, size: float, life := 0.3) -> void:
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	# v13.508 (owner, Dec 14: the screen went all white when a tower top landed near him): a flash right on top of the
+	# camera is a camera-sized white card over the whole view. Close to the camera it is drawn smaller and dimmer, so you
+	# see the blast round you, not a white screen.
+	var cam3 := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam3 != null:
+		var dcam := cam3.global_position.distance_to(at)
+		if dcam < size * Data.FLASH_NEAR:
+			var k := clampf(dcam / (size * Data.FLASH_NEAR), 0.08, 1.0)
+			size *= k
+			col = Color(col.r * k, col.g * k, col.b * k, col.a)
 	(mi.material_override as StandardMaterial3D).albedo_color = col
 	mi.global_position = at
 	mi.scale = Vector3.ONE * size

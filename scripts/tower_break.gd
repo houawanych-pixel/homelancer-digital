@@ -35,6 +35,8 @@ var last_pieces := 0          # (tests) chunks it was given
 var crumbled := 0             # (tests) chunks shed while dropping
 var merged := 0               # (tests) settled pieces merged into the rubble object
 var landed := 0               # (tests) falling tops that burst on the ground
+var _hit_at := Vector4(0, 0, 0, -1)
+var fell_loose := 0           # (tests) v13.508 hanging blocks that fell because nothing held them
 var _mm: MultiMeshInstance3D
 var rubble: Array = []        # v13.472: settled pieces merged into one object: [{x: Transform3D, c: Color, life}]
 var _rm: MultiMeshInstance3D
@@ -344,7 +346,10 @@ func hit(p: Vector3, kind: String) -> bool:
 	if cuts.size() > Data.TOWER_CUTS_MAX: cuts.remove_at(0)
 	_push_cuts()
 	_dirty = true
+	_hit_at = Vector4(p.x, p.y, p.z, r)
 	for ti in touched: _check_collapse(ti)
+	for ti in touched: _drop_unsupported(ti)
+	_settle_vox(p, r)
 	return true
 
 ## The block's colour: the tower's own look at that spot. v13.472 (owner, Dec 12: "why are they so colourful? they
@@ -379,6 +384,28 @@ func _own_colour(tw: Dictionary) -> Color:
 func _check_collapse(ti: int) -> void:
 	var t: Dictionary = towers[ti]
 	if t["fallen"]: return
+	# v13.508 (owner, Dec 14: "there's parts floating in the air after I already destroyed the base ... everything should
+	# be tumbling down, tipping over"): besides the count of blocks knocked out, look at what is really left of the wall
+	# at every height: where the holes (wherever they came from, how many shots) have taken most of the wall round the
+	# tower, it comes down from there.
+	var lo_y := INF
+	var hi_y := -INF
+	for i in (t["parts"] as Array).size():
+		if not t["live"][i]: continue
+		lo_y = minf(lo_y, (t["parts"][i] as AABB).position.y)
+		hi_y = maxf(hi_y, (t["parts"][i] as AABB).end.y)
+	# (only the heights this shot could have changed: round the last hit)
+	if _hit_at.w > 0.0:
+		lo_y = maxf(lo_y, _hit_at.y - _hit_at.w * 1.2)
+		hi_y = minf(hi_y, _hit_at.y + _hit_at.w * 1.2)
+	if lo_y < hi_y:
+		var yb := lo_y + Data.BLOCK_MIN * 0.5
+		while yb < hi_y:
+			var cs := _cut_shape(t["parts"], t["live"], yb)
+			if float(cs[0]) >= Data.TOWER_COLLAPSE_FRAC:
+				_collapse(ti, maxf(lo_y, yb - Data.BLOCK_MIN * 0.5))
+				return
+			yb += Data.BLOCK_MIN
 	var ps: Array = t["parts"]
 	var lv: Array = t["live"]
 	var s: float = Data.TOWER_VOXEL
@@ -476,6 +503,158 @@ func _collapse(ti: int, y: float) -> void:
 	last_pieces = pieces
 	falling.append({"node": node, "vel": Vector3.ZERO, "ang": 0.0, "spin": 0.05 if mode == "tip" else 0.0, "axis": Vector3(dir.y, 0, -dir.x).normalized(),
 		"cells": cells, "cols": cols, "t": 0.0, "tower": ti, "mode": mode, "pieces": pieces, "shed": 0.0, "lean": dir})
+
+## v13.508: a part still standing must stand on something: the ground, or another standing part right under it. Parts
+## left with nothing under them (the part below fell, or the floor they sat on is gone) come down and tip over.
+func _drop_unsupported(ti: int) -> void:
+	var t: Dictionary = towers[ti]
+	var ps: Array = t["parts"]
+	var lv: Array = t["live"]
+	var ok := {}
+	var cen2: Vector2 = t["centre"]
+	for i in ps.size():
+		if lv[i] and (ps[i] as AABB).position.y <= _ground_y((ps[i] as AABB).get_center().x, (ps[i] as AABB).get_center().z) + 1.5:
+			ok[i] = true
+	var grew := true
+	while grew:
+		grew = false
+		for i in ps.size():
+			if not lv[i] or ok.has(i): continue
+			var a: AABB = ps[i]
+			for j in ok.keys():
+				var b: AABB = ps[j]
+				var touch_y := absf(b.end.y - a.position.y) < 1.2 or (b.position.y < a.position.y and b.end.y > a.position.y)
+				var over := a.position.x < b.end.x and a.end.x > b.position.x and a.position.z < b.end.z and a.end.z > b.position.z
+				if touch_y and over:
+					ok[i] = true
+					grew = true
+					break
+	var drop: Array = []
+	for i in ps.size():
+		if lv[i] and not ok.has(i): drop.append(i)
+	if drop.is_empty(): return
+	_drop_parts(ti, drop)
+
+## v13.508: the given parts of tower ti fall as one piece and tip over away from the tower's middle.
+func _drop_parts(ti: int, idx: Array) -> void:
+	var t: Dictionary = towers[ti]
+	_tone_col = t["col"]
+	var ps: Array = t["parts"]
+	var lv: Array = t["live"]
+	var step: float = Data.TOWER_FALL_BLOCK
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	for i in idx:
+		var a: AABB = ps[i]
+		lo = lo.min(a.position)
+		hi = hi.max(a.end)
+	var pivot := Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
+	var cells: Array = []
+	var cols: Array = []
+	var vol := 0.0
+	for i in idx:
+		var a: AABB = ps[i]
+		vol += a.size.x * a.size.y * a.size.z
+		box_cuts.append([a.position - Vector3(0.6, 0.0, 0.6), a.end + Vector3(0.6, 0.6, 0.6)])
+		var nx := maxi(1, int(round(a.size.x / step)))
+		var nz := maxi(1, int(round(a.size.z / step)))
+		var ny := maxi(1, int(round(a.size.y / step)))
+		for ix in nx:
+			for iy in ny:
+				for iz in nz:
+					if not (ix == 0 or iz == 0 or ix == nx - 1 or iz == nz - 1 or iy == ny - 1 or iy == 0): continue
+					var q := Vector3(a.position.x + (ix + 0.5) * a.size.x / nx, a.position.y + (iy + 0.5) * a.size.y / ny, a.position.z + (iz + 0.5) * a.size.z / nz)
+					cells.append(q - pivot)
+					cols.append(_tone(q, a))
+		lv[i] = false
+		for c in vox.keys():   # its blocks go with it
+			if int(vox[c]["t"]) == ti and a.grow(0.6).has_point(_centre(c)): vox.erase(c)
+	collapsed += 1
+	_dirty = true
+	_push_cuts()
+	_rebuild_solids()
+	if cells.is_empty(): return
+	var node := MultiMeshInstance3D.new()
+	node.name = "FallingPart"
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * step * 0.98
+	bm.material = _mat
+	mm.mesh = bm
+	mm.instance_count = cells.size()
+	for k in cells.size():
+		mm.set_instance_transform(k, Transform3D(Basis(), cells[k]))
+		mm.set_instance_color(k, cols[k])
+	node.multimesh = mm
+	add_child(node)
+	node.position = pivot
+	var away := Vector2(pivot.x, pivot.z) - (t["centre"] as Vector2)
+	var dir := away.normalized() if away.length() > 0.5 else Vector2.from_angle(randf() * TAU)
+	last_mode = "tip"
+	falling.append({"node": node, "vel": Vector3.ZERO, "ang": 0.0, "spin": 0.08, "axis": Vector3(dir.y, 0, -dir.x).normalized(),
+		"cells": cells, "cols": cols, "t": 0.0, "tower": ti, "mode": "tip", "pieces": clampi(int(vol / Data.TOWER_CHUNK_VOL), Data.TOWER_LAND_MIN, Data.TOWER_LAND_PIECES), "shed": 0.0, "lean": dir})
+
+## v13.508: a loose block must hang on to something: standing wall below it or beside it (outside the holes), the
+## ground, or a block that does. Blocks left hanging in the air with nothing holding them fall.
+func _solid_wall_at(q: Vector3, ti: int) -> bool:
+	if q.y <= _ground_y(q.x, q.z) + 0.5: return true
+	if _in_cut(q): return false
+	var t: Dictionary = towers[ti]
+	var s: float = Data.TOWER_VOXEL
+	for i in (t["parts"] as Array).size():
+		if not t["live"][i]: continue
+		var a: AABB = t["parts"][i]
+		if not a.has_point(q): continue
+		var edge := minf(minf(q.x - a.position.x, a.end.x - q.x), minf(q.z - a.position.z, a.end.z - q.z))
+		if edge <= s * 1.01 or q.y >= a.end.y - s: return true
+	return false
+
+func _settle_vox(p: Vector3, r: float) -> void:
+	if vox.is_empty(): return
+	var s: float = Data.TOWER_VOXEL
+	# only round this shot: from just under it to well above it (what it cut loose); cells on the edge of that box
+	# count as held (they join the wall outside it)
+	var lo := _cell(p - Vector3(r * 2.5, r * 1.2, r * 2.5))
+	var hi := _cell(p + Vector3(r * 2.5, Data.TOWER_LOOSE_UP, r * 2.5))
+	var area: Array = []
+	for c in vox:
+		if c.x >= lo.x and c.x <= hi.x and c.y >= lo.y and c.y <= hi.y and c.z >= lo.z and c.z <= hi.z: area.append(c)
+	if area.is_empty(): return
+	var dirs := [Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0)]
+	var held := {}
+	var queue: Array = []
+	for c in area:
+		if c.x == lo.x or c.x == hi.x or c.z == lo.z or c.z == hi.z or c.y == hi.y or c.y == lo.y:
+			held[c] = true
+			queue.append(c)
+			continue
+		var ti: int = vox[c]["t"]
+		var q := _centre(c)
+		for k in 5:   # below or beside (not above: nothing hangs from what is on top of it)
+			var d: Vector3i = dirs[k]
+			if vox.has(c + d): continue
+			if _solid_wall_at(q + Vector3(d) * s, ti):
+				held[c] = true
+				queue.append(c)
+				break
+	while not queue.is_empty():
+		var c: Vector3i = queue.pop_back()
+		for d in dirs:
+			var n: Vector3i = c + d
+			if vox.has(n) and not held.has(n):
+				held[n] = true
+				queue.append(n)
+	var gone := 0
+	for c in area:
+		if held.has(c) or not vox.has(c): continue
+		_throw(_centre(c), vox[c]["c"], _centre(c) + Vector3(randf_range(-1, 1), 2.0, randf_range(-1, 1)), 1.0, 0.25)
+		vox.erase(c)
+		gone += 1
+	if gone > 0:
+		fell_loose += gone
+		_dirty = true
 
 ## Tell the ship's collisions what is left of the towers (space.tower_solids).
 func _rebuild_solids() -> void:
