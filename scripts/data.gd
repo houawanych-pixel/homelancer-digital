@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.511"
+const VERSION := "v13.512"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -842,6 +842,7 @@ const BLOCK_MARGIN := 3.0      # column tops sit this much over the highest grou
 const BLOCK_REGION := 500.0         # region side (m): 10 x 10 regions per 5 km tile, 100 x 100 cells each
 const BLOCK_REGION_REACH := 1       # regions this many squares around yours are built (1 = a 3 x 3 block of 1.5 km)
 const BLOCK_REGION_KEEP := 1        # ...and freed once you are more than this many squares away
+const FAR_GROUND_STEPPED := true  # v13.512 (owner: the block ground showed as a box in smooth land on the way down): the far ground is drawn as big flat-topped blocks (Surface._assemble_stepped)
 # v1.7c (owner): landing pads sit on a floating island of blocks above the ground, so the block ground runs natural
 # right under them (no flattening) and world building never has to step round a city. Later: buildings up there.
 const PAD_ISLAND_RADIUS := 120.0    # island radius (m); the pad itself is 90

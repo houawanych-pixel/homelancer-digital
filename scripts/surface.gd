@@ -1085,7 +1085,7 @@ static func prepare(planet_id: String, tile: int, rows: int) -> bool:
 	job["cols"] = cols2
 	if job["row"] <= n: return false
 	_jobs.erase(key)
-	_mesh_cache[key] = _assemble(hs2, cols2, n, size, step)
+	_mesh_cache[key] = _assemble_stepped(hs2, cols2, n, size, step) if (Data.FAR_GROUND_STEPPED and not botw(planet_id)) else _assemble(hs2, cols2, n, size, step)
 	if _mesh_cache.size() > 6: _mesh_cache.erase(_mesh_cache.keys()[0])   # keep only recent sectors in memory
 	return true
 
@@ -1130,6 +1130,113 @@ static func _assemble(hs: PackedFloat32Array, cols: PackedColorArray, n: int, si
 	return m
 
 static var _idx_cache: PackedInt32Array
+## v13.512 (owner: "when I come in I can see the box on one screen and it's not in the other screens ... I thought the
+## terrain was just one landscape"): the far ground was a smooth sheet while the ground round you is 5 m blocks, so the
+## block regions showed as a box sitting in smooth land on the way down. Now the far sheet is blocks too, just bigger
+## and simpler: each grid square (about 64 m) is one flat-topped column snapped to the same 5 m height steps, with a
+## wall wherever it steps to its neighbour. Near you the real 5 m block regions still replace it (the cut mask), so it
+## reads as one block landscape all the way to the horizon, with only the ground round you at full detail.
+static func _assemble_stepped(hs: PackedFloat32Array, cols: PackedColorArray, n: int, size: float, step: float) -> ArrayMesh:
+	var w := n + 1
+	var q := Data.BLOCK_MIN
+	var top := PackedFloat32Array()
+	top.resize(n * n)
+	var tc := PackedColorArray()
+	tc.resize(n * n)
+	var walls := 0
+	for j in n:
+		for i in n:
+			var a := j * w + i
+			top[j * n + i] = round((hs[a] + hs[a + 1] + hs[a + w] + hs[a + w + 1]) * 0.25 / q) * q
+			tc[j * n + i] = (cols[a] + cols[a + 1] + cols[a + w] + cols[a + w + 1]) * 0.25
+	for j in n:
+		for i in n:
+			var y := top[j * n + i]
+			if i + 1 < n and top[j * n + i + 1] != y: walls += 1
+			if j + 1 < n and top[(j + 1) * n + i] != y: walls += 1
+	var nq := n * n + walls
+	var verts := PackedVector3Array()
+	verts.resize(nq * 4)
+	var nrm := PackedVector3Array()
+	nrm.resize(nq * 4)
+	var tan := PackedFloat32Array()
+	tan.resize(nq * 16)
+	var col := PackedColorArray()
+	col.resize(nq * 4)
+	var uvs := PackedVector2Array()
+	uvs.resize(nq * 4)
+	var idx := PackedInt32Array()
+	idx.resize(nq * 6)
+	var half := size * 0.5
+	var v := 0
+	var t := 0
+	var s := 0.014
+	for j in n:
+		var z0 := -half + j * step
+		var z1 := z0 + step
+		for i in n:
+			var y := top[j * n + i]
+			var c: Color = tc[j * n + i]
+			var x0 := -half + i * step
+			var x1 := x0 + step
+			# the flat top (same winding as the smooth sheet: a, a+x, a+z / a+x, a+xz, a+z)
+			verts[v] = Vector3(x0, y, z0); verts[v + 1] = Vector3(x1, y, z0); verts[v + 2] = Vector3(x0, y, z1); verts[v + 3] = Vector3(x1, y, z1)
+			uvs[v] = Vector2(x0, z0) * s; uvs[v + 1] = Vector2(x1, z0) * s; uvs[v + 2] = Vector2(x0, z1) * s; uvs[v + 3] = Vector2(x1, z1) * s
+			for k in 4:
+				nrm[v + k] = Vector3.UP
+				col[v + k] = c
+				tan[(v + k) * 4] = 1.0; tan[(v + k) * 4 + 3] = -1.0
+			idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2; idx[t + 3] = v + 1; idx[t + 4] = v + 3; idx[t + 5] = v + 2
+			v += 4
+			t += 6
+			if i + 1 < n:   # the wall to the east neighbour, facing the lower side, in the higher column's colour
+				var ye := top[j * n + i + 1]
+				if ye != y:
+					var hi := maxf(y, ye)
+					var lo := minf(y, ye)
+					var east := y > ye
+					var cw: Color = c if east else tc[j * n + i + 1]
+					verts[v] = Vector3(x1, hi, z0); verts[v + 1] = Vector3(x1, hi, z1); verts[v + 2] = Vector3(x1, lo, z0); verts[v + 3] = Vector3(x1, lo, z1)
+					uvs[v] = Vector2(x1 + z0, hi) * s; uvs[v + 1] = Vector2(x1 + z1, hi) * s; uvs[v + 2] = Vector2(x1 + z0, lo) * s; uvs[v + 3] = Vector2(x1 + z1, lo) * s
+					var ne := Vector3.RIGHT if east else Vector3.LEFT
+					for k in 4:
+						nrm[v + k] = ne
+						col[v + k] = cw
+						tan[(v + k) * 4 + 2] = 1.0; tan[(v + k) * 4 + 3] = -1.0
+					if east: idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2; idx[t + 3] = v + 1; idx[t + 4] = v + 3; idx[t + 5] = v + 2
+					else: idx[t] = v; idx[t + 1] = v + 2; idx[t + 2] = v + 1; idx[t + 3] = v + 1; idx[t + 4] = v + 2; idx[t + 5] = v + 3
+					v += 4
+					t += 6
+			if j + 1 < n:   # the wall to the south neighbour
+				var ys := top[(j + 1) * n + i]
+				if ys != y:
+					var hi2 := maxf(y, ys)
+					var lo2 := minf(y, ys)
+					var south := y > ys
+					var cs: Color = c if south else tc[(j + 1) * n + i]
+					verts[v] = Vector3(x0, hi2, z1); verts[v + 1] = Vector3(x1, hi2, z1); verts[v + 2] = Vector3(x0, lo2, z1); verts[v + 3] = Vector3(x1, lo2, z1)
+					uvs[v] = Vector2(x0 + z1, hi2) * s; uvs[v + 1] = Vector2(x1 + z1, hi2) * s; uvs[v + 2] = Vector2(x0 + z1, lo2) * s; uvs[v + 3] = Vector2(x1 + z1, lo2) * s
+					var ns := Vector3.BACK if south else Vector3.FORWARD
+					for k in 4:
+						nrm[v + k] = ns
+						col[v + k] = cs
+						tan[(v + k) * 4] = 1.0; tan[(v + k) * 4 + 3] = -1.0
+					if south: idx[t] = v; idx[t + 1] = v + 2; idx[t + 2] = v + 1; idx[t + 3] = v + 1; idx[t + 4] = v + 2; idx[t + 5] = v + 3
+					else: idx[t] = v; idx[t + 1] = v + 1; idx[t + 2] = v + 2; idx[t + 3] = v + 1; idx[t + 4] = v + 3; idx[t + 5] = v + 2
+					v += 4
+					t += 6
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_TANGENT] = tan
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
 static func _indices(n: int) -> PackedInt32Array:
 	if _idx_cache.size() == n * n * 6: return _idx_cache
 	var idx := PackedInt32Array()
