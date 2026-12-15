@@ -59,12 +59,24 @@ func _ready() -> void:
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	settings_btn.pressed.connect(func(): settings_pressed.emit())
 	add_child(settings_btn)
+	if OS.has_feature("web"):   # website brief (Dec 2026): a way back to homelancergame.com from the title screen
+		site_btn = Button.new()
+		site_btn.name = "WebsiteButton"
+		site_btn.text = "◀ MAIN WEBSITE"
+		site_btn.custom_minimum_size = Vector2(190, 44)
+		site_btn.add_theme_font_size_override("font_size", Data.ts(16))
+		_grey(site_btn)
+		site_btn.focus_mode = Control.FOCUS_NONE
+		site_btn.pressed.connect(func(): JavaScriptBridge.eval("window.location.href = '%s'" % WEBSITE_URL))
+		add_child(site_btn)
 	Packs.pack_ready.connect(_take_art)
 	Packs.request("intro")
 	_take_art()
 
 ## v1.4m (owner): MUSIC and SETTINGS sit under START as two big grey buttons, not small ones in the corner.
 const SIDE_BTN := Vector2(214, 62)
+const WEBSITE_URL := "https://homelancergame.com/"
+var site_btn: Button = null
 func _grey(b: Button) -> void:
 	var g := StyleBoxFlat.new()
 	g.bg_color = Color(0.32, 0.35, 0.4, 0.92)
@@ -125,6 +137,10 @@ func _process(dt: float) -> void:
 	music_btn.modulate.a = start_btn.modulate.a
 	settings_btn.modulate.a = start_btn.modulate.a
 	for b in [start_btn, music_btn, settings_btn]: b.visible = pick_k < 0.99   # (the picker is the only thing to press)
+	if site_btn != null:
+		site_btn.position = Vector2(16, 16)
+		site_btn.modulate.a = start_btn.modulate.a
+		site_btn.visible = pick_k < 0.99
 	queue_redraw()
 
 func _draw() -> void:
