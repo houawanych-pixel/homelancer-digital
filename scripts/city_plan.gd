@@ -85,26 +85,50 @@ static func _develop(pid: String) -> Dictionary:
 	var wd := {}
 	var tw := {}
 	var cap: int = land[0]
+	var liv := livability(pid) if Data.CITY_BY_LIVABILITY else "livable"
 	if lifeless:
+		out[cap] = 2
+		tw[cap] = true
+	elif liv == "barren":   # v13.514: a dead or lava world: its capital is a small domed colony, no outskirts
 		out[cap] = 2
 		tw[cap] = true
 	else:
 		out[cap] = 3
-		if not enemy: wd[cap] = Data.DEVELOP_CAPITAL_RING
+		if not enemy and liv == "livable": wd[cap] = Data.DEVELOP_CAPITAL_RING
 	var rest: Array = land.slice(1)
-	if g >= 2 and not rest.is_empty() and not lifeless:
+	var second: bool = g >= 2 and not lifeless and (liv == "livable" or (liv == "harsh" and g >= 3))
+	if second and not rest.is_empty():
 		var t2: int = rest.pop_front()
 		if Data.CITY_LAND.has(str(tl[t2])): out[t2] = 3
 		else:
 			out[t2] = 2
 			tw[t2] = true
 	var n_towns := 0 if lifeless else (2 if g >= 3 else (1 if g == 2 else 0))
+	if lifeless: pass
+	elif liv == "harsh": n_towns = 1 if g >= 2 else 0   # v13.514: harsh land: capital + town (medium), capital + city + town (large)
+	elif liv == "barren": n_towns = 1 if g >= 3 else 0   # v13.514: barren land: one more colony on a large world only
 	for t3 in rest.slice(0, n_towns):
 		out[t3] = 2
 		tw[t3] = true
 	_widen[pid] = wd
 	_towns[pid] = tw
 	return out
+
+## v13.514 (owner, 14 Dec: "how many cities in that planet depends on how big the planet is ... if it's livable, kind of
+## like Mars isn't as livable, so there might not be as many cities, but there are some"): a world's livability from its
+## look: "livable" (terran, city, jungle, forest, ocean), "barren" (dead, lava) or "harsh" (the rest: desert, ice,
+## crystal, machine, toxic). Size gives the room, livability how many live there (the Galaxy Atlas table in Drive).
+static var _liv := {}
+static func livability(pid: String) -> String:
+	if _liv.is_empty():
+		for sid in Data.SYSTEMS:
+			var sy: Dictionary = Data.SYSTEMS[sid]
+			var bodies: Array = [sy.get("planet", {})] + (sy.get("more_planets", []) as Array)
+			for b in bodies:
+				var pal := str((b as Dictionary).get("palette", ""))
+				if pal == "" or not (b as Dictionary).has("id"): continue
+				_liv[str(b["id"])] = "livable" if pal in Data.LIVABLE_LOOKS else ("barren" if pal in Data.BARREN_LOOKS else "harsh")
+	return str(_liv.get(pid, "livable"))
 
 ## The outskirt ring round a tile's city (0: none): the owner's picks (Data.CITY_WIDEN), else a developed capital's.
 static func widen_of(pid: String, tile: int) -> int:
