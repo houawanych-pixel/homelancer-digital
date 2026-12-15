@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.515"
+const VERSION := "v13.516"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2233,6 +2233,41 @@ const BAY_SPIN := 0.0          # v3.5 (owner): it stands still; press and drag t
 const BAY_SPIN_WAIT := 4.0     # s it waits after you drag it or pick a slot
 const BAY_TAGS_FACING := 0.93  # the slot name tags show while it faces you (cos of its turn)
 const MOUNT_MID_AT := 0.62   # v1.9w: the middle wing slot (level 3) sits this far out along the wing, on top
+# v13.516 (owner, Dec 15 2026, Bible "ABILITIES AND UNLOCKS"): the abilities screen (START menu, Metroid status-screen
+# style). You start with warp, flight and the basic gun; the rest is normal gear or comes from a faction. Once you have
+# one you keep it. "from" = where you get it. ABILITY_TEST_ALL: the owner's test mode keeps every ability on.
+const ABILITY_TEST_ALL := true
+const ABILITY_GROUPS := ["MOVEMENT", "WEAPONS", "DEFENSE", "SPECIAL"]
+const ABILITY_ORDER := ["warp", "flight", "boost", "engine_kill", "run", "flash", "star_jump",
+	"gun", "missiles", "super_missiles", "mines", "tractor", "cutter", "sword", "super_beam", "nukes",
+	"shield", "shield_repair", "hull_repair", "power_shield", "heat_shield", "cold_shield", "cloak", "transform"]
+const ABILITIES := {
+	"warp": {"name": "Warp", "group": "MOVEMENT", "from": "You start with it", "start": true},
+	"flight": {"name": "Flight", "group": "MOVEMENT", "from": "You start with it", "start": true},
+	"boost": {"name": "Boost", "group": "MOVEMENT", "from": "Normal gear"},
+	"engine_kill": {"name": "Engine Kill", "group": "MOVEMENT", "from": "Normal gear"},
+	"run": {"name": "Run", "group": "MOVEMENT", "from": "Orion"},
+	"flash": {"name": "Flash", "group": "MOVEMENT", "from": "Phenom: beat the Phenom story arc"},
+	"star_jump": {"name": "Star Jump", "group": "MOVEMENT", "from": "Elyza: needs the Heat Shield and star crystals"},
+	"gun": {"name": "Basic Gun", "group": "WEAPONS", "from": "You start with it", "start": true},
+	"missiles": {"name": "Missiles", "group": "WEAPONS", "from": "Normal gear"},
+	"super_missiles": {"name": "Super Missiles", "group": "WEAPONS", "from": "Normal gear (with racks)"},
+	"mines": {"name": "Mines", "group": "WEAPONS", "from": "Normal gear"},
+	"tractor": {"name": "Tractor Beam", "group": "WEAPONS", "from": "Normal gear"},
+	"cutter": {"name": "Cutter", "group": "WEAPONS", "from": "Savagers"},
+	"sword": {"name": "Boomerang Sword", "group": "WEAPONS", "from": "Liberator"},
+	"super_beam": {"name": "Super Beam", "group": "WEAPONS", "from": "Unity: a special artifact"},
+	"nukes": {"name": "Nukes", "group": "WEAPONS", "from": "Imperium only: after the arc, high Imperium level, rank 10"},
+	"shield": {"name": "Shield", "group": "DEFENSE", "from": "Normal gear"},
+	"shield_repair": {"name": "Shield Repair", "group": "DEFENSE", "from": "Normal gear"},
+	"hull_repair": {"name": "Hull Repair", "group": "DEFENSE", "from": "Normal gear"},
+	"power_shield": {"name": "Power Shield", "group": "DEFENSE", "from": "Solarion"},
+	"heat_shield": {"name": "Heat Shield", "group": "DEFENSE", "from": "Solarion (always on)", "passive": true},
+	"cold_shield": {"name": "Cold Shield", "group": "DEFENSE", "from": "The frozen star system (faction to pick)", "passive": true},
+	"cloak": {"name": "Cloak", "group": "SPECIAL", "from": "Covenant: an ancient relic, rank 7"},
+	"transform": {"name": "Mech Transform", "group": "SPECIAL", "from": "Cybermorph: buy a mech or win one"},
+}
+
 # v1.9w: ABILITY MODULES (names from the owner's sheet; effects PROVISIONAL). One of each kind at a time.
 const MODULE_ORDER := ["power_cell", "shield_generator", "sensor_array", "control_unit", "processor_unit", "maintenance_port", "heat_shield"]
 const MODULES := {

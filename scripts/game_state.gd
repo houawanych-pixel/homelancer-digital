@@ -109,6 +109,25 @@ var heat_follow := 0
 var met: Array = [] # character ids, most recent first
 var mood := {} # id -> friendly | neutral | enraged
 var memory := {} # id -> what that character remembers about you (see scripts/brain.gd)
+## v13.516 (owner): abilities you have unlocked (the start ones are always yours), the ones you switched off on the
+## abilities screen, and LOW PROFILE (owner: "you can hide your abilities ... they won't know what you have"; full
+## power shows it all).
+var abilities: Array = []
+var abilities_off := {}
+var low_profile := false
+func has_ability(id: String) -> bool:
+	return Data.ABILITY_TEST_ALL or bool(Data.ABILITIES.get(id, {}).get("start", false)) or id in abilities
+func ability_on(id: String) -> bool: return has_ability(id) and not abilities_off.has(id)
+func unlock_ability(id: String) -> void:
+	if Data.ABILITIES.has(id) and not (id in abilities):
+		abilities.append(id)
+		changed.emit()
+func toggle_ability(id: String) -> bool:
+	if not has_ability(id) or bool(Data.ABILITIES.get(id, {}).get("passive", false)): return false
+	if abilities_off.has(id): abilities_off.erase(id)
+	else: abilities_off[id] = true
+	changed.emit()
+	return true
 var heat_shield := false # EARLY idea: a ship upgrade that survives the sun (nothing sells it yet)
 var bounty := {}             # v1.4q: the bounty you carry: {id, sys, state: "hunt" | "captured"}; empty = none
 var bounties_done: Array = []   # roster ids already paid
@@ -144,7 +163,7 @@ var tutorial_seen: Array = []   # v1.7r: tutorial lesson ids already given (see 
 var god_mode := false # only used by the automated route test
 
 # ---------------------------------------------------------------- v1.7y saving
-const SAVE_KEYS := ["gang_rep", "radio", "garage", "owned_parts", "ship_parts", "cutter_level", "build_mats", "credits", "ship_id", "owned_ships", "weapon_id", "owned_weapons", "missiles", "heavy_missiles", "mines", "nukes", "rack",
+const SAVE_KEYS := ["abilities", "abilities_off", "low_profile", "gang_rep", "radio", "garage", "owned_parts", "ship_parts", "cutter_level", "build_mats", "credits", "ship_id", "owned_ships", "weapon_id", "owned_weapons", "missiles", "heavy_missiles", "mines", "nukes", "rack",
 	"owned_racks", "slots", "modes", "view", "system_id", "discovered", "explored", "last_base", "kills", "met", "mood", "memory", "heat_shield",
 	"bounty", "bounties_done", "mission", "cargo", "missions_done", "rep", "cast", "mine_kind", "block_deltas", "tutorial_seen", "bounty_jail", "mounts", "core_gun", "core_gun2", "core_gun3", "modules", "owned_modules", "gun_levels", "owned_mechs", "mech_parts", "pilot_name", "found_stations", "planet_visits", "relics", "respawn", "respawn_prev", "home_pinned", "planet_seen", "atlases", "tips_on", "tips_known", "loadouts", "loadout_presets", "weapon_state", "l3_found", "pilot_body", "owned_gear", "pilot_suit", "creator_done"]   # (v1.9e: + mounts; v1.9i: + owned_mechs, mech_parts; v1.9j: + pilot_name)
 var save_path: String = Data.SAVE_PATH

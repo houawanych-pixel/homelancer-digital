@@ -860,17 +860,46 @@ const DOWN_KEEP := ["start", "select", "goto", "dock", "board", "target", "scan"
 ## too); RESUME carries on.
 var pause_menu := false
 var preview_pick := "imperium_capital"   # v13.411: the ship the pause menu's PREVIEW DECKS walks
+var pause_tab := "loadout"   # v13.516 (owner: Metroid-style abilities screen): "loadout" or "abilities"
+const AB_GROUP_COL := {"MOVEMENT": Color(0.33, 0.8, 1.0), "WEAPONS": Color(1.0, 0.6, 0.2), "DEFENSE": Color(0.45, 1.0, 0.55), "SPECIAL": Color(0.75, 0.4, 1.0)}
 func pause_rect() -> Rect2:
-	var w := minf(S.x - 40.0, 620.0)
-	var h := minf(S.y - 40.0, 380.0)
+	var w := minf(S.x - 40.0, 980.0 if pause_tab == "abilities" else 620.0)
+	var h := minf(S.y - 40.0, 640.0 if pause_tab == "abilities" else 440.0)
 	return Rect2((S.x - w) * 0.5, (S.y - h) * 0.5, w, h)
+
+## v13.516: the tile of each ability on the abilities screen: one column per group (MOVEMENT, WEAPONS, DEFENSE, SPECIAL)
+func ability_rects() -> Dictionary:
+	var r := pause_rect()
+	var out := {}
+	var cols: Array = Data.ABILITY_GROUPS
+	var cw := (r.size.x - 20.0 - 8.0 * (cols.size() - 1)) / cols.size()
+	var top := r.position.y + 128.0
+	var most := 0
+	for g in cols: most = maxi(most, Data.ABILITY_ORDER.filter(func(a): return Data.ABILITIES[a]["group"] == g).size())
+	var rh := minf(52.0, (r.end.y - 84.0 - top) / maxf(most, 1) - 6.0)
+	for ci in cols.size():
+		var n := 0
+		for a in Data.ABILITY_ORDER:
+			if Data.ABILITIES[a]["group"] != cols[ci]: continue
+			out[a] = Rect2(r.position.x + 10.0 + ci * (cw + 8.0), top + n * (rh + 6.0), cw, rh)
+			n += 1
+	return out
 
 func _pause_buttons() -> void:
 	buttons.clear()
 	var r := pause_rect()
+	var tw := 170.0
+	buttons["pm_tab_loadout"] = Rect2(r.position.x + r.size.x * 0.5 - tw - 6.0, r.position.y + 54.0, tw, 40.0)
+	buttons["pm_tab_abilities"] = Rect2(r.position.x + r.size.x * 0.5 + 6.0, r.position.y + 54.0, tw, 40.0)
+	if pause_tab == "abilities":
+		var ar := ability_rects()
+		for a in ar: buttons["pm_ab_" + str(a)] = ar[a]
+		buttons["pm_lowpro"] = Rect2(r.position.x + 12.0, r.end.y - 70.0, minf(330.0, r.size.x * 0.5 - 136.0), 56.0)
+		buttons["pm_resume"] = Rect2(r.end.x - 12.0 - 220.0, r.end.y - 70.0, 220.0, 56.0)
+		return
 	var bw := (r.size.x - 40.0) / 3.0
 	for k in GS.slots.size():
-		buttons["pm_slot_%d" % k] = Rect2(r.position.x + 10.0 + k * (bw + 10.0), r.position.y + 110.0, bw, 120.0)
+		buttons["pm_slot_%d" % k] = Rect2(r.position.x + 10.0 + k * (bw + 10.0), r.position.y + 150.0, bw, 120.0)
 	buttons["pm_resume"] = Rect2(r.position.x + r.size.x * 0.5 - 120.0, r.end.y - 74.0, 240.0, 56.0)
 	# v13.411 (owner: "a preview check button. It'll be faster"): pick a ship (tap = the next one) and walk its decks as a guest
 	buttons["pm_prev_pick"] = Rect2(r.position.x + 12.0, r.end.y - 136.0, r.size.x - 24.0 - 190.0, 50.0)
@@ -882,7 +911,12 @@ func _draw_pause() -> void:
 	draw_rect(Rect2(Vector2.ZERO, S), Color(0, 0, 0, 0.55))
 	_box(r, Color(0.02, 0.06, 0.12, 0.95), Color(CYAN, 0.9), 14, 2)
 	_text(Vector2(r.position.x, r.position.y + 40.0), "PAUSED", 30, WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	_text(Vector2(r.position.x, r.position.y + 76.0), "Tap a slot to change its weapon", 15, Color(CYAN, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	for t in ["loadout", "abilities"]:
+		if buttons.has("pm_tab_" + t): _prompt_btn(buttons["pm_tab_" + t], t.to_upper(), CYAN if pause_tab == t else Color(1, 1, 1, 0.45), pause_tab == t)
+	if pause_tab == "abilities":
+		_draw_abilities(r)
+		return
+	_text(Vector2(r.position.x, r.position.y + 124.0), "Tap a slot to change its weapon", 15, Color(CYAN, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	for k in GS.slots.size():
 		var id := "pm_slot_%d" % k
 		if not buttons.has(id): continue
@@ -900,6 +934,36 @@ func _draw_pause() -> void:
 	if buttons.has("pm_prev_pick"):
 		_prompt_btn(buttons["pm_prev_pick"], "SHIP: %s  (tap: next)" % str(FleetCatalog.get_entry(preview_pick).get("name", preview_pick)).to_upper(), Color(0.75, 0.4, 1.0), held.has("pm_prev_pick"))
 		_prompt_btn(buttons["pm_prev_go"], "PREVIEW DECKS", GOLD, held.has("pm_prev_go"))
+
+## v13.516 (owner: "like how Metroid, you got your suit and it shows your abilities"): every ability in its group. Lit =
+## yours and on; dim = yours but switched off (tap to switch); locked = not yet (tap: where you get it).
+var abilities_drawn := 0   # (tests) tiles drawn last
+func _draw_abilities(r: Rect2) -> void:
+	var cols: Array = Data.ABILITY_GROUPS
+	var cw := (r.size.x - 20.0 - 8.0 * (cols.size() - 1)) / cols.size()
+	for ci in cols.size():
+		_text(Vector2(r.position.x + 10.0 + ci * (cw + 8.0), r.position.y + 118.0), str(cols[ci]), 15, AB_GROUP_COL[cols[ci]], HORIZONTAL_ALIGNMENT_CENTER, cw)
+	abilities_drawn = 0
+	for a in Data.ABILITY_ORDER:
+		var id: String = "pm_ab_" + a
+		if not buttons.has(id): continue
+		var br: Rect2 = buttons[id]
+		var ab: Dictionary = Data.ABILITIES[a]
+		var col: Color = AB_GROUP_COL[ab["group"]]
+		var have: bool = GS.has_ability(a)
+		var on: bool = GS.ability_on(a)
+		if not have:
+			_box(br, Color(0.0, 0.0, 0.0, 0.55), Color(1, 1, 1, 0.18), 8, 1)
+			_text(Vector2(br.position.x, br.get_center().y + 5.0), "LOCKED", 13, Color(1, 1, 1, 0.3), HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
+		else:
+			_box(br, Color(col, 0.28 if on else 0.06), Color(col, 0.95 if on else 0.35), 8, 2 if on else 1)
+			var tag: String = "ALWAYS" if ab.get("passive", false) else ("ON" if on else "OFF")
+			_text(Vector2(br.position.x + 10.0, br.get_center().y + 6.0), str(ab["name"]).to_upper(), 15 if str(ab["name"]).length() <= 11 else 12, WHITE if on else Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 20.0)
+			_text(Vector2(br.position.x, br.get_center().y + 6.0), tag, 11, Color(col.lightened(0.3), 0.95 if on else 0.45), HORIZONTAL_ALIGNMENT_RIGHT, br.size.x - 10.0)
+		abilities_drawn += 1
+	if buttons.has("pm_lowpro"):
+		_prompt_btn(buttons["pm_lowpro"], "LOW PROFILE: %s" % ("ON" if GS.low_profile else "OFF"), Color(0.75, 0.4, 1.0), GS.low_profile)
+	if buttons.has("pm_resume"): _prompt_btn(buttons["pm_resume"], "RESUME", GREEN, held.has("pm_resume"))
 
 ## START / SELECT under the radar: little angled tabs.
 func _draw_start_select() -> void:

@@ -921,7 +921,7 @@ func _objective() -> String:
 func _on_hud(id: String) -> void:
 	if state != "flight": return
 	if hud.fl_tap(id): return   # v6.7: the contact list and ship panel
-	if id in ["start", "select", "pm_resume", "pm_tips", "pm_prev_pick", "pm_prev_go"] or id.begins_with("pm_slot_"):   # v11.25 (owner): the pause menu
+	if id in ["start", "select", "pm_resume", "pm_tips", "pm_prev_pick", "pm_prev_go", "pm_lowpro"] or id.begins_with("pm_slot_") or id.begins_with("pm_tab_") or id.begins_with("pm_ab_"):   # v11.25 (owner): the pause menu
 		_pause_input(id)
 		return
 	if space.cloaked and not (id in ["hold", "cloak", "kill", "engine_kill", "view", "radar", "fullscreen", "scan", "scan_close", "hangup", "side_l", "side_r", "call_pick"]):   # v10.6 (owner): cloaked, every tool is locked: you only fly and look around
@@ -969,6 +969,10 @@ func _on_hud(id: String) -> void:
 		if say != "": hud.flash_message(say)
 		return
 	if id == "goto_l": id = "goto"   # v8.0: the contact window's GO TO = the console's
+	var ab: String = ABILITY_BUTTON.get(id, "")   # v13.516 (owner): an ability you switched off (or haven't got) does nothing
+	if ab != "" and not GS.ability_on(ab):
+		hud.flash_message("%s is %s (START > ABILITIES)." % [Data.ABILITIES[ab]["name"], "OFF" if GS.has_ability(ab) else "locked"])
+		return
 	match id:
 		"missile": space.trigger_system("missile")
 		"shield": space.trigger_system("shield")
@@ -2630,6 +2634,9 @@ func open_hold() -> HoldWindow:
 		controls.blocked = false)
 	return hw
 
+## v13.516: the HUD buttons that belong to an ability on the abilities screen
+const ABILITY_BUTTON := {"missile": "missiles", "shield": "shield", "repair": "hull_repair", "cutter": "cutter", "tractor": "tractor",
+	"warp": "warp", "kill": "engine_kill", "cloak": "cloak", "form": "transform"}
 func set_paused(on: bool) -> void:
 	hud.pause_menu = on
 	if space != null: space.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
@@ -2646,6 +2653,19 @@ func preview_ships() -> Array:
 func _pause_input(id: String) -> void:
 	if id in ["start", "select"]: set_paused(not hud.pause_menu)
 	elif id == "pm_resume": set_paused(false)
+	elif id.begins_with("pm_tab_"):   # v13.516: LOADOUT / ABILITIES
+		hud.pause_tab = id.substr(7)
+		hud._pause_buttons()
+	elif id.begins_with("pm_ab_"):   # v13.516: switch an ability on / off, or say where you get it
+		var a := id.substr(6)
+		var ab: Dictionary = Data.ABILITIES.get(a, {})
+		if not GS.has_ability(a): hud.flash_message("%s: locked. %s." % [ab.get("name", a), ab.get("from", "")])
+		elif ab.get("passive", false): hud.flash_message("%s is always on." % ab.get("name", a))
+		elif GS.toggle_ability(a): hud.flash_message("%s: %s" % [ab.get("name", a), "ON" if GS.ability_on(a) else "OFF"])
+	elif id == "pm_lowpro":   # v13.516 (owner): hide what you carry; full power shows it
+		GS.low_profile = not GS.low_profile
+		GS.changed.emit()
+		hud.flash_message("Low profile ON: your gear is hidden." if GS.low_profile else "Full power: everything you have is showing.")
 	elif id == "pm_tips":   # v12.61: Evee's tips on / off
 		GS.tips_on = not GS.tips_on
 		hud.flash_message("Evee's tips: %s" % ("ON (until you know them)" if GS.tips_on else "OFF"))
