@@ -130,6 +130,28 @@ static func livability(pid: String) -> String:
 				_liv[str(b["id"])] = "livable" if pal in Data.LIVABLE_LOOKS else ("barren" if pal in Data.BARREN_LOOKS else "harsh")
 	return str(_liv.get(pid, "livable"))
 
+## v13.515 (owner, 14 Dec: "naming the cities"): every settlement's name, from the Galaxy Atlas in Drive
+## (assets/cities/city_names.json: planet id -> names in the order the planner settles them: capital, city, towns).
+static var _names := {}
+static func city_name(pid: String, tile: int) -> String:
+	if _names.is_empty():
+		var f := FileAccess.open("res://assets/cities/city_names.json", FileAccess.READ)
+		if f != null:
+			var j = JSON.parse_string(f.get_as_text())
+			if j is Dictionary: _names = j
+		if _names.is_empty(): _names = {"": []}
+	var lst: Array = _names.get(pid, [])
+	var i := 0
+	for t in city_tiles(pid):
+		if int(t) == tile: return str(lst[i]) if i < lst.size() else ""
+		i += 1
+	return ""
+
+## Is a settled tile its world's capital (the planner settles the capital first)?
+static func is_capital(pid: String, tile: int) -> bool:
+	var ks: Array = city_tiles(pid).keys()
+	return not ks.is_empty() and int(ks[0]) == tile
+
 ## The outskirt ring round a tile's city (0: none): the owner's picks (Data.CITY_WIDEN), else a developed capital's.
 static func widen_of(pid: String, tile: int) -> int:
 	if Data.CITY_WIDEN.has(pid): return int((Data.CITY_WIDEN[pid] as Dictionary).get(tile, 0))

@@ -1,0 +1,1086 @@
+{
+"new_terra": [
+"Port Meridian",
+"Beacon Harbor",
+"Meridian Harbor",
+"Provost Point"
+],
+"solara_haven": [
+"Provost Field"
+],
+"eden_prime": [
+"Ferry Market",
+"Muddle Hollow",
+"Lone Flats"
+],
+"vega_vega_secundus": [
+"Cinder Shanty"
+],
+"beta_7_planet": [
+"Wayfare Hollow",
+"Rim Stop",
+"Lone Hollow"
+],
+"beta_7_beta-7's_moon": [
+"Rustwell"
+],
+"void_system_planet": [
+"Kaelgul"
+],
+"void_system_planet_2": [
+"Morrgul"
+],
+"void_system_planet_3": [
+"Golthar"
+],
+"keldrix_planet": [
+"Haven Landing",
+"Compact Point",
+"Harmony Plaza"
+],
+"keldrix_planet_2": [
+"Accord Ward"
+],
+"keldrix_planet_3": [
+"Charter Point"
+],
+"kronos_planet": [
+"Kryothal",
+"Glaciathal",
+"Sleethold"
+],
+"kronos_planet_2": [
+"Boreallance"
+],
+"kronos_planet_3": [
+"Borealveil"
+],
+"void_1_planet": [
+"Grave Remnant"
+],
+"void_1_planet_2": [
+"Vespermark"
+],
+"nebulax_nebulax's_moon": [
+"Drift Post"
+],
+"radiant_planet": [
+"Murmur Drift",
+"Ashenmere"
+],
+"void_6_planet": [
+"Lullmark"
+],
+"void_6_planet_2": [
+"Umbrarest"
+],
+"selenvar_planet": [
+"Sylglade",
+"Ithilfall",
+"Goldmere"
+],
+"selenvar_planet_2": [
+"Caelwood"
+],
+"velanthos_planet": [
+"Aurmere",
+"Ithilthas",
+"Ilyalune",
+"Faelune"
+],
+"velanthos_planet_2": [
+"Lorwyn"
+],
+"velanthos_planet_3_moon": [
+"Ilyamere"
+],
+"aurentum_planet": [
+"Beacon Rise"
+],
+"aurentum_planet_2": [
+"Meridian Point"
+],
+"aurentum_planet_3": [
+"Senateton"
+],
+"techanis_planet": [
+"Brightlight",
+"Ducat Bourse"
+],
+"techanis_planet_2": [
+"Saffron Bourse"
+],
+"techanis_planet_3": [
+"Halo Arcade"
+],
+"kellova_planet": [
+"Halospire",
+"Zenith Bourse",
+"Ducatgate"
+],
+"kellova_planet_2": [
+"Amber Mint"
+],
+"kellova_planet_3": [
+"Brasscrest"
+],
+"farreach_outpost_planet": [
+"Lanternwell"
+],
+"farreach_outpost_farreach_outpost_secundus": [
+"Grey Flats"
+],
+"crystara_planet": [
+"Nimrleaf"
+],
+"crystara_planet_2": [
+"Lorlune"
+],
+"crystara_planet_3": [
+"Caelhaven"
+],
+"federis_planet": [
+"Sterling Square",
+"Haven Heights",
+"Charter Gate"
+],
+"federis_planet_2": [
+"Paxton"
+],
+"nexarion_planet": [
+"Brassmarket",
+"Ledger Exchange",
+"Aurumcrest"
+],
+"nexarion_planet_2": [
+"Coin Bourse"
+],
+"nexarion_planet_3": [
+"Crownport"
+],
+"perimeter_planet": [
+"Lone Shanty"
+],
+"perimeter_planet_2": [
+"Cinder Stop"
+],
+"zillance_major_planet": [
+"Sylfall",
+"Emerwood",
+"Goldvale"
+],
+"zillance_major_planet_2": [
+"Faeleaf"
+],
+"zillance_major_planet_3": [
+"Thaldell"
+],
+"aurelion_planet": [
+"Sereleaf",
+"Elenfall",
+"Lorreach",
+"Ithilgrove"
+],
+"aurelion_planet_2": [
+"Vaergrove"
+],
+"aurelion_planet_3": [
+"Vaerfall"
+],
+"veranthos_planet": [
+"Harmonyville",
+"Sovereign Landing",
+"Justice Bay",
+"Haven Gate"
+],
+"veranthos_planet_2": [
+"Clarion Commons"
+],
+"veranthos_planet_3": [
+"Valor Harbor"
+],
+"synthari_capital_planet": [
+"Ledger Mint",
+"Crowngate",
+"Aurum Bourse",
+"Gold Exchange"
+],
+"synthari_capital_planet_2": [
+"Gilt Arcade"
+],
+"synthari_capital_planet_3": [
+"Goldlight"
+],
+"crossma_major_planet": [
+"Crown Exchange",
+"Brassreach",
+"Crown Tower"
+],
+"crossma_major_planet_2": [
+"Saffron Exchange"
+],
+"crossma_major_planet_3": [
+"Solmarket"
+],
+"cynthara_planet": [
+"Hyphnest",
+"Blightweb"
+],
+"cynthara_planet_2": [
+"Cyst Bed"
+],
+"cynthara_planet_3": [
+"Gill Bed"
+],
+"kiral_planet": [
+"Torch Refuge",
+"Unbound Refuge"
+],
+"kiral_planet_2": [
+"Hope Muster"
+],
+"kiral_planet_3": [
+"Rebeltown"
+],
+"rimgate_planet": [
+"Ember Watch"
+],
+"rimgate_planet_3": [
+"Pulse Rampart"
+],
+"rimgate_planet_2_moon": [
+"Oath Keep"
+],
+"vexara_planet": [
+"Ferrytown",
+"Drift Landing",
+"Salt Market"
+],
+"vexara_planet_2": [
+"Rust Hollow"
+],
+"vorreth_planet": [
+"Reth Ascendant",
+"Ordo Rampart"
+],
+"vorreth_planet_2": [
+"Malachreach"
+],
+"vorreth_planet_3": [
+"Obsidspire"
+],
+"nullpoint_planet": [
+"Kettlewell"
+],
+"nullpoint_nullpoint_minor": [
+"Tin Junction"
+],
+"exodus_point_planet": [
+"March Camp"
+],
+"exodus_point_planet_2": [
+"Kindle Ridge"
+],
+"vantara_planet": [
+"Patriot Commune",
+"Freedom Stand",
+"March Front",
+"Sparkhold"
+],
+"vantara_planet_2": [
+"Banner Commune"
+],
+"vantara_planet_3": [
+"Liberty Shelter"
+],
+"heart_planet": [
+"Dust Post",
+"Lone Stop",
+"Wayfare Rest"
+],
+"heart_the_heart_ii": [
+"Lanterndock"
+],
+"malachar_planet": [
+"Ordograd",
+"Kaster Bastion",
+"Sangumark",
+"Sanguspire"
+],
+"malachar_planet_2": [
+"Vorr Bulwark"
+],
+"malachar_planet_3": [
+"Dravenmark"
+],
+"shadenvex_planet": [
+"Obsid Keep"
+],
+"shadenvex_planet_2": [
+"Dominusfort"
+],
+"void_3_planet": [
+"Umbrahold"
+],
+"void_3_planet_2": [
+"Null Waystation"
+],
+"republic_major_planet": [
+"Ember Refuge",
+"Torch Muster",
+"Dawn Shelter"
+],
+"republic_major_planet_2": [
+"Freedom Refuge"
+],
+"republic_major_planet_3": [
+"Emberfield"
+],
+"ogden_planet": [
+"Grey Shanty"
+],
+"ogden_planet_2": [
+"Dusttown"
+],
+"foggiest_planet_2": [
+"Wayfaredock"
+],
+"empire_major_planet": [
+"Imperstadt",
+"Reth Keep",
+"Draven Throne"
+],
+"empire_major_planet_2": [
+"Dominus Throne"
+],
+"empire_major_planet_3": [
+"Tyr Garrison"
+],
+"obsidrath_planet": [
+"Rethspire",
+"Valkhold"
+],
+"obsidrath_planet_2": [
+"Vorrfort"
+],
+"obsidrath_planet_3": [
+"Vorr Keep"
+],
+"cybernet_planet": [
+"Unit-58",
+"Vector-94",
+"Grid-94"
+],
+"cybernet_planet_2": [
+"Node-07"
+],
+"cybernet_planet_3": [
+"Grid-40"
+],
+"plundros_planet": [
+"Bone Rig"
+],
+"plundros_planet_2": [
+"Junk Sprawl"
+],
+"plundros_planet_3": [
+"Ravage Rig"
+],
+"raptian_major_planet": [
+"Ravage Maw",
+"Boneburg",
+"Gut Run"
+],
+"raptian_major_planet_2": [
+"Wreck Sprawl"
+],
+"raptian_major_planet_3": [
+"Gut Fort"
+],
+"dreadholm_planet": [
+"Chart Base",
+"Venturereach"
+],
+"dreadholm_planet_2": [
+"Trailfinder"
+],
+"dreadholm_planet_3": [
+"Wanderfinder"
+],
+"sepheron_planet": [
+"Sacra Rest",
+"Sanct Chapter",
+"Grace Abbey"
+],
+"sepheron_planet_2": [
+"Candle Sanctum"
+],
+"sepheron_planet_3": [
+"Halo Vigil"
+],
+"valdris_planet": [
+"Lumen Abbey"
+],
+"valdris_planet_2": [
+"Lumen Chapter"
+],
+"valdris_planet_3": [
+"Solemnhall"
+],
+"noctyra_planet": [
+"Umbrune",
+"Shivae"
+],
+"noctyra_planet_2": [
+"Veyith"
+],
+"noctyra_planet_3": [
+"Ghastix"
+],
+"scavaris_planet": [
+"Ravage Crater",
+"Skulltown"
+],
+"scavaris_planet_2": [
+"Rip Crater"
+],
+"korrath_planet": [
+"Bearingfinder"
+],
+"korrath_planet_2": [
+"Frontier Camp"
+],
+"battlespire_planet": [
+"Survey Bluff",
+"Star Landing"
+],
+"battlespire_planet_2": [
+"Meridianhold"
+],
+"void_4_planet": [
+"Sable Cairn"
+],
+"void_4_planet_2": [
+"Wraith Drift"
+],
+"shroud_planet_2_moon": [
+"Copperdock"
+],
+"derelicta_planet": [
+"Goreheap"
+],
+"derelicta_planet_2": [
+"Ravage Drop"
+],
+"ravage_major_planet": [
+"Burn Wallow"
+],
+"ravage_major_planet_2": [
+"Plunder Sprawl"
+],
+"ravage_major_planet_3": [
+"Plunderhold"
+],
+"ironvast_planet": [
+"Compassfall",
+"Far Landing"
+],
+"ironvast_planet_2": [
+"Chartpoint"
+],
+"ironvast_planet_3": [
+"Scout Base"
+],
+"sanctum_major_planet": [
+"Chantry Basilica",
+"Sanctlight",
+"Psalm Sanctum"
+],
+"sanctum_major_planet_2": [
+"Candlelight"
+],
+"sanctum_major_planet_3": [
+"Solemn Basilica"
+],
+"sigma_19_planet": [
+"Swarm Nest",
+"Pulse-42"
+],
+"sigma_19_planet_2": [
+"Swarm-42"
+],
+"sigma_19_planet_3": [
+"Glitch Array"
+],
+"omega_planet": [
+"Lone Landing"
+],
+"omega_planet_2": [
+"Wayfare Stop"
+],
+"omega_planet_3_moon": [
+"Lantern Depot"
+],
+"shadow_planet": [
+"Wraith Vault"
+],
+"shadow_planet_2": [
+"Sable Waystation"
+],
+"voidtex_planet": [
+"Muddle Shanty"
+],
+"voidtex_planet_2": [
+"Rimtown"
+],
+"void_5_planet": [
+"Hush Lantern"
+],
+"void_5_planet_2": [
+"Null Remnant"
+],
+"vortegan_planet_2": [
+"Wanderreach"
+],
+"vortegan_planet_3_moon": [
+"Pioneer Camp"
+],
+"omicron_major_planet": [
+"Starfinder",
+"Venturepoint",
+"Frontier Station"
+],
+"omicron_major_planet_2": [
+"Northstar Outpost"
+],
+"omicron_major_planet_3": [
+"Scout Lookout"
+],
+"genesis_planet": [
+"Titan Wallow",
+"Bruterock"
+],
+"genesis_planet_2": [
+"Roar Lair"
+],
+"genesis_planet_3": [
+"Beast Nest"
+],
+"void_2_planet": [
+"Plankport"
+],
+"void_2_planet_2": [
+"Gallowsport"
+],
+"void_2_planet_3": [
+"Grog Cove"
+],
+"nexus_prime_planet": [
+"Data-Gamma",
+"Signal-Beta"
+],
+"nexus_prime_planet_2": [
+"Circuit-Omega"
+],
+"nexus_prime_planet_3": [
+"Signal-Sigma"
+],
+"the_unseen_planet": [
+"Void Stone"
+],
+"the_unseen_planet_2": [
+"Blank Site"
+],
+"the_unseen_planet_3": [
+"Blank Shape"
+],
+"exiles_rest_planet": [
+"Ragged Shanty",
+"Losthaven"
+],
+"exiles_rest_planet_2": [
+"Wander Hulk"
+],
+"exiles_rest_planet_3": [
+"Last Hulk"
+],
+"celestia_planet": [
+"Halolight",
+"Halo Chorus"
+],
+"celestia_planet_2": [
+"Seraphhymn"
+],
+"celestia_planet_3": [
+"Aria Spire"
+],
+"zardos_planet": [
+"Sssfang"
+],
+"zardos_planet_2": [
+"Thraskfang"
+],
+"zardos_planet_3": [
+"Thraskden"
+],
+"voidmaw_planet": [
+"Eclipsespire"
+],
+"voidmaw_planet_2": [
+"Ethermaw"
+],
+"voidmaw_planet_3": [
+"Abyssbetween"
+],
+"netherhold_planet": [
+"Tomb Court"
+],
+"netherhold_planet_2": [
+"Gravehall"
+],
+"netherhold_planet_3": [
+"Cryptdeep"
+],
+"yezeroth_planet": [
+"Zethul",
+"Szeresh"
+],
+"yezeroth_planet_2": [
+"Mezrul"
+],
+"yezeroth_planet_3": [
+"Qorul"
+],
+"nexus_relay_planet": [
+"Relay-Omega",
+"Quanta-Alpha"
+],
+"nexus_relay_planet_2": [
+"Ion-Alpha"
+],
+"nexus_relay_planet_3": [
+"Signal-Alpha"
+],
+"whisper_hollow_planet": [
+"Hollow Ring"
+],
+"whisper_hollow_planet_2": [
+"Unlit Site"
+],
+"whisper_hollow_planet_3": [
+"Faceless Point"
+],
+"blank_reach_planet": [
+"Faceless Stone",
+"Nameless Point"
+],
+"blank_reach_planet_2": [
+"Mute Spire"
+],
+"blank_reach_planet_3": [
+"Void Point"
+],
+"exile_drift_planet": [
+"Wander Rest",
+"Ragged Camp"
+],
+"exile_drift_planet_2": [
+"Drift Hulk"
+],
+"exile_drift_planet_3": [
+"Outcast Wreck"
+],
+"outcast_belt_planet": [
+"Stray Rest"
+],
+"outcast_belt_planet_2": [
+"Lasthaven"
+],
+"outcast_belt_planet_3": [
+"Drift Hold"
+],
+"seraphs_light_planet": [
+"Canticle Chorus"
+],
+"seraphs_light_planet_2": [
+"Seraphsong"
+],
+"seraphs_light_planet_3": [
+"Celest Spire"
+],
+"choirs_end_planet": [
+"Vesperglow",
+"Hosanna Chorus"
+],
+"choirs_end_planet_2": [
+"Lumen Sanctum"
+],
+"choirs_end_planet_3": [
+"Seraphlight"
+],
+"scaleback_planet": [
+"Thraskssith"
+],
+"scaleback_planet_2": [
+"Ssorburrow"
+],
+"scaleback_planet_3": [
+"Scalefang"
+],
+"ember_den_planet": [
+"Zarssith"
+],
+"ember_den_planet_2": [
+"Zargorge"
+],
+"ember_den_planet_3": [
+"Scaleclutch"
+],
+"voidspawn_planet": [
+"Hollow Choir"
+],
+"voidspawn_planet_2": [
+"Blackmaw"
+],
+"voidspawn_planet_3": [
+"Hollowmaw"
+],
+"dark_nursery_planet": [
+"Blackwell"
+],
+"dark_nursery_planet_2": [
+"Voidwell"
+],
+"dark_nursery_planet_3": [
+"Eclipseveil"
+],
+"underhold_planet": [
+"Grave Vault"
+],
+"underhold_planet_2": [
+"Gravekeep"
+],
+"underhold_planet_3": [
+"Duskhold"
+],
+"grave_shelf_planet": [
+"Undergate"
+],
+"grave_shelf_planet_2": [
+"Dusk Throne"
+],
+"grave_shelf_planet_3": [
+"Sepul Vault"
+],
+"yez_minor_planet": [
+"Ozrorra",
+"Zethoth",
+"Khalimar"
+],
+"yez_minor_planet_2": [
+"Ozresh"
+],
+"yez_minor_planet_3": [
+"Zethyx"
+],
+"frostspire_planet": [
+"Qoresh"
+],
+"frostspire_planet_2": [
+"Vaelunda"
+],
+"frostspire_planet_3": [
+"Szeroth"
+],
+"open_b1_planet": [
+"Sorrzul",
+"Thraegorath"
+],
+"open_b1_planet_2": [
+"Nyxzul"
+],
+"open_b1_planet_3": [
+"Golmok"
+],
+"open_g1_planet": [
+"Rimespire"
+],
+"open_g1_planet_2": [
+"Kryomere"
+],
+"open_g1_planet_3": [
+"Wintermere"
+],
+"open_g2_planet": [
+"Glaciahall"
+],
+"open_g2_planet_2": [
+"Rimehall"
+],
+"open_g2_planet_3": [
+"Wintercrest"
+],
+"open_i2_planet": [
+"Kiln Loom",
+"Kiln Cradle"
+],
+"open_i2_planet_2": [
+"Loom Cradle"
+],
+"open_i2_planet_3": [
+"Origin Foundry"
+],
+"open_d3_planet": [
+"Copper Junction",
+"Rim Depot"
+],
+"open_d3_planet_2": [
+"Wick Post"
+],
+"open_d3_planet_3": [
+"Rust Flats"
+],
+"open_e3_planet": [
+"Ledger Tower"
+],
+"open_e3_planet_2": [
+"Ward Court"
+],
+"open_e3_planet_3": [
+"Badge Tower"
+],
+"open_h3_planet_2": [
+"Seed Cradle"
+],
+"open_h3_planet_3": [
+"Forge Works"
+],
+"open_c4_planet": [
+"Claw Lair",
+"Claw Hollow"
+],
+"open_c4_planet_2": [
+"Gnash Ravine"
+],
+"open_c4_planet_3": [
+"Maw Lair"
+],
+"open_e4_planet": [
+"Brass Office"
+],
+"open_e4_planet_2": [
+"Badge Court"
+],
+"open_e4_planet_3": [
+"Writ Yard"
+],
+"open_g4_planet": [
+"Gauntlet Ring",
+"Bulwark Ring",
+"Crown Gate"
+],
+"open_g4_planet_2": [
+"Crown Works"
+],
+"open_g4_planet_3": [
+"Iron Gate"
+],
+"open_k4_planet": [
+"Drift Raft",
+"Ashfall Hold"
+],
+"open_k4_planet_2": [
+"Wander Shanty"
+],
+"open_k4_planet_3": [
+"Outcasthaven"
+],
+"open_b5_planet": [
+"Blighthive",
+"Sporeweb"
+],
+"open_b5_planet_2": [
+"Mycomass"
+],
+"open_b5_planet_3": [
+"Mold Bed"
+],
+"open_d5_planet": [
+"Gnash Lair"
+],
+"open_d5_planet_2": [
+"Snarl Burrow"
+],
+"open_d5_planet_3": [
+"Howl Den"
+],
+"open_f5_planet": [
+"Lantern Sanctum",
+"Vigil Sanctum",
+"Keeper Light"
+],
+"open_f5_planet_2": [
+"Lantern Watch"
+],
+"open_f5_planet_3": [
+"Ember Light"
+],
+"open_h5_planet_2": [
+"Bulwark Bastion"
+],
+"open_h5_planet_3": [
+"Bulwark Forge"
+],
+"open_a6_planet": [
+"Rotgland",
+"Hyphweb"
+],
+"open_a6_planet_2": [
+"Lichencluster"
+],
+"open_a6_planet_3": [
+"Moldnest"
+],
+"open_e6_planet": [
+"Vrassgorge",
+"Crestden"
+],
+"open_e6_planet_2": [
+"Hissden"
+],
+"open_e6_planet_3": [
+"Draknest"
+],
+"open_i6_planet": [
+"Hollow Rift",
+"Nihilmaw"
+],
+"open_i6_planet_2": [
+"Black Rift"
+],
+"open_i6_planet_3": [
+"Shroudwell"
+],
+"open_b7_planet": [
+"Sync-07"
+],
+"open_b7_planet_2": [
+"Sync-58"
+],
+"open_b7_planet_3": [
+"Proc-12"
+],
+"open_f7_planet": [
+"Tin Post",
+"Salt Crossing"
+],
+"open_f7_planet_2": [
+"Tinwell"
+],
+"open_f7_planet_3": [
+"Lantern Crossing"
+],
+"open_c8_planet": [
+"Zarhatch",
+"Scalenest"
+],
+"open_c8_planet_2": [
+"Zarburrow"
+],
+"open_c8_planet_3": [
+"Ssorith"
+],
+"open_g8_planet": [
+"Corral Paddock",
+"Spurstead"
+],
+"open_g8_planet_2": [
+"Drover Camp"
+],
+"open_g8_planet_3": [
+"Wrangle Corral"
+],
+"open_a9_planet": [
+"Unit-12"
+],
+"open_a9_planet_2": [
+"Unit-81"
+],
+"open_a9_planet_3": [
+"Matrix-12"
+],
+"open_f9_planet": [
+"Tether Camp",
+"Tether Paddock",
+"Drover Corral"
+],
+"open_f9_planet_2": [
+"Stampede Range"
+],
+"open_f9_planet_3": [
+"Lassostead"
+],
+"open_h9_planet": [
+"Threnody Hall"
+],
+"open_h9_planet_2": [
+"Ashen Hall"
+],
+"open_h9_planet_3": [
+"Lament Hall"
+],
+"open_i9_planet": [
+"Unit Nest",
+"Rotor-17"
+],
+"open_i9_planet_2": [
+"Relay-3"
+],
+"open_i9_planet_3": [
+"Rotor-42"
+],
+"open_j9_planet": [
+"Ghastune",
+"Wispora"
+],
+"open_j9_planet_2": [
+"Lumeora"
+],
+"open_j9_planet_3": [
+"Ghastess"
+],
+"open_h10_planet": [
+"Mourn Rest"
+],
+"open_h10_planet_2": [
+"Lament Nave"
+],
+"open_h10_planet_3": [
+"Mourn Choir"
+],
+"open_b11_planet": [
+"Underkeep"
+],
+"open_b11_planet_2": [
+"Dusk Court"
+],
+"open_b11_planet_3": [
+"Nethergate"
+],
+"open_i11_planet": [
+"Brute Nest",
+"Brutepit"
+],
+"open_i11_planet_2": [
+"Gor Lair"
+],
+"open_i11_planet_3": [
+"Gor Wallow"
+],
+"open_j11_planet_2": [
+"Black Hulk"
+],
+"open_j11_planet_3": [
+"Gallows Wharf"
+]
+}

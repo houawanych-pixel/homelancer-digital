@@ -1856,6 +1856,17 @@ func _planet_map() -> void:
 		else: draw_rect(cr.grow(-1), Color(1, 1, 1, 0.25), false, 1.0)
 		if t2 == space.tile: draw_rect(cr.grow(-2), Color(CYAN, 0.9), false, 2.0)
 		_text(cr.position + Vector2(6, 18), "%s%d %s" % ["ABCDEFG"[t2 / g], t2 % g + 1, str(b.get("name", "")).to_upper()], 12, Color(1, 1, 1, 0.75))
+	# v13.515 (owner: "naming the cities"): each city, town and colony by name, a capital with a star
+	for ct in CityPlan.city_tiles(pid):
+		var cnm := CityPlan.city_name(pid, int(ct))
+		var crr := CityPlan.rect(pid, int(ct))
+		if cnm == "" or crr.size == Vector2i.ZERO: continue
+		var cc := Vector2(-Surface.EDGE, -Surface.EDGE) + (Vector2(crr.position) + Vector2(crr.size) * 0.5) * Data.BLOCK_REGION
+		var cp := _pmap_point(mr, int(ct), cc.x, cc.y)
+		var capt := CityPlan.is_capital(pid, int(ct))
+		for k in 3:   # a little skyline mark
+			draw_rect(Rect2(cp + Vector2(-7 + k * 5, -(6 + (k % 2) * 4 + (3 if capt else 0))), Vector2(4, 6 + (k % 2) * 4 + (3 if capt else 0))), Color(1, 0.93, 0.75, 0.95))
+		_text(cp + Vector2(-90, 16), ("★ " if capt else "") + cnm, 12 if capt else 11, Color(1, 0.93, 0.75) if capt else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 180)
 	var sides: Array = Surface.planet_sides(pid, Surface.PLANETS[pid])
 	var seen_fac: Array = []
 	var spots: Array = space.base_spots()   # v12.59 (owner): every side in its own two colours (fill + stroke), ALLY / RIVAL / ENEMY
