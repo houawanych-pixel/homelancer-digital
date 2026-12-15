@@ -56,6 +56,24 @@ const DEFS := {
 		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Zard Brood-Lords"},
 	"Voidborn": {"faction_id": "voidborn", "character_roster": "", "fighter_pool": ["ph_voidborn", "ph_voidborn_heavy"], "ui_background": "voidborn", "display_name": "Voidborn", "primary_color": Color(0.55, 0.2, 0.9), "secondary_color": Color(0.04, 0.02, 0.08),
 		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Voidborn"},
+	"CorsairPirates": {"faction_id": "corsairpirates", "character_roster": "", "fighter_pool": ["corsairpirates_scout", "corsairpirates_bomber"], "ui_background": "corsairpirates", "display_name": "Corsair Pirates", "primary_color": Color(0.97, 0.45, 0.45), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Corsair Pirates"},   # v13.513
+	"Creators": {"faction_id": "creators", "character_roster": "", "fighter_pool": ["creators_scout", "creators_bomber"], "ui_background": "creators", "display_name": "Creators", "primary_color": Color(0.98, 0.75, 0.14), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Creators"},   # v13.513
+	"DriftTamers": {"faction_id": "drifttamers", "character_roster": "", "fighter_pool": ["drifttamers_scout", "drifttamers_bomber"], "ui_background": "drifttamers", "display_name": "Drift Tamers", "primary_color": Color(0.2, 0.83, 0.6), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Drift Tamers"},   # v13.513
+	"EnforcerSyndicate": {"faction_id": "enforcersyndicate", "character_roster": "", "fighter_pool": ["enforcersyndicate_scout", "enforcersyndicate_bomber"], "ui_background": "enforcersyndicate", "display_name": "Enforcer Syndicate", "primary_color": Color(0.58, 0.77, 0.99), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Enforcer Syndicate"},   # v13.513
+	"HeartWardens": {"faction_id": "heartwardens", "character_roster": "", "fighter_pool": ["heartwardens_scout", "heartwardens_bomber"], "ui_background": "heartwardens", "display_name": "Heart Wardens", "primary_color": Color(0.99, 0.73, 0.45), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Heart Wardens"},   # v13.513
+	"HollowRequiem": {"faction_id": "hollowrequiem", "character_roster": "", "fighter_pool": ["hollowrequiem_scout", "hollowrequiem_bomber"], "ui_background": "hollowrequiem", "display_name": "Hollow Requiem", "primary_color": Color(0.65, 0.55, 0.98), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Hollow Requiem"},   # v13.513
+	"Hollowfang": {"faction_id": "hollowfang", "character_roster": "", "fighter_pool": ["hollowfang_scout", "hollowfang_bomber"], "ui_background": "hollowfang", "display_name": "Hollowfang", "primary_color": Color(0.91, 0.47, 0.98), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Hollowfang"},   # v13.513
+	"IronHalo": {"faction_id": "ironhalo", "character_roster": "", "fighter_pool": ["ironhalo_scout", "ironhalo_bomber"], "ui_background": "ironhalo", "display_name": "Iron Halo", "primary_color": Color(0.9, 0.91, 0.92), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Iron Halo"},   # v13.513
+	"RogueDrones": {"faction_id": "roguedrones", "character_roster": "", "fighter_pool": ["roguedrones_scout", "roguedrones_bomber"], "ui_background": "roguedrones", "display_name": "Rogue Drones", "primary_color": Color(0.13, 0.83, 0.93), "secondary_color": Color(0.04, 0.04, 0.06),
+		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Rogue Drones"},   # v13.513
 	"Nether": {"faction_id": "nether", "character_roster": "", "fighter_pool": ["ph_nether", "ph_nether_heavy"], "ui_background": "nether", "display_name": "Nether", "primary_color": Color(0.3, 0.85, 0.55), "secondary_color": Color(0.03, 0.08, 0.06),
 		"rival_faction_id": "", "reputation_mode": "enemy", "base_standing": -100.0, "title": "The Nether Court"},
 	"Yezer": {"faction_id": "yezer", "character_roster": "", "fighter_pool": ["ph_yezer", "ph_yezer_heavy"], "ui_background": "yezer", "display_name": "Yezer", "primary_color": Color(1.0, 0.45, 0.7), "secondary_color": Color(0.12, 0.03, 0.08),

@@ -41,6 +41,7 @@ static func open_rows() -> Array:
 		if str(t[6]).ends_with(" home") and t[5] == "Enemy": homes.append(t)
 	var rows: Array = []
 	var k := 0
+	var unk := 0   # (v13.513: the unknown squares' names counted here, so placing the new fleets doesn't rename the rest)
 	for row in 11:
 		for col in 11:
 			var c := Vector2i(col, row)
@@ -50,11 +51,24 @@ static func open_rows() -> Array:
 			for h in homes:
 				if absi(int(h[3]) - col) <= 1 and absi(int(h[4]) - row) <= 1 and holder == "": holder = str(h[6]).trim_suffix(" home")
 			k += 1
+			var nf: Array = Data.NEW_FLEET_SPACE.get(tile, [])
+			if not nf.is_empty():   # v13.513: a new fleet's home or held square (an uncharted square keeps its strange name)
+				var nk: String = str(nf[0])
+				var nm2: String = "%s Space %s" % [str(Data.HOSTILE_NAME.get(nk, nk)), tile]
+				if holder == "":
+					nm2 = UNKNOWN_NAMES[unk % UNKNOWN_NAMES.size()]
+					unk += 1
+				var home: bool = str(nf[1]) == "home"
+				rows.append(["open_" + tile.to_lower(), nm2, tile, col, row, "Enemy", (nk + " home") if home else ("held by " + nk),
+					(nm2 + " Prime") if (home or holder == "") else ("Rogue Planetoid " + tile), ["ice", "dead", "toxic", "gas"][k % 4] if holder == "" else "dead",
+					"%s %s %s" % [str(Data.HOSTILE_NAME.get(nk, nk)), "Stronghold" if home else "Outpost", tile], k, nk])
+				continue
 			if holder != "":
 				rows.append(["open_" + tile.to_lower(), "%s Space %s" % [holder, tile], tile, col, row, "Enemy", "held by " + holder,
 					"Rogue Planetoid " + tile, "dead", "%s Outpost %s" % [holder, tile], k, holder])
 			else:   # v6.5 (owner): the unknown areas: not on the map, strange names, no jump gates
-				var nm: String = UNKNOWN_NAMES[(rows.filter(func(r): return r[6] == "unknown").size()) % UNKNOWN_NAMES.size()]
+				var nm: String = UNKNOWN_NAMES[unk % UNKNOWN_NAMES.size()]
+				unk += 1
 				rows.append(["open_" + tile.to_lower(), nm, tile, col, row, "Neutral", "unknown",
 					nm + " Prime", ["ice", "dead", "toxic", "gas"][k % 4], "Lost Beacon " + tile, k, ""])
 	return rows
@@ -170,6 +184,18 @@ static func all(core: Dictionary) -> Dictionary:
 		if not out.has(t[0]): out[t[0]] = _system(t)
 		out[t[0]]["tile"] = t[2]
 		out[t[0]]["faction"] = t[5]
+		var nf: Array = Data.NEW_FLEET_SPACE.get(str(t[2]), [])
+		if not nf.is_empty():   # v13.513: a void square or neutral stop a new fleet now holds
+			var nk: String = str(nf[0])
+			var o0: Dictionary = out[t[0]]
+			o0["faction"] = "Enemy"
+			o0["role"] = "held by " + nk
+			o0["held_by"] = nk
+			o0["enemy_ships"] = Data.HOME_FLEETS.get(nk + " home", Data.ENEMY_SPACE_FLEET)
+			o0["enemy_faction"] = nk
+			o0["traffic"] = []
+			o0["station"]["nodock"] = true
+			o0["station"]["model"] = Data.ENEMY_OUTPOST_MODEL
 	for t in open_rows():   # v6.2: the open squares
 		rows[t[0]] = t
 		var o := _system(t)

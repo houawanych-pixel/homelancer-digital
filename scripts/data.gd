@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.512"
+const VERSION := "v13.513"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -1302,7 +1302,8 @@ const PLACEHOLDER_SHIP_LEN := 11.0
 const PLACEHOLDER_SHIPS := {"Savagers": "ph_savagers", "Liberator": "ph_liberator", "Unity": "ph_unity", "Imperium": "ph_imperium",
 	"Elyza": "ph_elyza", "Covenant": "ph_covenant", "Solarion": "ph_solarion", "Orion": "ph_orion", "Cybermorph": "ph_cybermorph",
 	"Solrath": "ph_solrath", "Gadversee": "ph_gadversee", "Arctides": "ph_arctides", "Phenom": "ph_phenom", "Kaijurai": "ph_kaijurai",
-	"Nexus": "ph_nexus", "Unknown": "ph_unknown", "Exile": "ph_exile", "Celeste": "ph_celeste", "Zard": "ph_zard", "Voidborn": "ph_voidborn", "Nether": "ph_nether", "Yezer": "ph_yezer"}
+	"Nexus": "ph_nexus", "Unknown": "ph_unknown", "Exile": "ph_exile", "Celeste": "ph_celeste", "Zard": "ph_zard", "Voidborn": "ph_voidborn", "Nether": "ph_nether", "Yezer": "ph_yezer",
+	"CorsairPirates": "corsairpirates_scout", "Creators": "creators_scout", "DriftTamers": "drifttamers_scout", "EnforcerSyndicate": "enforcersyndicate_scout", "HeartWardens": "heartwardens_scout", "HollowRequiem": "hollowrequiem_scout", "Hollowfang": "hollowfang_scout", "IronHalo": "ironhalo_scout", "RogueDrones": "roguedrones_scout"}
 const ELYZA_FIGHTER_LEN := 12.0
 const SHIP_WINGS := {"elyza_fighter": 1.2}            # model key -> how far the wings fold in (model units; 0 = open). v10: the remodel is in metres (12 m)
 const SHIP_SPECIAL_MOVE := {"elyza_fighter": "wings_out"}   # model key -> its own special move ("roll" when not listed)
@@ -1659,6 +1660,15 @@ const HOME_FLEETS := {
 	"Voidborn home": ["voidborn_scout", "voidborn_scout", "voidborn_bomber", "voidborn_bomber", "voidborn_escort", "voidborn_frigate"],   # v13.383: its own ships (v12.78 stand-ins gone)
 	"Nether home": ["nether_scout", "nether_scout", "nether_bomber", "nether_bomber", "nether_escort", "nether_frigate"],   # v13.383: its own ships (v12.78 stand-ins gone)
 	"Yezer home": ["yezer_scout", "yezer_scout", "yezer_bomber", "yezer_bomber", "yezer_escort", "yezer_frigate"],   # v13.383: its own ships (v12.78 stand-ins gone)
+	"CorsairPirates home": ["corsairpirates_scout", "corsairpirates_scout", "corsairpirates_bomber", "corsairpirates_bomber", "corsairpirates_escort", "corsairpirates_frigate"],   # v13.513: placed in the unknown
+	"Creators home": ["creators_scout", "creators_scout", "creators_bomber", "creators_bomber", "creators_escort", "creators_frigate"],   # v13.513: placed in the unknown
+	"DriftTamers home": ["drifttamers_scout", "drifttamers_scout", "drifttamers_bomber", "drifttamers_bomber", "drifttamers_escort", "drifttamers_frigate"],   # v13.513: placed in the unknown
+	"EnforcerSyndicate home": ["enforcersyndicate_scout", "enforcersyndicate_scout", "enforcersyndicate_bomber", "enforcersyndicate_bomber", "enforcersyndicate_escort", "enforcersyndicate_frigate"],   # v13.513: placed in the unknown
+	"HeartWardens home": ["heartwardens_scout", "heartwardens_scout", "heartwardens_bomber", "heartwardens_bomber", "heartwardens_escort", "heartwardens_frigate"],   # v13.513: placed in the unknown
+	"HollowRequiem home": ["hollowrequiem_scout", "hollowrequiem_scout", "hollowrequiem_bomber", "hollowrequiem_bomber", "hollowrequiem_escort", "hollowrequiem_frigate"],   # v13.513: placed in the unknown
+	"Hollowfang home": ["hollowfang_scout", "hollowfang_scout", "hollowfang_bomber", "hollowfang_bomber", "hollowfang_escort", "hollowfang_frigate"],   # v13.513: placed in the unknown
+	"IronHalo home": ["ironhalo_scout", "ironhalo_scout", "ironhalo_bomber", "ironhalo_bomber", "ironhalo_escort", "ironhalo_frigate"],   # v13.513: placed in the unknown
+	"RogueDrones home": ["roguedrones_scout", "roguedrones_scout", "roguedrones_bomber", "roguedrones_bomber", "roguedrones_escort", "roguedrones_frigate"],   # v13.513: placed in the unknown
 	"Kaijurai home": ["kaijurai_dart", "kaijurai_fang", "kaijurai_heavy", "kaijurai_stalker", "kaijurai_gunship", "kaijurai_reaper", "kaijurai_hound", "kaijurai_ravager", "kaijurai_scout", "kaijurai_bomber", "kaijurai_escort", "kaijurai_frigate"],   # v13.383: + the fleet ships;
 	"Gadversee home": ["gadversee_scout", "gadversee_scout", "gadversee_bomber", "gadversee_bomber", "gadversee_escort", "gadversee_frigate"],   # v13.383: its own ships (were Kaijurai stand-ins);   # v6.2: no ships of their own yet: Kaijurai stand in (owner)
 	"Arctides home": ["arctides_scout", "arctides_scout", "arctides_bomber", "arctides_bomber", "arctides_escort", "arctides_frigate"],   # v13.383: its own ships (were Kaijurai stand-ins);
@@ -1669,7 +1679,7 @@ const HOME_FLEETS := {
 # ---------------------------------------------------------------- Job AD (v1.4z): the six enemy casts
 # whose people fly the patrols of an enemy home system (by the map's role text). Only factions with a roster AND
 # ships in the game are listed; the ship lists above stay as the fallback when no one from the roster can fly.
-const HOME_FACTION := {"Kaijurai home": "Kaijurai", "Phenom home": "Phenom", "Cybermorph home": "Cybermorph", "Solrath home": "Solrath", "Nexus home": "Nexus", "Unknown home": "Unknown", "Exile home": "Exile", "Celeste home": "Celeste", "Zard home": "Zard", "Voidborn home": "Voidborn", "Nether home": "Nether", "Yezer home": "Yezer", "Nexus colony": "Nexus", "Unknown colony": "Unknown", "Exile colony": "Exile", "Celeste colony": "Celeste", "Zard colony": "Zard", "Voidborn colony": "Voidborn", "Nether colony": "Nether", "Yezer colony": "Yezer"}   # v12.78 (owner): + 8 enemy factions   # v1.5c: + Cybernet, Void System
+const HOME_FACTION := {"Kaijurai home": "Kaijurai", "Phenom home": "Phenom", "Cybermorph home": "Cybermorph", "Solrath home": "Solrath", "Nexus home": "Nexus", "Unknown home": "Unknown", "Exile home": "Exile", "Celeste home": "Celeste", "Zard home": "Zard", "Voidborn home": "Voidborn", "Nether home": "Nether", "Yezer home": "Yezer", "Nexus colony": "Nexus", "Unknown colony": "Unknown", "Exile colony": "Exile", "Celeste colony": "Celeste", "Zard colony": "Zard", "Voidborn colony": "Voidborn", "Nether colony": "Nether", "Yezer colony": "Yezer", "CorsairPirates home": "CorsairPirates", "Creators home": "Creators", "DriftTamers home": "DriftTamers", "EnforcerSyndicate home": "EnforcerSyndicate", "HeartWardens home": "HeartWardens", "HollowRequiem home": "HollowRequiem", "Hollowfang home": "Hollowfang", "IronHalo home": "IronHalo", "RogueDrones home": "RogueDrones"}   # v12.78 (owner): + 8 enemy factions   # v1.5c: + Cybernet, Void System
 # ---------------------------------------------------------------- Job AB (v1.4x): one warp effect, three looks
 # gate kind -> look.  tunnel = jump gate (energy tube), cloud = warp gate (gas anomaly), rift = rift gate (a tear in space)
 const WARP_SKINS := {"jump": "tunnel", "warp": "cloud", "rift": "rift"}
@@ -2601,7 +2611,11 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 const HOSTILE_FLEET_FILES := {"Arctides": "Arctides", "Celeste": "CelestineChoir", "Cybermorph": "Cybermorph", "Exile": "ExiledFleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "NetherCourt", "Nexus": "NexusCollective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "YezerDominion", "Zard": "ZardBrood", "CorsairPirates": "CorsairPirates", "Creators": "Creators", "DriftTamers": "DriftTamers", "EnforcerSyndicate": "EnforcerSyndicate", "HeartWardens": "HeartWardens", "HollowRequiem": "HollowRequiem", "Hollowfang": "Hollowfang", "IronHalo": "IronHalo", "RogueDrones": "RogueDrones"}
 const HOSTILE_DROP_CLASSES := ["Cruiser", "Resupply"]   # v13.389 (owner: "drop the enemy cruiser and the enemy resupply"): the enemy fleets fly 7 classes, not 9
 const HOSTILE_FIGHTER_SCOUTS := true   # v13.389 (owner: "the fighters for the enemy should become the scouts"): an enemy faction's pilots fly its scout
-const HOSTILE_UNPLACED := ["CorsairPirates", "Creators", "DriftTamers", "EnforcerSyndicate", "HeartWardens", "HollowRequiem", "Hollowfang", "IronHalo", "RogueDrones"]
+## v13.513 (owner, 14 Dec 2026: "that's where the 9 go, do a sign, put them in" and "the 9 should have more than one adjacent
+## to it that it controls"): each new fleet's home square in the unknown and the one square next to it that it holds
+## (taken from an uncharted or void square, a neutral stop, or a big enemy's space). The Galaxy Atlas in Drive lists them.
+const NEW_FLEET_SPACE := {"J11": ["CorsairPirates", "home"], "K11": ["CorsairPirates", "held"], "H3": ["Creators", "home"], "I2": ["Creators", "held"], "F9": ["DriftTamers", "home"], "G8": ["DriftTamers", "held"], "E4": ["EnforcerSyndicate", "home"], "E3": ["EnforcerSyndicate", "held"], "F5": ["HeartWardens", "home"], "E5": ["HeartWardens", "held"], "H9": ["HollowRequiem", "home"], "H10": ["HollowRequiem", "held"], "D5": ["Hollowfang", "home"], "C4": ["Hollowfang", "held"], "G4": ["IronHalo", "home"], "H5": ["IronHalo", "held"], "I9": ["RogueDrones", "home"], "J10": ["RogueDrones", "held"]}
+const HOSTILE_UNPLACED := []   # v13.513 (owner, 14 Dec: "that's where the 9 go ... more than one adjacent to it that it controls"): all placed, see NEW_FLEET_SPACE
 const HOSTILE_NAME := {"Arctides": "Arctides", "Celeste": "Celestine Choir", "Cybermorph": "Cybermorph", "Exile": "Exiled Fleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "Nether Court", "Nexus": "Nexus Collective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "Yezer Dominion", "Zard": "Zard Brood", "CorsairPirates": "Corsair Pirate", "Creators": "Creators", "DriftTamers": "Drift Tamer", "EnforcerSyndicate": "Enforcer Syndicate", "HeartWardens": "Heart Warden", "HollowRequiem": "Hollow Requiem", "Hollowfang": "Hollowfang", "IronHalo": "Iron Halo", "RogueDrones": "Rogue Drone"}
 const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza", "Solrath",
 	"Arctides", "Celeste", "Cybermorph", "Exile", "Gadversee", "Kaijurai", "Nether", "Nexus", "Unknown", "Voidborn", "Yezer", "Zard", "CorsairPirates", "Creators", "DriftTamers", "EnforcerSyndicate", "HeartWardens", "HollowRequiem", "Hollowfang", "IronHalo", "RogueDrones"]   # v13.368: + Liberator, Orion, Elyza; v13.381: + Solrath (hostile); v13.383: + batch 2
