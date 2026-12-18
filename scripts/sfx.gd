@@ -279,10 +279,11 @@ func stop_voice() -> void:
 ## a new name cross-fades over BED_FADE; "" fades the channel out. Cheap to call every frame.
 var _beds := {}
 var bed_log: Array = []   # (tests: every bed that started, in order)
-func bed(ch: String, n: String, db := -18.0) -> void:
+func bed(ch: String, n: String, db := -18.0, pitch := 1.0) -> void:
 	var b: Dictionary = _beds.get(ch, {})
 	if b.is_empty(): return
 	if n != "" and (not streams.has(n) or streams[n] == null): n = ""
+	b["pitch"] = pitch   # v13.523: a bed can rise in pitch (the thrusters' hum climbing as the warp builds)
 	if n == str(b["name"]):
 		b["db"] = db
 		return
@@ -314,6 +315,7 @@ func _fade_beds(dt: float) -> void:
 		if b["p"] != null and is_instance_valid(b["p"]):
 			var p: AudioStreamPlayer = b["p"]
 			p.volume_db = move_toward(p.volume_db, float(b["db"]), step)
+			p.pitch_scale = move_toward(p.pitch_scale, float(b.get("pitch", 1.0)), dt * 0.6)
 		var keep: Array = []
 		for o in b["old"]:
 			if not is_instance_valid(o): continue

@@ -8373,6 +8373,40 @@ func _run() -> void:
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
+	if OS.get_environment("HL_V13523") != "":   # v13.523: quiet quarters, the warp hum, one rifle in the mech's hands
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s := _sp()
+		s.warp_state = "charging"
+		s.warp_t = Data.WARP_CHARGE * 0.5
+		await _frames(3)
+		var a1: Dictionary = s.ambience()
+		s.warp_state = "on"
+		await _frames(3)
+		main._ambience()
+		var on_bed: String = Sfx.bed_name("room")
+		var a2: Dictionary = s.ambience()
+		s.warp_state = "off"
+		s.warp_t = 0.0
+		var calm: Dictionary = s.ambience()
+		_check("v13.523 (owner): the thrusters hum up as the warp spools and roar at warp (%s, %s; bed %s), quieter cruising (%s)" % [a1["room"], a2["room"], on_bed, calm["room"]],
+			str(a1["room"][0]) == "engine_hum" and float(a1["room"][2]) > 1.0 and str(a2["room"][0]) == "engine_hum" and float(a2["room"][1]) > float(calm["room"][1] if calm["room"][0] != "" else -99.0) and on_bed == "engine_hum", "")
+		main.state = "hub"
+		main.hub.screen = "ship"
+		main._ambience()
+		var q_world: String = Sfx.bed_name("world")
+		var q_room: String = Sfx.bed_name("room")
+		main.hub.screen = "hub"
+		main._ambience()
+		var plaza: String = Sfx.bed_name("world")
+		main.state = "flight"
+		_check("v13.523 (owner): no crowd in the pilot's own quarters (world %s, room %s); the plaza keeps its crowd (%s)" % [q_world, q_room, plaza],
+			q_world != "city_crowd" and q_room == "" and plaza == "city_crowd", "")
+		await _mech_fpv()
+		for r in results: print("[route] ", r)
+		get_tree().quit()
+		return
 	if OS.get_environment("HL_FPV") != "":   # v1.7z: the mech first-person view checks only
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
@@ -20088,7 +20122,8 @@ func _mech_fpv() -> void:
 		await _until(func(): return GS.form == "mech" and s.transform_t <= 0.0, 8.0)
 	if GS.view != "chase": s.set_view("chase")   # (seen from outside first)
 	await _frames(3)
-	var in_hand: bool = s.hand_gun != null and s.hand_gun.visible and s.hand_gun.has_meta("real")   # v1.8h: the gun in its hand, from outside
+	var clip_rifle = s.player_vis.get("rifle")
+	var in_hand: bool = (s.hand_gun != null and s.hand_gun.visible and s.hand_gun.has_meta("real")) or (clip_rifle != null and is_instance_valid(clip_rifle) and clip_rifle.visible and s.hand_gun == null)   # v1.8h / v13.523: one gun in its hands, from outside
 	await _shot("az_mech_hand_gun", 0.3)
 	# a look from the front-left (the world held still for the picture)
 	s.process_mode = Node.PROCESS_MODE_DISABLED

@@ -421,14 +421,20 @@ func _ambience() -> void:
 		"flight", "boarding", "atmosphere", "launching":
 			if not is_instance_valid(space): return
 			want = space.ambience()
-		"hub": want = {"world": ["city_crowd", -24.0], "room": ["corridor_vents", -26.0]}   # the station's plaza
+		"hub":
+			# v13.523 (owner: "in the pilot's room I can hear the crowd ... it's a private room, every pilot room"):
+			# your own quarters (MY QUARTERS and its gear store) are quiet: only the soft vents, no crowd
+			if is_instance_valid(hub) and (str(hub.screen) == "ship" or bool(hub.lo_quarters)):
+				want = {"world": ["corridor_vents", -30.0]}
+			else:
+				want = {"world": ["city_crowd", -24.0], "room": ["corridor_vents", -26.0]}   # the station's plaza
 		"ship_deck", "station_deck": want = {"world": ["corridor_vents", -18.0], "room": ["ship_engine_drone", -22.0]}
 		"escape": want = {"world": ["corridor_vents", -18.0], "alarm": ["alarm_intruder", -14.0]}
 		"docking", "jumping", "map", "gate_dock": return
 		_: want = {}
 	for ch in Sfx.BEDS:
 		var w: Array = want.get(ch, ["", 0.0])
-		Sfx.bed(ch, str(w[0]), float(w[1]))
+		Sfx.bed(ch, str(w[0]), float(w[1]), float(w[2]) if w.size() > 2 else 1.0)
 
 ## v1.9k (owner: GO TO takes me right there): a job's GO TO carries on: at the job's gate it docks and jumps, in the
 ## next system it flies on, and at the job's station it docks. Steering (the autopilot dropped) ends it.

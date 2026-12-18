@@ -14688,6 +14688,11 @@ var hand_gun: Node3D = null
 var _hand_model: Node3D = null
 func _sync_hand_gun() -> void:
 	var want: bool = GS.form == "mech" and is_instance_valid(model) and model.visible and player_vis.get("mech", false)
+	# v13.523 (owner: "my weapon is floating in front of me ... it's not holding the weapon"): when the clip-driven arms
+	# hold the rifle (Sections.hold_rifle), this older second gun and its arm pull are left out: they fought the clip,
+	# moving the arms off the rifle and drawing a second gun in front of the mech
+	var clip_rifle = player_vis.get("rifle")
+	if clip_rifle != null and is_instance_valid(clip_rifle): want = false
 	if want and (hand_gun == null or _hand_model != model):
 		if is_instance_valid(hand_gun): hand_gun.queue_free()
 		hand_gun = _fpv_gun_model()
@@ -18913,6 +18918,16 @@ func ambience() -> Dictionary:
 		out["world"] = ["space_ambience", -18.0]
 		if in_nebula > 0.3: out["world"] = ["nebula_crackle", -16.0]
 		if flying_ship and not engine_kill: out["room"] = ["engine_hum", -22.0]
+	# v13.523 (owner: "when I do the boosting for warp speed I should hear the humming of the thrusters"): the
+	# thrusters' hum swells as the warp spools (rising in pitch), roars steady at warp, and lifts on a boost
+	if not boarding and not on_foot and not escape_pilot:
+		if warp_state == "charging":
+			var wk := clampf(warp_t / maxf(0.01, Data.WARP_CHARGE), 0.0, 1.0)
+			out["room"] = ["engine_hum", lerpf(-14.0, -5.0, wk), lerpf(1.0, 1.35, wk)]
+		elif warp_state == "on":
+			out["room"] = ["engine_hum", -5.0, 1.3]
+		elif boosting:
+			out["room"] = ["engine_hum", -9.0, 1.18]
 	if GS.form == "mech" and not on_foot and not escape_pilot and ground_mode and grounded and Vector2(vel.x, vel.z).length() > 6.0:
 		out["room"] = ["mech_footsteps", -10.0]   # the mech walking
 	if not boarding and GS.hull < GS.max_hull() * 0.25 and GS.hull > 0.0 and not on_foot: out["alarm"] = ["alarm_hull_breach", -16.0]
