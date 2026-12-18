@@ -1,0 +1,84 @@
+HOMELANCER SOUND EFFECTS - ElevenLabs Sound Effects API (MP3 44.1 kHz 128 kbps)
+Generated Dec 18, 2026 from Google Drive doc 'Homelancer - Sound Effects List (for ElevenLabs)'
+Source: POST https://api.elevenlabs.io/v1/sound-generation (prompt_influence 0.35; loop=true for loopable sounds)
+Files: 77 | Total duration: 261.7 s | Total size: 4222994 bytes (4.22 MB)
+
+#  | File | Category | Target s | Actual s | Size (bytes) | Loopable | Prompt
+----------------------------------------------------------------------------------------------------
+ 1 | nuke_launch.mp3 | Top Priority | 4.0 | 4.05 | 65244 | no | deep rising sci-fi nuclear missile launch whine and ignition roar in space, no voices
+ 2 | nuke_blast.mp3 | Top Priority | 10.0 | 10.03 | 160957 | no | massive sci-fi nuclear detonation in space, split-second silence then huge deep sub-bass boom with long rolling rumbling tail, no voices
+ 3 | battleship_destroyed.mp3 | Top Priority | 8.0 | 8.05 | 129192 | no | giant spaceship breaking apart, chain of heavy explosions down the hull, groaning tearing metal, final huge blast, no voices
+ 4 | blaster_blue.mp3 | Top Priority | 0.8 | 0.84 | 13835 | no | crisp bright blue sci-fi energy blaster shot, springy metallic space-blaster pew like a struck steel cable, short ringing tail, no voices
+ 5 | blaster_green.mp3 | Top Priority | 0.8 | 0.84 | 13835 | no | sharp vibrant green sci-fi blaster shot, energetic springy laser pew with quick harmonic ring, no voices
+ 6 | blaster_yellow.mp3 | Top Priority | 0.8 | 0.84 | 13835 | no | punchy golden yellow sci-fi blaster shot, warm metallic springy laser zap with snappy tail, no voices
+ 7 | blaster_red.mp3 | Top Priority | 0.8 | 0.84 | 13835 | no | aggressive red sci-fi blaster shot, sharp fierce springy space-blaster pew with menacing metallic ring, no voices
+ 8 | blaster_purple.mp3 | Top Priority | 0.9 | 0.91 | 15089 | no | exotic purple sci-fi blaster shot, resonant dark springy laser pew with ethereal metallic hum tail, no voices
+ 9 | weapon_laser.mp3 | Top Priority | 0.8 | 0.84 | 13835 | no | springy sci-fi laser blaster shot, like a struck steel cable, quick metallic pew with a short ringing tail, no voices
+10 | weapon_plasma.mp3 | Top Priority | 1.2 | 1.23 | 20105 | no | plasma cannon shot, thick heavy hot energy bolt, sizzling electric crackle, no voices
+11 | weapon_kinetic.mp3 | Top Priority | 1.0 | 1.04 | 17179 | no | railgun firing, sharp metallic crack, hard kinetic punch and powerful recoil thump, no voices
+12 | ability_flash.mp3 | Top Priority | 1.2 | 1.23 | 20105 | no | lightning dash ability, sharp electric crack and fast high-energy whoosh, sci-fi, no voices
+13 | heavy_cannon.mp3 | Weapons | 1.5 | 1.52 | 24702 | no | heavy sci-fi ship autocannon firing, booming metallic blast and mechanical recoil, no voices
+14 | railgun.mp3 | Weapons | 1.5 | 1.52 | 24702 | no | sci-fi electromagnetic railgun firing, brief charge whine into supersonic metallic crack and thunderous punch, no voices
+15 | heavy_rifle.mp3 | Weapons | 0.9 | 0.91 | 15089 | no | heavy sci-fi pulse rifle burst, punchy mechanical thump and crisp muzzle crack, no voices
+16 | missile_launch.mp3 | Weapons | 2.0 | 2.04 | 33061 | no | sci-fi missile launch from ship pod, ignition pop and roaring rocket whoosh, no voices
+17 | super_missile.mp3 | Weapons | 3.0 | 3.03 | 48944 | no | massive sci-fi heavy super missile launch, deep twin-booster roar and shockwave whoosh, no voices
+18 | missile_lock_beep.mp3 | Weapons | 1.2 | 1.23 | 20105 | no | sci-fi cockpit missile lock-on targeting beep sequence, urgent rising electronic tone, no voices
+19 | mine_drop.mp3 | Weapons | 1.2 | 1.23 | 20105 | no | sci-fi space mine deploying from bay, heavy pneumatic clunk and arming chirp, no voices
+20 | mine_trigger.mp3 | Weapons | 2.0 | 2.04 | 33061 | no | sci-fi proximity mine warning beep followed by sharp concussive detonation, no voices
+21 | saber_on.mp3 | Weapons | 1.5 | 1.52 | 24702 | no | energy blade igniting, rising electric snap into a steady low hum, no voices
+22 | saber_idle.mp3 | Weapons | 5.0 | 5.04 | 81127 | yes | deep humming energy blade, steady electric buzz, seamless loop, no voices
+23 | saber_swing.mp3 | Weapons | 1.0 | 1.04 | 17179 | no | energy blade swing, fast doppler whoosh over a low electric hum, no voices
+24 | saber_spin.mp3 | Weapons | 2.5 | 2.51 | 40585 | no | spinning energy blade boomerang flying away and back, whirling doppler hum, no voices
+25 | saber_hit.mp3 | Weapons | 1.0 | 1.04 | 17179 | no | energy blade clash impact, sizzling electric crackle and sharp spark, no voices
+26 | shield_hit.mp3 | Hits & Explosions | 1.0 | 1.04 | 17179 | no | sci-fi spaceship energy shield taking laser impact, shimmering electric ripple and deflection hum, no voices
+27 | shield_block.mp3 | Hits & Explosions | 1.0 | 1.04 | 17179 | no | solid energy shield deflecting heavy attack, resonant metallic forcefield clang and fizzle, no voices
+28 | hull_hit.mp3 | Hits & Explosions | 1.0 | 1.04 | 17179 | no | heavy impact slamming into spaceship armored metal hull, dull metallic crunch and rattle, no voices
+29 | explosion_small.mp3 | Hits & Explosions | 2.0 | 2.04 | 33061 | no | small sci-fi starfighter exploding in space, sharp concussive blast and debris scatter, no voices
+30 | explosion_big.mp3 | Hits & Explosions | 4.0 | 4.05 | 65244 | no | big sci-fi cruiser explosion, deep booming shockwave and fiery crackling rumble, no voices
+31 | engine_hum.mp3 | Movement | 6.0 | 6.03 | 97009 | yes | sci-fi spaceship thruster engine idle hum, steady smooth turbine drone, seamless loop, no voices
+32 | boost_whoosh.mp3 | Movement | 2.0 | 2.04 | 33061 | no | sci-fi starship afterburner boost engaging, powerful surging plasma whoosh, no voices
+33 | engine_kill.mp3 | Movement | 2.0 | 2.04 | 33061 | no | sci-fi spaceship engines powering down, descending turbine whine to quiet click, no voices
+34 | warp_spool.mp3 | Movement | 3.5 | 3.53 | 56885 | no | sci-fi warp drive spooling up, rising harmonic energy hum building to peak tension, no voices
+35 | warp_jump.mp3 | Movement | 2.5 | 2.51 | 40585 | no | sci-fi hyperspace warp jump flash, sub-bass punch and tearing spacetime whoosh, no voices
+36 | mech_transform.mp3 | Movement | 2.5 | 2.51 | 40585 | no | giant sci-fi mech transforming, interlocking hydraulic servos, heavy metal plates locking into place, no voices
+37 | mech_footsteps.mp3 | Movement | 2.5 | 2.51 | 40585 | no | heavy armored mech walking, deep hydraulic stomps on metal deck, no voices
+38 | mech_jets.mp3 | Movement | 2.5 | 2.51 | 40585 | no | sci-fi mech jump jets firing, roaring twin thruster ignition and lift whoosh, no voices
+39 | star_jump.mp3 | Movement | 4.0 | 4.05 | 65244 | no | dramatic sci-fi spaceship diving into a star corona, roaring solar plasma surge and deep gravitational hum, no voices
+40 | cloak_on.mp3 | Abilities | 1.5 | 1.52 | 24702 | no | sci-fi stealth cloaking device activating, shimmering phase shift descending into silence, no voices
+41 | cloak_off.mp3 | Abilities | 1.5 | 1.52 | 24702 | no | sci-fi stealth cloaking device deactivating, rising electric shimmer materializing back, no voices
+42 | tractor_beam.mp3 | Abilities | 4.0 | 4.05 | 65244 | yes | sci-fi magnetic tractor beam active, pulsing resonant low gravitational hum, seamless loop, no voices
+43 | cutter.mp3 | Abilities | 3.0 | 3.03 | 48944 | yes | sci-fi plasma beam salvage cutter slicing metal, intense sizzling arc and glowing hum, seamless loop, no voices
+44 | ui_click.mp3 | Menus & Comms | 0.5 | 0.52 | 8820 | no | crisp futuristic sci-fi HUD button click, clean tactile electronic tick, no voices
+45 | ui_confirm.mp3 | Menus & Comms | 0.7 | 0.73 | 12163 | no | futuristic sci-fi interface confirmation chime, pleasant two-tone synth beep, no voices
+46 | ui_error.mp3 | Menus & Comms | 0.8 | 0.84 | 13835 | no | futuristic sci-fi interface error buzz, low double electronic denial tone, no voices
+47 | ui_pickup.mp3 | Menus & Comms | 0.9 | 0.91 | 15089 | no | sci-fi item pickup chime, bright ascending crystalline synth sparkle, no voices
+48 | comm_open.mp3 | Menus & Comms | 0.8 | 0.84 | 13835 | no | sci-fi spaceship radio comms channel opening, crisp squelch chirp and brief static, no voices
+49 | comm_static.mp3 | Menus & Comms | 3.0 | 3.03 | 48944 | yes | subtle sci-fi radio transmission static hiss and faint interference crackle, seamless loop, no voices
+50 | comm_alarm.mp3 | Menus & Comms | 2.5 | 2.51 | 40585 | no | urgent sci-fi cockpit warning alarm beep, sharp repeating alert pulse, no voices
+51 | wind_breeze.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | light planetary wind breeze blowing gently across open terrain, seamless loop, no voices
+52 | wind_gusts.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | strong howling alien planet wind gusts rushing past rocks, seamless loop, no voices
+53 | wind_sandstorm.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | harsh desert sandstorm howling wind and fine grit pelting metal, seamless loop, no voices
+54 | rain_light.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | steady light rainfall pattering softly outdoors, seamless loop, no voices
+55 | rain_heavy_metal.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | heavy rain pouring and drumming onto spaceship metal hull, seamless loop, no voices
+56 | thunder_lightning.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | cracking lightning strike followed by deep rolling thunder in a storm, no voices
+57 | snow_blizzard.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | freezing arctic blizzard howling wind and swirling snow, seamless loop, no voices
+58 | ice_cracking.mp3 | Weather & World | 5.0 | 5.04 | 81127 | yes | frozen glacier ice groaning and sharp crystalline ice cracking under pressure, no voices
+59 | volcanic_lava.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | thick molten lava bubbling and sizzling on a volcanic planet, seamless loop, no voices
+60 | volcanic_rumble.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | deep volcanic ground trembling and subterranean magma rumble, seamless loop, no voices
+61 | city_traffic.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | futuristic sci-fi megacity distant flying traffic hum and hovercar whooshes, seamless loop, no voices
+62 | city_crowd.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | bustling futuristic spaceport plaza ambient crowd murmur, indistinct background chatter, seamless loop
+63 | city_sirens.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | distant futuristic sci-fi city patrol sirens echoing between skyscrapers, seamless loop, no voices
+64 | space_ambience.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | deep dark outer space low resonant cosmic ambience drone, seamless loop, no voices
+65 | star_heat_roar.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | intense solar star heat plasma roar and magnetic crackle near a star, seamless loop, no voices
+66 | nebula_crackle.mp3 | Weather & World | 6.0 | 6.03 | 97009 | yes | eerie cosmic nebula static electric crackle and shimmering space hum, seamless loop, no voices
+67 | alarm_red_alert.mp3 | Inside Ships & Stations | 5.0 | 5.04 | 81127 | yes | sci-fi starship red alert klaxon horn pulsing in metal corridor, seamless loop, no voices
+68 | alarm_intruder.mp3 | Inside Ships & Stations | 5.0 | 5.04 | 81127 | yes | sci-fi space station intruder alert siren, tense dual-tone security alarm, seamless loop, no voices
+69 | alarm_hull_breach.mp3 | Inside Ships & Stations | 5.0 | 5.04 | 81127 | yes | sci-fi hull breach warning alarm with hissing air decompression rush, seamless loop, no voices
+70 | alarm_self_destruct.mp3 | Inside Ships & Stations | 6.0 | 6.03 | 97009 | yes | dramatic sci-fi self-destruct countdown warning klaxon with deep rhythmic emergency pulse, seamless loop, no voices
+71 | ship_engine_drone.mp3 | Inside Ships & Stations | 6.0 | 6.03 | 97009 | yes | deep massive starship engine drone vibrating quietly through interior metal walls, seamless loop, no voices
+72 | engine_room_roar.mp3 | Inside Ships & Stations | 6.0 | 6.03 | 97009 | yes | loud sci-fi starship engine room roaring plasma turbines and heavy mechanical rumble, seamless loop, no voices
+73 | generator_room.mp3 | Inside Ships & Stations | 6.0 | 6.03 | 97009 | yes | deep sci-fi reactor generator room hum with electric crackle and pulsing energy core, seamless loop, no voices
+74 | door_sliding.mp3 | Inside Ships & Stations | 1.5 | 1.52 | 24702 | no | sci-fi spaceship pneumatic sliding door opening with crisp air hiss and smooth glide, no voices
+75 | door_blast.mp3 | Inside Ships & Stations | 2.5 | 2.51 | 40585 | no | massive heavy armored sci-fi blast door unsealing and grinding open with deep thud, no voices
+76 | lift_moving.mp3 | Inside Ships & Stations | 5.0 | 5.04 | 81127 | yes | sci-fi space station elevator lift humming smoothly while moving through metal shaft, seamless loop, no voices
+77 | corridor_vents.mp3 | Inside Ships & Stations | 6.0 | 6.03 | 97009 | yes | quiet sci-fi spaceship corridor air vents rushing and distant machinery hum, seamless loop, no voices

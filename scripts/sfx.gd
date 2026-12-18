@@ -6,8 +6,21 @@ extends Node
 ## device's text-to-speech reads it; a device with neither falls back to the mumble. Voice mode "bleep" = VOICE OFF:
 ## the mumble blips. The choice is kept in the settings file (section "audio"; nothing renamed).
 
-const BANK := ["comm_open", "comm_close", "laser", "laser_enemy", "missile", "explosion", "shield_hit", "hull_hit", "tractor", "pickup", "mine_wake", "button", "atmo", "whoosh", "warp_spool", "warp_go", "transform", "fx_static", "fx_robot", "fx_alien", "fx_hum", "blaster_blue", "blaster_green", "blaster_yellow", "blaster_red", "blaster_purple", "rifle_heavy", "nuke_launch", "nuke_blast", "super_wave", "border_glitch", "border_refix", "saber_on", "saber_off", "saber_swing", "saber_hit", "saber_spin", "shield_block"]
+const BANK := ["comm_open", "comm_close", "laser", "laser_enemy", "missile", "explosion", "shield_hit", "hull_hit", "tractor", "pickup", "mine_wake", "button", "atmo", "whoosh", "warp_spool", "warp_go", "transform", "fx_static", "fx_robot", "fx_alien", "fx_hum", "blaster_blue", "blaster_green", "blaster_yellow", "blaster_red", "blaster_purple", "rifle_heavy", "nuke_launch", "nuke_blast", "super_wave", "border_glitch", "border_refix", "saber_on", "saber_off", "saber_swing", "saber_hit", "saber_spin", "shield_block", "alarm", "ui_ok"]
 const SYLLABLES := 8
+## v13.521: the game's sound names -> the ElevenLabs MP3s made from the "Homelancer – Sound Effects List" (assets/audio/hl/).
+## Names not listed here keep their synthesized WAV.
+const HL_SFX := {
+	"comm_open": "comm_open", "laser": "weapon_laser", "laser_enemy": "weapon_plasma", "missile": "missile_launch",
+	"explosion": "explosion_small", "shield_hit": "shield_hit", "hull_hit": "hull_hit", "tractor": "tractor_beam",
+	"pickup": "ui_pickup", "mine_wake": "mine_trigger", "button": "ui_click", "whoosh": "boost_whoosh",
+	"warp_spool": "warp_spool", "warp_go": "warp_jump", "transform": "mech_transform",
+	"blaster_blue": "blaster_blue", "blaster_green": "blaster_green", "blaster_yellow": "blaster_yellow",
+	"blaster_red": "blaster_red", "blaster_purple": "blaster_purple", "rifle_heavy": "heavy_rifle",
+	"nuke_launch": "nuke_launch", "nuke_blast": "nuke_blast", "saber_on": "saber_on", "saber_swing": "saber_swing",
+	"saber_hit": "saber_hit", "saber_spin": "saber_spin", "shield_block": "shield_block", "alarm": "comm_alarm",
+	"ui_ok": "ui_confirm",
+}
 
 var streams := {}
 var syl: Array = []
@@ -24,7 +37,11 @@ var talking := 0.0            # 0..1 envelope of the current syllable, for the H
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n in BANK: streams[n] = load("res://assets/audio/%s.wav" % n) if ResourceLoader.exists("res://assets/audio/%s.wav" % n) else null
+	for n in BANK:
+		# v13.521 (owner: real ElevenLabs sound effects): an MP3 from assets/audio/hl/ replaces the synthesized WAV when one is mapped
+		var mp3 := "res://assets/audio/hl/%s.mp3" % String(HL_SFX.get(n, ""))
+		if HL_SFX.has(n) and ResourceLoader.exists(mp3): streams[n] = load(mp3)
+		else: streams[n] = load("res://assets/audio/%s.wav" % n) if ResourceLoader.exists("res://assets/audio/%s.wav" % n) else null
 	for i in SYLLABLES: syl.append(load("res://assets/audio/syl_%d.wav" % i))
 	for i in 10:
 		var p := AudioStreamPlayer.new()
