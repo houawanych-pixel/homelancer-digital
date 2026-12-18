@@ -413,6 +413,23 @@ func music_mood(dt: float) -> String:
 	# v1.4l (owner): music by faction; v1.9k: each system opens on its own track of that faction's set
 	return Music.faction_mood(Data.SYSTEMS[space.sys_id].get("faction", "Neutral"), space.sys_id)
 
+## v13.522 (owner: "hook up the other 47" ElevenLabs sounds): the looping beds under each place (Sfx.bed channels).
+## In flight / boarding the space scene picks them (space.ambience()); docking, jumping and the map keep what plays.
+func _ambience() -> void:
+	var want := {}
+	match state:
+		"flight", "boarding", "atmosphere", "launching":
+			if not is_instance_valid(space): return
+			want = space.ambience()
+		"hub": want = {"world": ["city_crowd", -24.0], "room": ["corridor_vents", -26.0]}   # the station's plaza
+		"ship_deck", "station_deck": want = {"world": ["corridor_vents", -18.0], "room": ["ship_engine_drone", -22.0]}
+		"escape": want = {"world": ["corridor_vents", -18.0], "alarm": ["alarm_intruder", -14.0]}
+		"docking", "jumping", "map", "gate_dock": return
+		_: want = {}
+	for ch in Sfx.BEDS:
+		var w: Array = want.get(ch, ["", 0.0])
+		Sfx.bed(ch, str(w[0]), float(w[1]))
+
 ## v1.9k (owner: GO TO takes me right there): a job's GO TO carries on: at the job's gate it docks and jumps, in the
 ## next system it flies on, and at the job's station it docks. Steering (the autopilot dropped) ends it.
 var _mission_auto := false
@@ -466,6 +483,7 @@ var _hub_dark_t := 0.0
 var _board_model_wait := 0.0
 func _process(_dt: float) -> void:
 	Music.want(music_mood(_dt))
+	_ambience()
 	_mission_auto_step()
 	_board_job_step(_dt)
 	# v13.236 (owner: "this hub room is really dark"): a fade left half on by a transition that was cut short clears

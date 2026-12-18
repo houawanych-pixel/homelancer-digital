@@ -6911,6 +6911,7 @@ func _gar_buy(wid: String) -> void:
 	var p := _gar_price(wid)
 	if GS.credits < p:
 		lo_note = "Not enough credits (%s needed)." % _gar_num(p)
+		Sfx.play("ui_error", -6.0)   # v13.522
 	else:
 		GS.credits -= p
 		GS.owned_weapons.append(wid)

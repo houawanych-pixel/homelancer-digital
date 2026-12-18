@@ -2533,7 +2533,7 @@ func _board_lifts(dt: float) -> void:
 				st["target"] = yb if is_equal_approx(cur, ya) else ya
 				st["rode"] = true
 				lift_rides += 1
-				Sfx.play("warp_spool", -12.0, 1.6)
+				Sfx.play("lift_moving", -8.0)   # v13.522
 		else:
 			st["on_t"] = 0.0
 			st["rode"] = false
@@ -3001,7 +3001,7 @@ func _lift_start(e: Dictionary, to_y: float) -> void:
 	e["ride"] = true
 	e["target"] = to_y
 	_fleet_show_deck(true)
-	Sfx.play("warp_spool", -12.0, 1.6)
+	Sfx.play("lift_moving", -8.0)   # v13.522
 	message.emit("%s: to the %s" % [str(e["label"]), Boarding.deck_name(to_y).to_lower()])
 
 ## v13.175: a lift with more than two stops: standing in its car (the car at your deck), the next deck up and down
@@ -3573,7 +3573,7 @@ func cutter_press() -> String:
 	if cut_a == Vector3.INF or _cut_wreck != a["wreck"]:
 		cut_a = a["pos"]
 		_cut_wreck = a["wreck"]
-		Sfx.play("saber_on", -6.0, 1.3)
+		Sfx.play("cutter", -6.0)   # v13.522
 		return "first"
 	var wk: Dictionary = _cut_wreck
 	var line: Vector3 = (a["pos"] as Vector3) - cut_a
@@ -3588,15 +3588,17 @@ func cutter_press() -> String:
 		var d: Dictionary = wk["door_cut"]
 		var need := int(d.get("key", 0))
 		if need > GS.cutter_level:
-			Sfx.play("shield_block", -4.0)
+			Sfx.play("ui_error", -4.0)   # v13.522
 			message.emit("%s door: your cutter is %s. Find a level %d cutter." % [ShipInterior.KEY_NAME[need], ("level %d" % GS.cutter_level) if GS.cutter_level > 0 else "only good for wreckage", need])
 			return "short"
 		d["key"] = 0
 		for i in 14: _spark((a["pos"] - line).lerp(a["pos"], float(i) / 13.0), Color(1.0, 0.6, 0.2), 6.0, 0.5)
-		Sfx.play("saber_hit", -2.0, 0.8)
+		Sfx.play("cutter", -2.0)   # v13.522
+		Sfx.play("door_blast", -6.0)
 		hit_shake = maxf(hit_shake, 0.5)
 		message.emit("CUT THROUGH the %s door: it's open now." % ShipInterior.KEY_NAME[need])
 		return "cut"
+	Sfx.play("cutter", -4.0)   # v13.522
 	_cut_through(wk, a["pos"] - line, a["pos"])
 	return "cut"
 func _cut_through(wk: Dictionary, a: Vector3, b: Vector3) -> void:
@@ -3696,6 +3698,7 @@ func _door_is_pilot(d: Dictionary) -> bool:
 		if bool((Boarding.ROOMS.get(rk, {}) as Dictionary).get("pilot", false)): return true
 	return false
 
+var door_sounds := 0   # (tests)
 func _board_doors(dt: float) -> void:
 	var pp := player.global_position
 	_card_scene_step(dt)
@@ -3724,6 +3727,9 @@ func _board_doors(dt: float) -> void:
 			card_scene = {"d": d, "t": 0.0, "dur": Data.CARD_SCENE_T, "need": need}
 			controls = false
 		if not card_scene.is_empty() and is_same(card_scene["d"], d): want = 0.0 if float(card_scene["t"]) < float(card_scene["dur"]) * 0.55 else 1.0
+		if want > 0.0 and float(d["open"]) <= 0.0:   # v13.522: the door starts to open: a card door is a heavy blast door
+			Sfx.play("door_blast" if need > 0 else "door_sliding", -8.0 if need > 0 else -10.0)
+			door_sounds += 1
 		d["open"] = move_toward(float(d["open"]), want, dt * (Data.STATION_DOOR_SPEED if _streams() else 1.6))   # v13.233: station doors slide slower (time for the next rooms)
 		# v13.177 (owner: "I didn't see the colour doors for the different access"): a card door's whole panel wears its
 		# card's colour (yellow / orange / red) until you can go through; a locked / sealed one is red
@@ -4229,7 +4235,7 @@ func keypad_enter(code: String) -> bool:
 		message.emit("ACCESS GRANTED")
 		return true
 	keypad_wrong += 1
-	Sfx.play("hull_hit", -8.0, 0.6)
+	Sfx.play("ui_error", -4.0)   # v13.522
 	message.emit("WRONG PASSWORD · ACCESS DENIED")
 	return false
 func keypad_close() -> void:
@@ -4540,7 +4546,7 @@ func _core_down() -> void:
 		_fleet_done()
 		for l: OmniLight3D in _board_alarm:
 			if is_instance_valid(l): l.light_color = Color(1.0, 0.2, 0.12)
-		Sfx.play("explosion", 0.0, 0.5)
+		Sfx.play("explosion_big", 0.0)   # v13.522
 		if fleet_exit_key() == "sbay": message.emit("GENERATOR DOWN! The ship is going up: %d seconds to get back to the %s!" % [int(Data.FLEET_ESCAPE), str(Boarding.ROOMS["sbay"]["label"])])
 		return
 	hit_shake = 1.2
@@ -4550,7 +4556,7 @@ func _core_down() -> void:
 	for l: OmniLight3D in _board_alarm:
 		if is_instance_valid(l): l.light_color = Color(1.0, 0.2, 0.12)   # red alarm light everywhere
 	if is_instance_valid(_board_path): _board_path.visible = true
-	Sfx.play("explosion", 0.0, 0.5)
+	Sfx.play("explosion_big", 0.0)   # v13.522
 	message.emit("REACTOR BREACHED! The way you came is SEALED. %d seconds: follow the green lights up the belly and round to the STARBOARD LAUNCH BAY!" % int(Data.BOARD_ESCAPE))
 
 ## The objective line inside (the HUD shows it under the messages).
@@ -6661,7 +6667,7 @@ func _update_nebulae(dt: float) -> void:
 			nebula_flashes += 1
 			(nd["mat"] as ShaderMaterial).set_shader_parameter("flash_pos", nd["flash_at"])
 			var far := pp.distance_to(nd["flash_at"])
-			if far < r * 1.6: Sfx.play("atmo", -8.0 - 14.0 * clampf(far / (r * 1.6), 0.0, 1.0), _rng.randf_range(0.42, 0.6))   # thunder
+			if far < r * 1.6: Sfx.play("thunder_lightning", -6.0 - 14.0 * clampf(far / (r * 1.6), 0.0, 1.0), _rng.randf_range(0.85, 1.05))   # thunder (v13.522: the real one)
 		var ft: float = nd["flash_t"]
 		if ft < 0.0: continue
 		ft += dt
@@ -8282,7 +8288,7 @@ func _ground_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 				dash_dir = burst_dir(thrust)
 				dash_t = Data.GROUND_DASH_TIME
 				last_dash = burst_name(thrust)
-			Sfx.play("whoosh", -6.0, 1.4)
+			Sfx.play("mech_jets" if GS.form == "mech" and not on_foot and not escape_pilot else "whoosh", -6.0, 1.0 if GS.form == "mech" and not on_foot and not escape_pilot else 1.4)   # v13.522
 			_spark_v(player.global_position - Vector3(0, 4.0, 0), Vector3(0, -12.0, 0), Color(0.7, 0.85, 1.0), 6.0, 0.3)
 	_boost_was = boost_now
 	var desired := -yb.z * sp * thrust.y + yb.x * sp * 0.9 * thrust.x
@@ -8350,7 +8356,7 @@ func _mech_move(dt: float, thrust: Vector2, base_speed: float) -> void:
 		dash_cd = 0.8
 		GS.energy -= 18.0
 		last_dash = burst_name(thrust)
-		Sfx.play("whoosh", -6.0, 1.4)
+		Sfx.play("mech_jets", -6.0)   # v13.522
 		_spark_v(player.global_position - player.global_basis * dash_dir * 4.0, -(player.global_basis * dash_dir) * 20.0, Color(0.7, 0.85, 1.0), 6.0, 0.3)
 	_boost_was = boost_now
 	var desired := fwd * sp * thrust.y + right * sp * 0.9 * thrust.x
@@ -9398,6 +9404,12 @@ func warp_look() -> bool:
 	return warp_state == "on" or (engine_kill and warp_drift and speed_now > float(GS.ship()["speed"]) * Data.WARP_MULT * 0.5)
 
 func toggle_engine_kill() -> bool:
+	var was := engine_kill
+	var r := _toggle_engine_kill()
+	if engine_kill and not was: Sfx.play("engine_kill", -6.0)   # v13.522: engines powering down
+	return r
+
+func _toggle_engine_kill() -> bool:
 	if GS.form == "mech" and not on_foot and not escape_pilot:   # v13.142 (owner): the mech kills its engine too: in the speed run you coast on at run speed
 		if rush_state == "on":
 			rush_state = "off"
@@ -9679,7 +9691,7 @@ func set_cloak(on: bool) -> bool:
 			if not e.get("invasion", false): e["aggro"] = false
 	_cloak_look(on)
 	message.emit(("CLOAKED. Fly only: weapons, thrust and warp are locked. Power and radar draining." if GS.form != "mech" else "CLOAKED. Move only: weapons are locked. Power draining.") if on else "Cloak off.")
-	Sfx.play("warp_go", -8.0, 0.7 if on else 1.3)
+	Sfx.play("cloak_on" if on else "cloak_off", -4.0)   # v13.522
 	return true
 
 ## v10.6 (owner: "cloak doesn't have an effect"): electricity crackles round the ship first (CLOAK_ZAP s), then the
@@ -10142,6 +10154,7 @@ func fire_missile(heavy := false, k := 0, n := 1, scale := 1.0, forced: Node3D =
 	if _firing_nuke:   # v11.85 (owner): its own sound, and the 4 streams of light swirling round it
 		_nuke_swirl(mi)
 		Sfx.play("nuke_launch", 0.0)
+	elif heavy: Sfx.play("super_missile", -3.0 if k == 0 else -9.0)   # v13.522: the heavy one has its own roar
 	else: Sfx.play("missile", -4.0 if k == 0 else -9.0)
 	return true
 
@@ -11190,7 +11203,7 @@ func _die() -> void:
 	var p := player.global_position
 	for side in ["l", "r"]: _blast(Sections.side_point(player_vis, side, model) if is_instance_valid(model) else p, Data.BLAST_WING, "wing_" + side)
 	_blast(p, Data.BLAST_DEATH, "death")
-	Sfx.play("explosion", 0.0, 0.7)
+	Sfx.play("explosion_big", 0.0)   # v13.522
 	hit_shake = 1.6
 	player.visible = false
 	lane_abort()
@@ -11221,7 +11234,7 @@ func enemy_fire_super(e: Dictionary) -> void:
 		"wp": _rng.randf() * TAU, "wf": _rng.randf_range(Data.WEAVE_HZ[0], Data.WEAVE_HZ[1]), "wo": _rng.randf() * TAU})
 	_trail_new(mi)
 	enemy_supers += 1
-	if n.global_position.distance_to(player.global_position) < 900.0: Sfx.play("missile", -4.0, 0.6)
+	if n.global_position.distance_to(player.global_position) < 900.0: Sfx.play("super_missile", -2.0)   # v13.522
 	message.emit("SUPER MISSILE incoming — boost sideways!")
 var enemy_supers := 0   # (tests)
 
@@ -11238,6 +11251,7 @@ func enemy_drop_mine(e: Dictionary) -> void:
 	add_child(mn)
 	mn.global_position = n.global_position + n.global_basis.z * 8.0
 	enemy_mines.append({"node": mn, "life": Data.ENEMY_MINE_LIFE})
+	if n.global_position.distance_to(player.global_position) < 600.0: Sfx.play("mine_drop", -10.0)   # v13.522
 
 func _update_enemy_mines(dt: float) -> void:
 	for i in range(enemy_mines.size() - 1, -1, -1):
@@ -14017,7 +14031,7 @@ func _spark_tex() -> ImageTexture:
 var screen_flash := 0.0   # v6.7: read by the HUD (a close blast whites out the view for a moment)
 func _explode(at: Vector3, radius := 7.0) -> void:
 	var dd := at.distance_to(player.global_position)
-	if dd < 1500.0: Sfx.play("explosion", -2.0 - dd / 90.0)
+	if dd < 1500.0: Sfx.play("explosion_big" if radius >= 30.0 else "explosion", -2.0 - dd / 90.0)   # v13.522: big hulls, the big blast
 	var k: float = 1.0 + Data.BLAST_SIZE_PER_RADIUS * maxf(radius - 7.0, 0.0)
 	var spec: Array = Data.BLAST_ENEMY.duplicate()
 	spec[0] = float(spec[0]) * k
@@ -14138,6 +14152,7 @@ func nuke_target() -> Node3D:
 	return best
 
 func _say(id: String, t: String) -> bool:
+	Sfx.play("ui_error", -8.0)   # v13.522: a refusal buzz
 	system_used.emit(id, t)
 	return false
 
@@ -14200,6 +14215,7 @@ func deploy_mine() -> bool:
 	var magnetic := GS.mine_kind == "magnetic"
 	if magnetic: light.material_override = ShipFactory.mat(Color(0.3, 0.6, 1.0), true)   # a blue light: the magnetic one
 	mines_live.append({"node": mi, "arm": 1.0, "life": 60.0, "vel": vel * 0.2, "magnetic": magnetic})
+	Sfx.play("mine_drop", -4.0)   # v13.522
 	system_used.emit("mine", "%s mine deployed. %d left." % ["Magnetic" if magnetic else "Blast", GS.mines])
 	return true
 
@@ -14309,6 +14325,7 @@ func _tick_capital_films(dt: float) -> void:
 
 func _capital_down(at: Vector3, radius: float, reward: int) -> void:
 	capital_booms += 1
+	Sfx.play("battleship_destroyed", 0.0)   # v13.522
 	var r := clampf(radius, 40.0, 400.0)
 	# v13.384: the blasts, rays and the reactor are the capital film's now (_capital_film): the first hits only here
 	_explode(at, maxf(radius * 0.4, 40.0))
@@ -15067,6 +15084,7 @@ func setup_surface(pid: String, t: int) -> void:
 	surface_mode = true
 	planet_id = pid
 	sun_surface = Surface.is_sun(pid)
+	if sun_surface: Sfx.play("star_jump", 0.0)   # v13.522: diving into the corona
 	sys_id = Surface.PLANETS[pid]["system"]
 	sys = Data.SYSTEMS[sys_id]
 	_rng.seed = hash(pid)
@@ -16128,6 +16146,7 @@ func _update_special(dt: float) -> void:
 				_special_lock_t = 0.0
 				special_locks += 1
 				Sfx.play("button", -8.0)   # a lock tick
+				if special_locks >= full: Sfx.play("missile_lock_beep", -6.0)   # v13.522: all locked
 			var k := special_charge()
 			_booster_particles(dt, k)   # energy building round the weapons
 			if int(time * 20.0) % 2 == 0: _spark(player.global_position + player.global_basis.x * (2.5 if randf() < 0.5 else -2.5) - player.global_basis.z * 2.0, Color(0.5, 0.85, 1.0).lerp(Color(1, 1, 1), k), 2.0 + 4.0 * k, 0.2)
@@ -16300,7 +16319,7 @@ func lightning_special() -> int:
 	hit_shake = maxf(hit_shake, 0.6)
 	screen_flash = maxf(screen_flash, 0.35)
 	_spark(pp, Data.LIGHTNING_COLOR, 30.0, 0.4)
-	Sfx.play("explosion", -4.0, 1.6)
+	Sfx.play("ability_flash", 0.0)   # v13.522
 	message.emit("LIGHTNING STORM! %d stunned." % hit)
 	return hit
 
@@ -18847,3 +18866,56 @@ func _update_fleet_visitors(dt: float) -> void:
 		var mv := want - pos
 		if mv.length() > 0.5: face(n, mv.normalized())
 		n.global_position = want
+
+# ---------------------------------------------------------------- v13.522: the looping sound beds
+## (owner: "hook up the other 47" ElevenLabs sounds) What should be looping under the scene right now: the place or
+## weather ("world"), a second layer like engines, traffic or vents ("room"), an alarm ("alarm") and a lit blade
+## ("blade"). main feeds this to Sfx.bed() every frame; a "" fades that channel out.
+const BIOME_BEDS := {
+	"ocean": ["wind_breeze", -20.0], "coast": ["wind_breeze", -20.0], "forest": ["wind_breeze", -20.0],
+	"barren": ["wind_breeze", -18.0], "crystal": ["wind_breeze", -18.0], "canyon": ["wind_gusts", -18.0],
+	"mountains": ["wind_gusts", -16.0], "wasteland": ["wind_gusts", -18.0], "industrial": ["wind_gusts", -20.0],
+	"desert": ["wind_sandstorm", -18.0], "ice": ["snow_blizzard", -16.0], "jungle": ["rain_light", -16.0],
+	"toxic": ["rain_light", -18.0], "volcanic": ["volcanic_rumble", -14.0], "clouds": ["thunder_lightning", -16.0],
+	"machine": ["generator_room", -20.0], "sun": ["star_heat_roar", -12.0], "city": ["city_traffic", -18.0],
+}
+## the second layer a biome adds on the ground
+const BIOME_ROOM := {"ice": ["ice_cracking", -20.0], "volcanic": ["volcanic_lava", -18.0], "ocean": ["rain_heavy_metal", -30.0]}
+
+func ambience() -> Dictionary:
+	var out := {"world": ["", 0.0], "room": ["", 0.0], "alarm": ["", 0.0], "blade": ["", 0.0]}
+	if not is_instance_valid(player): return out
+	var flying_ship: bool = GS.form != "mech" and not on_foot and not driving and not escape_pilot and not boarding
+	if boarding:   # inside a battleship / fleet ship / station
+		var room := str(board.get("room", ""))
+		out["world"] = ["corridor_vents", -18.0]
+		out["room"] = ["ship_engine_drone", -22.0]
+		if room.contains("reactor") or room.contains("engine"): out["room"] = ["engine_room_roar", -14.0]
+		elif room.contains("gen") or room.contains("core") or room.contains("power"): out["room"] = ["generator_room", -14.0]
+		var ph := str(board.get("phase", ""))
+		if ph == "escape" and float(board.get("escape", -1.0)) > 0.0 and float(board.get("escape", -1.0)) < INF:
+			out["alarm"] = ["alarm_self_destruct", -14.0]   # the clock is running: the ship is going up
+		elif stealth == "alert" or bool(board.get("alerted", false)): out["alarm"] = ["alarm_intruder", -16.0]   # they know you're aboard
+		elif ph == "escape": out["alarm"] = ["alarm_red_alert", -16.0]
+	elif surface_mode:
+		var kind := ""
+		if Surface.PLANETS.has(planet_id): kind = str(Surface.PLANETS[planet_id]["tiles"][tile])
+		if sun_surface: kind = "sun"
+		if CityPlan.is_city_tile(planet_id, tile): kind = "city"
+		var w: Array = BIOME_BEDS.get(kind, ["wind_breeze", -20.0])
+		out["world"] = w
+		if kind == "city":
+			out["room"] = ["city_crowd", -18.0] if on_foot or escape_pilot else ["city_traffic", -20.0]
+			if GS.heat > 0.0: out["alarm"] = ["city_sirens", -14.0]   # the police are after you
+		elif BIOME_ROOM.has(kind): out["room"] = BIOME_ROOM[kind]
+		if flying_ship and not engine_kill and altitude > 30.0: out["room"] = ["engine_hum", -20.0]
+	else:   # open space
+		out["world"] = ["space_ambience", -18.0]
+		if in_nebula > 0.3: out["world"] = ["nebula_crackle", -16.0]
+		if flying_ship and not engine_kill: out["room"] = ["engine_hum", -22.0]
+	if GS.form == "mech" and not on_foot and not escape_pilot and ground_mode and grounded and Vector2(vel.x, vel.z).length() > 6.0:
+		out["room"] = ["mech_footsteps", -10.0]   # the mech walking
+	if not boarding and GS.hull < GS.max_hull() * 0.25 and GS.hull > 0.0 and not on_foot: out["alarm"] = ["alarm_hull_breach", -16.0]
+	if not boarding and stealth == "alert": out["alarm"] = ["alarm_red_alert", -16.0]
+	if laser_shield or ram_shield or sword_held: out["blade"] = ["saber_idle", -16.0]
+	return out

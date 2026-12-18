@@ -1,5 +1,5 @@
 extends Node
-## Sound effects and radio voices (autoload "Sfx"). All sounds are synthesized by tools/sfx/make_sfx.py.
+## Sound effects and radio voices (autoload "Sfx"). The ElevenLabs MP3s in assets/audio/hl/ (v13.521-522); the older ones are synthesized by tools/sfx/make_sfx.py.
 ## Radio calls: an open chirp, then 'mumble' syllables pitched per character while the line is on screen
 ## (Star Fox style). Voice mode "read" = VOICE ON (the default since v1.4t): the line is spoken. A recorded or generated
 ## clip for that character and line is used when there is one (assets/voices/<voice_id>/<line key>.ogg); otherwise the
@@ -21,6 +21,20 @@ const HL_SFX := {
 	"saber_hit": "saber_hit", "saber_spin": "saber_spin", "shield_block": "shield_block", "alarm": "comm_alarm",
 	"ui_ok": "ui_confirm",
 }
+## v13.522 (owner: "hook up the other 47"): the rest of assets/audio/hl/, played by their own names. The one-shots go
+## through play(); the looping ones (weather, rooms, engines, alarms) through bed(), which loops and cross-fades them.
+const HL_MORE := ["battleship_destroyed", "weapon_kinetic", "ability_flash", "heavy_cannon", "railgun", "super_missile",
+	"missile_lock_beep", "mine_drop", "saber_idle", "explosion_big", "engine_hum", "engine_kill", "mech_footsteps",
+	"mech_jets", "star_jump", "cloak_on", "cloak_off", "cutter", "ui_error", "comm_static", "wind_breeze", "wind_gusts",
+	"wind_sandstorm", "rain_light", "rain_heavy_metal", "thunder_lightning", "snow_blizzard", "ice_cracking",
+	"volcanic_lava", "volcanic_rumble", "city_traffic", "city_crowd", "city_sirens", "space_ambience", "star_heat_roar",
+	"nebula_crackle", "alarm_red_alert", "alarm_intruder", "alarm_hull_breach", "alarm_self_destruct",
+	"ship_engine_drone", "engine_room_roar", "generator_room", "door_sliding", "door_blast", "lift_moving",
+	"corridor_vents"]
+## The bed channels: "world" (weather / place), "room" (a second layer: engines, traffic, vents), "alarm", "blade".
+const BEDS := ["world", "room", "alarm", "blade"]
+const BED_FADE := 1.5          # seconds to cross-fade one bed into the next
+const BED_SILENT := -60.0
 
 var streams := {}
 var syl: Array = []
@@ -42,6 +56,10 @@ func _ready() -> void:
 		var mp3 := "res://assets/audio/hl/%s.mp3" % String(HL_SFX.get(n, ""))
 		if HL_SFX.has(n) and ResourceLoader.exists(mp3): streams[n] = load(mp3)
 		else: streams[n] = load("res://assets/audio/%s.wav" % n) if ResourceLoader.exists("res://assets/audio/%s.wav" % n) else null
+	for n in HL_MORE:   # v13.522
+		var mp := "res://assets/audio/hl/%s.mp3" % n
+		streams[n] = load(mp) if ResourceLoader.exists(mp) else null
+	for ch in BEDS: _beds[ch] = {"name": "", "db": BED_SILENT, "p": null, "old": []}
 	for i in SYLLABLES: syl.append(load("res://assets/audio/syl_%d.wav" % i))
 	for i in 10:
 		var p := AudioStreamPlayer.new()
@@ -149,6 +167,7 @@ func play_character_voice(character_id: String, dialogue_id: String, text: Strin
 	last_profile = prof
 	var fx: Array = Data.VOICE_EFFECT_SOUNDS.get(str(prof["effect"]), ["", "", ""])
 	play("comm_open", -4.0)
+	play("comm_static", -22.0)   # v13.522: a little hiss under the call
 	if fx[0] != "": play(fx[0], -8.0)
 	_tail = fx[2]
 	_talk_pitch = float(prof["pitch"])
@@ -218,6 +237,7 @@ func _speak_legacy(text: String, pitch := 1.0, female := false, voice_id := "") 
 	last_profile = {}
 	stop_voice()
 	play("comm_open", -4.0)
+	play("comm_static", -22.0)   # v13.522: a little hiss under the call
 	_talk_pitch = pitch
 	_clip = false
 	last_voice = "blip"
@@ -255,12 +275,60 @@ func stop_voice() -> void:
 	if bed_player: bed_player.stop()
 	if DisplayServer.tts_is_speaking(): DisplayServer.tts_stop()
 
+## v13.522: a looping sound on a channel ("world", "room", "alarm", "blade"). The same name again only moves its level;
+## a new name cross-fades over BED_FADE; "" fades the channel out. Cheap to call every frame.
+var _beds := {}
+var bed_log: Array = []   # (tests: every bed that started, in order)
+func bed(ch: String, n: String, db := -18.0) -> void:
+	var b: Dictionary = _beds.get(ch, {})
+	if b.is_empty(): return
+	if n != "" and (not streams.has(n) or streams[n] == null): n = ""
+	if n == str(b["name"]):
+		b["db"] = db
+		return
+	if b["p"] != null: (b["old"] as Array).append(b["p"])
+	b["p"] = null
+	b["name"] = n
+	b["db"] = db
+	if n == "": return
+	var s: AudioStream = (streams[n] as AudioStream).duplicate()
+	if s is AudioStreamMP3: (s as AudioStreamMP3).loop = true
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.volume_db = BED_SILENT
+	add_child(p)
+	p.play()
+	b["p"] = p
+	bed_log.append(n)
+
+## All the beds off (title screen, a cut to black).
+func beds_off() -> void:
+	for ch in BEDS: bed(ch, "")
+
+func bed_name(ch: String) -> String: return str((_beds.get(ch, {}) as Dictionary).get("name", ""))
+
+func _fade_beds(dt: float) -> void:
+	var step := (absf(BED_SILENT) / BED_FADE) * dt
+	for ch in _beds:
+		var b: Dictionary = _beds[ch]
+		if b["p"] != null and is_instance_valid(b["p"]):
+			var p: AudioStreamPlayer = b["p"]
+			p.volume_db = move_toward(p.volume_db, float(b["db"]), step)
+		var keep: Array = []
+		for o in b["old"]:
+			if not is_instance_valid(o): continue
+			(o as AudioStreamPlayer).volume_db -= step
+			if (o as AudioStreamPlayer).volume_db <= BED_SILENT: (o as AudioStreamPlayer).queue_free()
+			else: keep.append(o)
+		b["old"] = keep
+
 func hang_up() -> void:
 	if _talk_left > 0.0 or DisplayServer.tts_is_speaking():
 		stop_voice()
 	play("comm_close", -6.0)
 
 func _process(dt: float) -> void:
+	_fade_beds(dt)
 	talking = maxf(0.0, talking - dt * 7.0)
 	if _talk_left <= 0.0: return
 	_talk_left -= dt
