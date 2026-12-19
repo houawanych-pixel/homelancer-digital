@@ -217,7 +217,7 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 		var src: Node3D = give[p]
 		if src == null: continue
 		var src_skel := find_skeleton(src)
-		var k := fit_k(model, src)
+		var k := fit_arm_k(model, src) if p == "arms" else fit_k(model, src)
 		var mine: Array = part_nodes(model, p)
 		if mine.is_empty() and part_nodes(model, "core").is_empty():   # (an uncut model: cut its meshes now)
 			for mi in skinned_meshes(model): _set_part(mi, skel, p, false)
@@ -791,6 +791,32 @@ static func span(mi: MeshInstance3D, skel: Skeleton3D) -> float:
 	return hips.distance_to(neck)
 
 ## the scale for parts from `src` going on `model` (1 when either can't be measured)
+## v13.532 (owner: "that robot ... looks like he had gorilla arms"): borrowed arms are sized by ARM LENGTH (shoulder to
+## hand, both sides averaged) against the body's own arms, not by the torso, so long-armed frames' arms don't hang to
+## the knees on a short-armed body. Falls back to fit_k when a skin lacks the bones.
+static func arm_len(mi: MeshInstance3D, skel: Skeleton3D) -> float:
+	if mi == null or mi.skin == null: return 0.0
+	var names := _bind_names(mi.skin, skel)
+	var tot := 0.0
+	var n := 0
+	for sd in ["Left", "Right"]:
+		if names.find(sd + "UpperArm") < 0 or names.find(sd + "Hand") < 0: continue
+		var a := _joint(mi.skin, names, sd + "UpperArm", Vector3.ZERO)
+		var f := _joint(mi.skin, names, sd + "ForeArm", a)
+		var h := _joint(mi.skin, names, sd + "Hand", f)
+		tot += a.distance_to(f) + f.distance_to(h)
+		n += 1
+	return tot / n if n > 0 else 0.0
+
+static func fit_arm_k(model: Node3D, src: Node3D) -> float:
+	var a: Array = skinned_meshes(model)
+	var b: Array = skinned_meshes(src)
+	if a.is_empty() or b.is_empty(): return fit_k(model, src)
+	var la := arm_len(a[0], find_skeleton(model))
+	var lb := arm_len(b[0], find_skeleton(src))
+	if la <= 0.0 or lb <= 0.0: return fit_k(model, src)
+	return clampf(la / lb, 0.25, 4.0)
+
 static func fit_k(model: Node3D, src: Node3D) -> float:
 	var a: Array = skinned_meshes(model)
 	var b: Array = skinned_meshes(src)
