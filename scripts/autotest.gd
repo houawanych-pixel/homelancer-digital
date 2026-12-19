@@ -1860,6 +1860,54 @@ func _run() -> void:
 	if not _flag("HL_LANDFILM"):   # v12.52: the landing film is cut short in the other checks (they time the descent)
 		main.landing_film_min = 0.0
 		main.landing_film_max = 0.4
+	if OS.get_environment("HL_MECHFIT") != "":   # v13.525 (owner: "the head is not fit and the arms gap"): mixed-part mechs from the front, for checking
+		var combos: Array = []
+		for c in OS.get_environment("HL_MECHFIT").split(";"): combos.append(c.split(","))
+		var svp := SubViewport.new()   # (its own world: the title screen stays out of the picture)
+		svp.size = Vector2i(800, 800)
+		svp.own_world_3d = true
+		svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		get_tree().root.add_child(svp)
+		var stage := Node3D.new()
+		svp.add_child(stage)
+		var cam := Camera3D.new()
+		stage.add_child(cam)
+		var lt := DirectionalLight3D.new()
+		stage.add_child(lt)
+		lt.rotation_degrees = Vector3(-35, 25, 0)
+		var we := WorldEnvironment.new()
+		var en := Environment.new()
+		en.background_mode = Environment.BG_COLOR
+		en.background_color = Color(1, 0, 1)
+		en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		en.ambient_light_color = Color(0.55, 0.55, 0.55)
+		we.environment = en
+		stage.add_child(we)
+		cam.make_current()
+		for i in combos.size():
+			var c: Array = combos[i]
+			for pk in [ShipFactory.pack_of(c[0]), ShipFactory.pack_of(c[1]), ShipFactory.pack_of(c[2]), ShipFactory.pack_of(c[3])]:
+				if str(pk) != "": await Packs.wait(str(pk), 60.0)
+			var m: Node3D = ShipFactory.build_mech(c[0], c[1], c[2], c[3])
+			stage.add_child(m)
+			var bb := AABB()
+			var first := true
+			for mi in m.find_children("*", "MeshInstance3D", true, false):
+				if not (mi as MeshInstance3D).visible: continue
+				var b2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+				bb = b2 if first else bb.merge(b2)
+				first = false
+			for v in [["front", 180.0], ["side", 90.0]]:
+				var yaw := deg_to_rad(float(v[1]) + float(c[4]) if c.size() > 4 else float(v[1]))
+				cam.position = bb.get_center() + Vector3(sin(yaw), 0.05, cos(yaw)) * bb.size.y * 1.5
+				cam.look_at(bb.get_center())
+				await _frames(4)
+				svp.get_texture().get_image().save_png(OS.get_environment("HL_SHOT_DIR").path_join("mechfit_%d_%s.png" % [i, v[0]]))
+			m.queue_free()
+			await _frames(2)
+		print("[route] MECHFIT done: PASS")
+		get_tree().quit()
+		return
 	if _flag("HL_DOCKBAY"):   # v13.187 (owner): dock -> the docking bay 360 (hangar), SUPPLIES there, EXPLORE STATION walks in (lit, drawn)
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

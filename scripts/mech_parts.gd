@@ -217,6 +217,7 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 		var src: Node3D = give[p]
 		if src == null: continue
 		var src_skel := find_skeleton(src)
+		var k := fit_k(model, src)
 		var mine: Array = part_nodes(model, p)
 		if mine.is_empty() and part_nodes(model, "core").is_empty():   # (an uncut model: cut its meshes now)
 			for mi in skinned_meshes(model): _set_part(mi, skel, p, false)
@@ -234,7 +235,7 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 			var n := MeshInstance3D.new()
 			n.name = "Part_" + p
 			n.mesh = pair[0]
-			n.skin = _named_skin(pair[1], src_skel)
+			n.skin = _named_skin(pair[1], src_skel, k)
 			skel.add_child(n)
 			n.skeleton = n.get_path_to(skel)
 			info[p] += 1
@@ -319,6 +320,7 @@ static func swap_head(model: Node3D, head_src: Node3D) -> bool:
 		else:
 			mi.mesh = cut[0]
 			for s in (cut[0] as ArrayMesh).get_surface_count(): mi.set_surface_override_material(s, null)
+	var k := fit_k(model, head_src)
 	var theirs: Array = part_nodes(head_src, "core")
 	if theirs.is_empty(): theirs = skinned_meshes(head_src)
 	var n_on := 0
@@ -328,7 +330,7 @@ static func swap_head(model: Node3D, head_src: Node3D) -> bool:
 		var n := MeshInstance3D.new()
 		n.name = "Part_head"
 		n.mesh = hc[1]
-		n.skin = _named_skin(omi.skin, src_skel)
+		n.skin = _named_skin(omi.skin, src_skel, k)
 		skel.add_child(n)
 		n.skeleton = n.get_path_to(skel)
 		n_on += 1
@@ -362,13 +364,42 @@ static func _set_part(mi: MeshInstance3D, skel: Skeleton3D, part: String, keep: 
 	for s in m.get_surface_count(): mi.set_surface_override_material(s, null)
 
 # A copy of a skin whose binds all carry bone names (so they find the same bones on another mech's skeleton).
-static var _named := {}   # skin id -> its copy with bone names
-static func _named_skin(skin: Skin, skel: Skeleton3D) -> Skin:
-	if _named.has(skin.get_instance_id()): return _named[skin.get_instance_id()]
+## v13.525 (owner: "the head is not fit and the arms gap ... they need to mount better"): frames are modelled at
+## different sizes, so a borrowed part is scaled to the body it goes on: every bind is pre-scaled by k (the ratio of
+## the two bodies' hips-to-neck spans), so the part's shape round each bone grows or shrinks with the body. k = 1 keeps
+## the old behaviour.
+static var _named := {}   # [skin id, k] -> its copy with bone names
+static func _named_skin(skin: Skin, skel: Skeleton3D, k := 1.0) -> Skin:
+	var key := "%d_%.4f" % [skin.get_instance_id(), k]
+	if _named.has(key): return _named[key]
 	var s2 := Skin.new()
-	_named[skin.get_instance_id()] = s2
+	_named[key] = s2
+	var sc := Transform3D(Basis.IDENTITY.scaled(Vector3(k, k, k)), Vector3.ZERO)
 	for b in skin.get_bind_count():
 		var nm := str(skin.get_bind_name(b))
 		if nm == "" and skel != null and skin.get_bind_bone(b) >= 0: nm = skel.get_bone_name(skin.get_bind_bone(b))
-		s2.add_named_bind(nm, skin.get_bind_pose(b))
+		s2.add_named_bind(nm, sc * skin.get_bind_pose(b))
 	return s2
+
+## a body's size: its hips-to-neck span in its mesh's own space (0 when the skin lacks the bones)
+static func span(mi: MeshInstance3D, skel: Skeleton3D) -> float:
+	if mi == null or mi.skin == null: return 0.0
+	var names: Array = []
+	for b in mi.skin.get_bind_count():
+		var nm := str(mi.skin.get_bind_name(b))
+		if nm == "" and skel != null and mi.skin.get_bind_bone(b) >= 0: nm = skel.get_bone_name(mi.skin.get_bind_bone(b))
+		names.append(nm)
+	var hips := _joint(mi.skin, names, "Hips", Vector3.INF)
+	var neck := _joint(mi.skin, names, "Neck", Vector3.INF)
+	if hips == Vector3.INF or neck == Vector3.INF: return 0.0
+	return hips.distance_to(neck)
+
+## the scale for parts from `src` going on `model` (1 when either can't be measured)
+static func fit_k(model: Node3D, src: Node3D) -> float:
+	var a: Array = skinned_meshes(model)
+	var b: Array = skinned_meshes(src)
+	if a.is_empty() or b.is_empty(): return 1.0
+	var st := span(a[0], find_skeleton(model))
+	var ss := span(b[0], find_skeleton(src))
+	if st <= 0.0 or ss <= 0.0: return 1.0
+	return clampf(st / ss, 0.25, 4.0)
