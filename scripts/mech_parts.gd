@@ -247,9 +247,14 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 ## little above the Neck joint (towards the Head joint). [the core without its head, the head] (cached; null when the
 ## mesh has no part above the neck).
 const NECK_CUT := 0.3
+## v13.529: a swapped head takes only a column round the neck (a share of the mech's height) instead of a flat cut
+## across the whole body; the new head's column is wider and starts lower down its neck so it overlaps the collar.
+const HEAD_COL_BODY := 0.09
+const HEAD_COL_NEW := 0.13
+const NECK_CUT_NEW := -0.6
 static var _head_cache := {}
-static func split_head(mi: MeshInstance3D, skel: Skeleton3D) -> Array:
-	var key := mi.mesh.get_instance_id()
+static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array:
+	var key := "%d_%d" % [mi.mesh.get_instance_id(), mode]
 	if _head_cache.has(key): return _head_cache[key]
 	var skin := mi.skin
 	var names: Array = []
@@ -259,7 +264,7 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D) -> Array:
 		names.append(nm)
 	var neck := _joint(skin, names, "Neck", Vector3(0, 1e9, 0))
 	var headj := _joint(skin, names, "Head", neck + Vector3.UP)
-	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT)
+	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT_NEW if mode == 2 else NECK_CUT)
 	var outs := [ArrayMesh.new(), ArrayMesh.new()]
 	var used := [false, false]
 	var src: Mesh = mi.mesh
@@ -280,16 +285,38 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D) -> Array:
 		var ed := _Edit.new(arr, nb)
 		var lists := [PackedInt32Array(), PackedInt32Array()]
 		var pl := Plane(Vector3.UP, cut_y)
-		for t in idx.size() / 3:
-			var tri := [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]
-			var up := 0
-			for v in tri: if verts[v].y >= cut_y: up += 1
-			if up == 0: lists[0].append_array(tri)
-			elif up == 3: lists[1].append_array(tri)
-			else:
-				for piece in ed.clip(tri, pl):
-					var c := (ed.pos(piece[0]) + ed.pos(piece[1]) + ed.pos(piece[2])) / 3.0
-					lists[1 if c.y >= cut_y else 0].append_array(piece)
+		# v13.529 (owner: "the mech objects cut opening like under the head"): mode 1 (the body) loses only a column round
+		# its neck, mode 2 (the new head) brings a column cut lower down its own neck, so it reaches into the collar.
+		var rad: float = 1e9
+		if mode == 1: rad = HEAD_COL_BODY * maxf(headj.y, _top_y(verts))
+		elif mode == 2: rad = HEAD_COL_NEW * maxf(headj.y, _top_y(verts))
+		var nxz := Vector2(neck.x, neck.z)
+		if mode > 0:
+			for t in idx.size() / 3:
+				var tri := [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]
+				var cen: Vector3 = (verts[tri[0]] + verts[tri[1]] + verts[tri[2]]) / 3.0
+				if Vector2(cen.x, cen.z).distance_to(nxz) > rad:
+					lists[0].append_array(tri)
+					continue
+				var up := 0
+				for v in tri: if verts[v].y >= cut_y: up += 1
+				if up == 0: lists[0].append_array(tri)
+				elif up == 3: lists[1].append_array(tri)
+				else:
+					for piece in ed.clip(tri, pl):
+						var c := (ed.pos(piece[0]) + ed.pos(piece[1]) + ed.pos(piece[2])) / 3.0
+						lists[1 if c.y >= cut_y else 0].append_array(piece)
+		else:
+			for t in idx.size() / 3:
+				var tri := [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]
+				var up := 0
+				for v in tri: if verts[v].y >= cut_y: up += 1
+				if up == 0: lists[0].append_array(tri)
+				elif up == 3: lists[1].append_array(tri)
+				else:
+					for piece in ed.clip(tri, pl):
+						var c := (ed.pos(piece[0]) + ed.pos(piece[1]) + ed.pos(piece[2])) / 3.0
+						lists[1 if c.y >= cut_y else 0].append_array(piece)
 		var a_all: Array = ed.arrays()
 		var flags: int = (src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) if src is ArrayMesh else 0
 		var mat := mi.get_surface_override_material(s)
@@ -305,6 +332,95 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D) -> Array:
 	_head_cache[key] = res
 	return res
 
+## v13.529: a dark collar plate over the body's neck cut (the convex outline of the body where the cut runs), riding
+## the Neck bone, so no hole into the hollow body shows round the new head.
+static func _neck_cap(mi: MeshInstance3D, skel: Skeleton3D) -> MeshInstance3D:
+	var skin := mi.skin
+	var names: Array = []
+	for b in skin.get_bind_count():
+		var nm := str(skin.get_bind_name(b))
+		if nm == "" and skel != null and skin.get_bind_bone(b) >= 0: nm = skel.get_bone_name(skin.get_bind_bone(b))
+		names.append(nm)
+	var nb_i := names.find("Neck")
+	if nb_i < 0: return null
+	var neck := _joint(skin, names, "Neck", Vector3.ZERO)
+	var headj := _joint(skin, names, "Head", neck + Vector3.UP)
+	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT)
+	var pts := PackedVector2Array()
+	var top := 0.0
+	for si in mi.mesh.get_surface_count():
+		var vv: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		top = maxf(top, _top_y(vv))
+	var rad: float = HEAD_COL_BODY * maxf(headj.y, top)
+	var band: float = 0.03 * maxf(headj.y, top)
+	for si in mi.mesh.get_surface_count():
+		var vv: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+		for p in vv:
+			if absf(p.y - cut_y) < band and Vector2(p.x - neck.x, p.z - neck.z).length() < rad: pts.append(Vector2(p.x, p.z))
+	if pts.size() < 3: return null
+	var hull := Geometry2D.convex_hull(pts)
+	if hull.size() < 4: return null
+	var cy := cut_y - band * 0.3
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var bo := PackedInt32Array()
+	var we := PackedFloat32Array()
+	var c := Vector2.ZERO
+	for h in hull: c += h
+	c /= hull.size()
+	for i in hull.size() - 1:
+		for q in [c, hull[i], hull[i + 1]]:
+			v.append(Vector3(q.x, cy, q.y))
+			n.append(Vector3.UP)
+			bo.append_array([nb_i, 0, 0, 0])
+			we.append_array([1.0, 0.0, 0.0, 0.0])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_BONES] = bo
+	arr[Mesh.ARRAY_WEIGHTS] = we
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.09, 0.09, 0.1)
+	mat.metallic = 0.6
+	mat.roughness = 0.45
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	am.surface_set_material(0, mat)
+	var cap := MeshInstance3D.new()
+	cap.name = "Part_neckcap"
+	cap.mesh = am
+	cap.skin = _named_skin(skin, skel, 1.0)
+	return cap
+
+static var _two := {}
+static func _two_sided(m: Material) -> Material:
+	if not (m is BaseMaterial3D): return null
+	var key := m.get_instance_id()
+	if not _two.has(key):
+		var m2 := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+		m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_two[key] = m2
+	return _two[key]
+
+static func _top_y(v: PackedVector3Array) -> float:
+	var hi := -1e9
+	for p in v: hi = maxf(hi, p.y)
+	return hi
+
+## the side-to-side width of the triangles a mesh actually uses
+static func _used_width(m: ArrayMesh) -> float:
+	var lo := 1e9
+	var hi := -1e9
+	for si in m.get_surface_count():
+		var aa := m.surface_get_arrays(si)
+		var vv: PackedVector3Array = aa[Mesh.ARRAY_VERTEX]
+		for q in (aa[Mesh.ARRAY_INDEX] as PackedInt32Array):
+			lo = minf(lo, vv[q].x)
+			hi = maxf(hi, vv[q].x)
+	return hi - lo if hi > lo else 0.0
+
 ## Put another mech's head on this mech: the core's own head is cut off, the other's head (skinned by bone name to this
 ## skeleton) goes on.
 static func swap_head(model: Node3D, head_src: Node3D) -> bool:
@@ -313,24 +429,39 @@ static func swap_head(model: Node3D, head_src: Node3D) -> bool:
 	if skel == null or src_skel == null: return false
 	var cores: Array = part_nodes(model, "core")
 	if cores.is_empty(): cores = skinned_meshes(model).filter(func(m): return not str(m.name).begins_with("Part_"))
+	var old_w := 0.0
 	for mi: MeshInstance3D in cores:
-		var cut := split_head(mi, skel)
+		var cut := split_head(mi, skel, 1)
 		if cut[1] == null: continue
+		var cap := _neck_cap(mi, skel)
+		if cap != null:
+			skel.add_child(cap)
+			cap.skeleton = cap.get_path_to(skel)
+		old_w = maxf(old_w, _used_width(cut[1]))
 		if cut[0] == null: mi.visible = false
 		else:
 			mi.mesh = cut[0]
-			for s in (cut[0] as ArrayMesh).get_surface_count(): mi.set_surface_override_material(s, null)
+			# (v13.529: both sides drawn, so any edge left open by the cut shows the dark inside, not a see-through hole)
+			for s in (cut[0] as ArrayMesh).get_surface_count(): mi.set_surface_override_material(s, _two_sided(cut[0].surface_get_material(s)))
 	var k := fit_k(model, head_src)
 	var theirs: Array = part_nodes(head_src, "core")
 	if theirs.is_empty(): theirs = skinned_meshes(head_src)
 	var n_on := 0
+	# v13.529: the new head is sized to the one it replaces (by width, kept between 0.85x and 1.6x), so a small head
+	# does not sit lost on a big collar with open space round it
+	var new_w := 0.0
 	for omi: MeshInstance3D in theirs:
-		var hc := split_head(omi, src_skel)
+		var hc0 := split_head(omi, src_skel, 2)
+		if hc0[1] != null: new_w = maxf(new_w, _used_width(hc0[1]))
+	var hk := 1.0
+	if old_w > 0.0 and new_w > 0.0: hk = clampf(old_w / (new_w * k), 0.85, 1.6)
+	for omi: MeshInstance3D in theirs:
+		var hc := split_head(omi, src_skel, 2)
 		if hc[1] == null: continue
 		var n := MeshInstance3D.new()
 		n.name = "Part_head"
 		n.mesh = hc[1]
-		n.skin = _named_skin(omi.skin, src_skel, k)
+		n.skin = _named_skin(omi.skin, src_skel, k * hk)
 		skel.add_child(n)
 		n.skeleton = n.get_path_to(skel)
 		n_on += 1

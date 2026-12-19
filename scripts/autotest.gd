@@ -1899,8 +1899,13 @@ func _run() -> void:
 				first = false
 			for v in [["front", 180.0], ["side", 90.0]]:
 				var yaw := deg_to_rad(float(v[1]) + float(c[4]) if c.size() > 4 else float(v[1]))
-				cam.position = bb.get_center() + Vector3(sin(yaw), 0.05, cos(yaw)) * bb.size.y * 1.5
-				cam.look_at(bb.get_center())
+				var aim := bb.get_center()
+				var dist := bb.size.y * 1.5
+				if OS.get_environment("HL_MECHFIT_ZOOM") != "":   # close-up on the neck / shoulders
+					aim = bb.position + Vector3(bb.size.x * 0.5, bb.size.y * 0.84, bb.size.z * 0.5)
+					dist = bb.size.y * 0.42
+				cam.position = aim + Vector3(sin(yaw), 0.05, cos(yaw)) * dist
+				cam.look_at(aim)
 				await _frames(4)
 				svp.get_texture().get_image().save_png(OS.get_environment("HL_SHOT_DIR").path_join("mechfit_%d_%s.png" % [i, v[0]]))
 			m.queue_free()
