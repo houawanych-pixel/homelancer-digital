@@ -27,6 +27,7 @@ var lit := {}            # v13.138: the rooms Evee lights up (yellow) on the way
 var _state := ""
 var plan_mi: MeshInstance3D
 var _plan_shown := ""
+var _piece_box := {}     # v13.535: room key -> the box round all its pieces
 var plan_decks := {}     # deck name -> its plan picture (the next deck's plan when you go up or down)
 var _route_t := 0.0
 var foot := Rect2()      # v13.382: the ship's footprint (x, z) for the lettered grid
@@ -79,6 +80,7 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 	for k in rooms:
 		blo = blo.min(Vector2(float(rooms[k]["r"][0]), float(rooms[k]["r"][2])))
 		bhi = bhi.max(Vector2(float(rooms[k]["r"][1]), float(rooms[k]["r"][3])))
+	var reps := ShipMap3D.room_reps(rooms)   # v13.535
 	_wall_w = clampf((bhi - blo).length() * Data.SHIP_MAP_WALL_K, 2.0, 30.0)   # v13.395: wall lines a few pixels wide at any ship size
 	for k in rooms:
 		var R: Dictionary = rooms[k]
@@ -106,6 +108,11 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		if not COL.has(kd): kd = "mech"
 		mi.set_meta("col", COL[kd])
 		if not bool(R.get("flow", false)) and not bool(R.get("conn", false)): mi.set_meta("cube", true)   # (a room, not a passage)
+		var base := ShipMap3D.room_base(k)   # v13.535 (owner: "look at map": 780 rooms): a room cut into box pieces is ONE room
+		if reps.has(base) and not bool(R.get("flow", false)) and not bool(R.get("conn", false)):
+			if str(reps[base]) != k: mi.set_meta("piece", true)
+			if not _piece_box.has(base): _piece_box[base] = Rect2(float(r[0]), float(r[2]), sx, sz)
+			else: _piece_box[base] = (_piece_box[base] as Rect2).merge(Rect2(float(r[0]), float(r[2]), sx, sz))
 		var ed := MeshInstance3D.new()
 		ed.name = "Edges"
 		ed.mesh = _room_walls(k, R, doors)
@@ -114,6 +121,12 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		mi.add_child(ed)
 		lo = lo.min(Vector3(float(r[0]), minf(y0, y1), float(r[2])))
 		hi = hi.max(Vector3(float(r[1]), maxf(y0, y1), float(r[3])))
+	for b in _piece_box:   # v13.535: the room's name sits in the middle of all its pieces
+		var rk := str(reps[b])
+		if not slabs.has(rk): continue
+		var R0: Dictionary = rooms[rk]
+		var c0: Vector2 = (_piece_box[b] as Rect2).get_center()
+		(slabs[rk] as Node).set_meta("mid", Vector3(c0.x, minf(float(R0["y"][0]), float(R0["y"][1])), c0.y))
 	for d in doors:
 		if int(d.get("key", 0)) <= 0 or not d.has("center"): continue
 		var dm := MeshInstance3D.new()
@@ -438,12 +451,37 @@ static func _poly_slab(poly, hx: float, hz: float) -> ArrayMesh:
 ## v13.380 (owner: "one map interface like the star system map: the letters, zoom in and out ... click a room and it
 ## should navigate you to that place"): where each room on your deck sits on the map picture (720 x 720 px), for
 ## its name and for tapping it. Halls and doorways are left out. [{key, label, at: Vector2, seen}]
+## v13.535: "r_main_0_p7" -> "r_main_0" (the v2 kit rooms are cut into box pieces; only the room itself is named)
+static func room_base(k: String) -> String:
+	var i := k.rfind("_p")
+	if i > 0 and k.substr(i + 2).is_valid_int(): return k.substr(0, i)
+	return k
+
+## v13.535: base -> the one piece that carries the room's name (the base itself, else the piece with the room's GLB,
+## else the lowest-numbered piece). Rooms that were never cut are their own.
+static func room_reps(rooms: Dictionary) -> Dictionary:
+	var out := {}
+	for k in rooms:
+		var b := room_base(str(k))
+		var R: Dictionary = rooms[k]
+		if bool(R.get("flow", false)) or bool(R.get("conn", false)) or bool(R.get("hex", false)): continue
+		if not out.has(b): out[b] = str(k)
+		elif str(k) == b: out[b] = str(k)
+		elif str(out[b]) != b and R.has("glb") and not (rooms[out[b]] as Dictionary).has("glb"): out[b] = str(k)
+		elif str(out[b]) != b and not (rooms[out[b]] as Dictionary).has("glb") and str(k).naturalnocasecmp_to(str(out[b])) < 0: out[b] = str(k)
+	return out
+
+## True for a box piece that is not its room's name holder
+static func is_piece(k: String, reps: Dictionary) -> bool:
+	var b := room_base(k)
+	return reps.has(b) and str(reps[b]) != k
+
 func room_spots(seen: Dictionary) -> Array:
 	var out: Array = []
 	if cam == null: return out
 	for k in slabs:
 		var mi: MeshInstance3D = slabs[k]
-		if not mi.visible or bool(mi.get_meta("flow", false)): continue
+		if not mi.visible or bool(mi.get_meta("flow", false)) or bool(mi.get_meta("piece", false)): continue
 		var top: Vector3 = (mi.get_meta("mid", mi.position) as Vector3) + Vector3(0, 6, 0)
 		if cam.is_position_behind(top): continue
 		out.append({"key": k, "label": str(mi.get_meta("label", k)), "at": cam.unproject_position(top), "seen": seen.has(k)})

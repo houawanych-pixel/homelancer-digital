@@ -416,12 +416,18 @@ static func raw(key: String) -> Node3D:
 		_cache[key] = scene
 	return scene.instantiate()
 
+## v13.535: the per-faction fleet pack a file in assets/ships/fleet/ comes in (by its name's first part)
+static func fleet_pack_of_file(path: String) -> String:
+	var f := path.get_file()
+	var pk := "fleet_hl" if f.begins_with("HL_") else "fleet_" + f.get_slice("_", 0).to_lower()
+	return pk if Packs.PACKS.has(pk) else "faction_fleet"
+
 ## v1.9i: the pack a model's files come in ("" = always there or the shared mechs pack).
 static func pack_of(key: String) -> String:
 	if key.begins_with("mf_"): return key
 	if key.begins_with("mech_"): return "mechs"
 	if key in ["ranger", "lancer", "hauler"]: return key   # v10.2: the player ships that come in their own pack
-	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/fleet/"): return "faction_fleet"   # v11.32
+	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/fleet/"): return fleet_pack_of_file(str(GLB[key][0]))   # v11.32; v13.535: per faction
 	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/fighters/"): return "faction_fighters"   # v11.68
 	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/cargo/"): return "cargo_ships"   # v11.68 (the v11.63 freighters, in their own pack)
 	return ""

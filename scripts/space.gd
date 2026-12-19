@@ -191,7 +191,7 @@ func _setup(id: String, arrival: String, staged: bool) -> void:
 	_bolt_halo.size = Vector3(Data.BOLT_HALO_W, Data.BOLT_HALO_W, Data.BOLT_LEN * 1.3)    # soft glow around it, so bolts read at range and on phones
 	_prof("start")
 	Packs.request("kaijurai_fleet")   # v6.2: the enemy-space ships, fetched in the background
-	Packs.request("faction_fleet")   # v11.32: the factions' battleships and starfighters
+	for fpk in _fleet_packs_here(): Packs.request(fpk)   # v11.32: the factions' battleships and starfighters (v13.535: only this system's)
 	var hold := FleetCatalog.holder(sys)
 	if Data.HOSTILE_FLEET_FILES.has(hold): Packs.request(FleetCatalog.pack_of(hold))   # v13.383: this system's hostile fleet (its fighters and big ships)
 	Packs.request("faction_fighters")   # v11.68: their Level 2 and Level 3 fighters
@@ -1842,8 +1842,26 @@ func _build_extras() -> void:
 ## v11.32 (owner: "put them in the game, where they need to go"): a faction's capital system has its fleet out: the
 ## battleship with its cruiser, frigate and two starfighters, looping round the main station (not hostile; scan them).
 var fleet_guard: Array = []
+## v13.535: the fleet packs this system shows (its own faction's, or the nearby faction a hidden ship comes from)
+func _fleet_packs_here() -> Array:
+	var out: Array = []
+	var fac := str(sys.get("faction", ""))
+	if Data.FACTION_FLEET.has(fac): out.append(FleetCatalog.pack_of(fac))
+	elif SystemBuilder.is_unknown(sys):
+		var nf := _near_fleet_faction()
+		if nf != "": out.append(FleetCatalog.pack_of(nf))
+	elif SystemBuilder.is_enemy_space(sys):
+		var facs: Array = Data.FACTION_FLEET.keys()
+		out.append(FleetCatalog.pack_of(facs[absi(hash(sys_id + "_hidden_ally")) % facs.size()]))
+	return out
+
+func _fleet_here_ready() -> bool:
+	for pk in _fleet_packs_here():
+		if not Packs.is_ready(pk): return false
+	return true
+
 func _on_fleet_pack(pk: String) -> void:
-	if pk != "faction_fleet" or surface_mode or not is_inside_tree(): return
+	if not (pk == "faction_fleet" or pk.begins_with("fleet_")) or not _fleet_here_ready() or surface_mode or not is_inside_tree(): return
 	Packs.pack_ready.disconnect(_on_fleet_pack)
 	_fleet_guard()
 	_update_roamers(0.0)
@@ -1905,7 +1923,7 @@ func _fleet_patrols() -> void:
 	if fl.is_empty() and SystemBuilder.is_enemy_space(sys): fl = {"_hidden": true}   # v11.99: alien space: the hidden ally ship below
 	if fl.is_empty() and SystemBuilder.is_unknown(sys): fl = {"_hidden_near": _near_fleet_faction()}   # v12.6: the uncharted areas
 	if fl.is_empty() or str(fl.get("_hidden_near", "x")) == "": return
-	if not Packs.is_ready("faction_fleet"):
+	if not _fleet_here_ready():
 		if not Packs.pack_ready.is_connected(_on_fleet_pack): Packs.pack_ready.connect(_on_fleet_pack)
 		return
 	if fl.has("_hidden"):

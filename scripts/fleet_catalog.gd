@@ -193,7 +193,8 @@ static func dealer_entries(faction: String) -> Array:
 ## v13.383: the download pack a faction's fleet models come in (the friendly fleets and Solrath: faction_fleet; each
 ## batch-2 hostile faction: its own, so a phone fetches only the fleet of the system it is in).
 static func pack_of(faction: String) -> String:
-	return "hostile_" + faction.to_lower() if Data.HOSTILE_FLEET_FILES.has(faction) else "faction_fleet"
+	if Data.HOSTILE_FLEET_FILES.has(faction): return "hostile_" + faction.to_lower()
+	return "fleet_" + faction.to_lower() if Packs.PACKS.has("fleet_" + faction.to_lower()) else "faction_fleet"   # v13.535: per faction
 
 ## v13.383: the hostile faction that holds a system (its enemy_faction, held_by, or the role "Arctides home" / "Zard colony"), or "".
 static func holder(sys: Dictionary) -> String:

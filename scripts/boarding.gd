@@ -256,6 +256,13 @@ static func open_joint(d: Dictionary) -> bool:
 	return false
 
 ## v13.524: a v2 room is cut into box pieces; a doorway that meets two pieces of its room has a door on each
+## v13.535 (owner: "it loaded forever before it got in"): the packs a boardable ship's interior needs, fetched from the
+## moment its job is taken so they are down by the time you dock
+static func interior_packs(id: String) -> Array:
+	var out: Array = [PilotRig.PACK, "mechs", "crowd3d"]
+	if id.begins_with("imperium_capital"): out = ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"] + out
+	return out
+
 static func _same_v2(door_to: String, other: Dictionary) -> bool:
 	return other.has("v2") and ROOMS.has(door_to) and str((ROOMS[door_to] as Dictionary).get("v2", "")) == str(other["v2"])
 

@@ -6218,8 +6218,9 @@ func _boarding_page() -> void:
 				if not GS.mission.is_empty() or not GS.bounty.is_empty(): had = " " + Missions.disengage()
 				board_job = (o as Dictionary).duplicate(true)
 				board_job["pt"] = randi() % 3
-				Packs.request("faction_fleet")   # v13.236 (owner): start loading the target ship as the job is taken
 				var mk := FleetCatalog.model_key(str(o.get("id", "")))
+				Packs.request(ShipFactory.pack_of(mk) if ShipFactory.pack_of(mk) != "" else "faction_fleet")   # v13.236 (owner): start loading the target ship as the job is taken (v13.535: only its faction's pack)
+				for rpk in Boarding.interior_packs(str(o.get("id", ""))): Packs.request(rpk)   # v13.535 (owner: "it loaded forever"): its rooms too, while you fly there
 				if ShipFactory.has_real_model(mk): ResourceLoader.load_threaded_request(str(ShipFactory.entry(mk)[0]))
 				status.text = "Boarding job accepted: %s.%s" % [str(o["title"]), had]
 				_note_giver()

@@ -443,6 +443,17 @@ const PACKS := {
 	"pilot": {"folders": ["res://assets/pilot"], "probe": "res://assets/pilot/hl_hova.glb"},   # v12.34: the owner's pilot (on foot in the station escape) and his rifle (the mech's gun)
 	"kaijurai_fleet": {"folders": ["res://assets/ships/kaijurai"], "probe": "res://assets/ships/kaijurai/kaijurai_fang.glb"},   # v6.2: the second Kaijurai set
 	"faction_fleet": {"folders": ["res://assets/ships/fleet"], "probe": "res://assets/ships/fleet/elyza_battleship.glb"},
+	# v13.535 (owner: "the ship was not loaded yet when I got there"): the factions' fleet ships split per faction (about
+	# 12-16 MB each instead of 117 MB for all of them), so a phone fetches only the fleet it needs
+	"fleet_covenant": {"folders": ["res://assets/ships/fleet"], "match": "covenant_", "probe": "res://assets/ships/fleet/covenant_battleship.glb"},
+	"fleet_elyza": {"folders": ["res://assets/ships/fleet"], "match": "elyza_", "probe": "res://assets/ships/fleet/elyza_battleship.glb"},
+	"fleet_imperium": {"folders": ["res://assets/ships/fleet"], "match": "imperium_", "probe": "res://assets/ships/fleet/imperium_battleship.glb"},
+	"fleet_liberator": {"folders": ["res://assets/ships/fleet"], "match": "liberator_", "probe": "res://assets/ships/fleet/liberator_battleship.glb"},
+	"fleet_orion": {"folders": ["res://assets/ships/fleet"], "match": "orion_", "probe": "res://assets/ships/fleet/orion_battleship.glb"},
+	"fleet_savagers": {"folders": ["res://assets/ships/fleet"], "match": "savagers_", "probe": "res://assets/ships/fleet/savagers_battleship.glb"},
+	"fleet_solarion": {"folders": ["res://assets/ships/fleet"], "match": "solarion_", "probe": "res://assets/ships/fleet/solarion_battleship.glb"},
+	"fleet_unity": {"folders": ["res://assets/ships/fleet"], "match": "unity_", "probe": "res://assets/ships/fleet/unity_battleship.glb"},
+	"fleet_hl": {"folders": ["res://assets/ships/fleet"], "match": "HL_", "probe": "res://assets/ships/fleet/HL_Solrath_Bomber.glb"},
 	"imp2_main": {"folders": ["res://assets/ships/imperium_capital_v2/main", "res://assets/ships/imperium_capital_v2/tex"], "probe": "res://assets/ships/imperium_capital_v2/main/main_0.glb"},   # v13.524: the Imperium Capital v2 kit rooms, a pack per deck
 	"imp2_upper": {"folders": ["res://assets/ships/imperium_capital_v2/upper"], "probe": "res://assets/ships/imperium_capital_v2/upper/upper_0.glb"},
 	"imp2_lower": {"folders": ["res://assets/ships/imperium_capital_v2/lower"], "probe": "res://assets/ships/imperium_capital_v2/lower/lower_0.glb"},

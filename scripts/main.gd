@@ -631,7 +631,8 @@ func _board_job_step(dt: float) -> void:
 		# its real model is in (a stand-in only if it never comes)
 		var bid := str(j.get("id", ""))
 		if FleetCatalog.has_model(bid) and not FleetCatalog.model_ready(bid) and _board_model_wait < Data.BOARD_MODEL_WAIT:
-			Packs.request("faction_fleet")
+			var bpk := ShipFactory.pack_of(FleetCatalog.model_key(bid))
+			Packs.request(bpk if bpk != "" else "faction_fleet")   # v13.535: only the target's faction pack
 			_board_model_wait += get_process_delta_time()
 			return
 		_board_model_wait = 0.0

@@ -3546,7 +3546,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 	for sp in spots:
 		var at: Vector2 = r.position + (sp["at"] as Vector2) / Vector2(map3d.size) * r.size
 		if not r.has_point(at): continue
-		var box := Rect2(at + Vector2(-float(str(sp["label"]).length()) * 4.6, -15), Vector2(float(str(sp["label"]).length()) * 9.2, 19))
+		var box := Rect2(at + Vector2(-float(str(sp["label"]).length()) * 5.2 - 4.0, -16), Vector2(float(str(sp["label"]).length()) * 10.4 + 8.0, 21))   # v13.535: a little gap round each name
 		var hit := false
 		for tb: Rect2 in taken: hit = hit or tb.intersects(box)
 		if hit: continue
@@ -3877,16 +3877,25 @@ func _fmap_geo(mr: Rect2) -> Dictionary:
 	return {"fs": fs, "btn": b, "head": head, "list": lst, "pic": pic, "rows": maxi(0, int((lst.size.y - 64 - 90) / 42.0))}
 
 ## The rooms of the deck you are on (not the halls), nearest first: [key, label, cell, metres].
+var _fmap_reps := {}
+var _fmap_reps_n := -1
 func _fmap_rooms() -> Array:
 	var pp: Vector3 = space.player.global_position
 	var dk := Boarding.deck_name(Boarding.deck_y(pp))
 	var out: Array = []
+	if _fmap_reps_n != Boarding.ROOMS.size():   # v13.535: worked out once per ship
+		_fmap_reps = ShipMap3D.room_reps(Boarding.ROOMS)
+		_fmap_reps_n = Boarding.ROOMS.size()
+	var reps: Dictionary = _fmap_reps
 	for k in Boarding.ROOMS:
 		var R: Dictionary = Boarding.ROOMS[k]
 		if bool(R.get("hex", false)) or bool(R.get("flow", false)) or bool(R.get("conn", false)): continue
 		if Boarding.deck_name(float(R["y"][0])) != dk: continue
+		if ShipMap3D.is_piece(str(k), reps): continue   # v13.535: a room's box pieces are not rooms of their own
 		var r: Array = R["r"]
 		var c := Vector3((float(r[0]) + float(r[1])) * 0.5, pp.y, (float(r[2]) + float(r[3])) * 0.5)
+		if map3d != null and map3d.slabs.has(k): c = (map3d.slabs[k] as Node).get_meta("mid", c) as Vector3
+		c.y = pp.y
 		var lab := str(k)
 		if map3d != null and map3d.slabs.has(k): lab = str((map3d.slabs[k] as Node).get_meta("label", k))
 		out.append([str(k), lab, map3d.grid_cell(c) if map3d != null else "", c.distance_to(pp)])
