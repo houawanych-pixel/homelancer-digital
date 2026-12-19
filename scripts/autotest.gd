@@ -1902,7 +1902,9 @@ func _run() -> void:
 				var aim := bb.get_center()
 				var dist := bb.size.y * 1.5
 				if OS.get_environment("HL_MECHFIT_ZOOM") != "":   # close-up on the neck / shoulders
-					aim = bb.position + Vector3(bb.size.x * 0.5, bb.size.y * 0.84, bb.size.z * 0.5)
+					var zf := float(OS.get_environment("HL_MECHFIT_ZOOM"))   # the height to look at (1 = neck, 0.5 = waist)
+					if zf <= 0.0 or zf > 1.0: zf = 0.84
+					aim = bb.position + Vector3(bb.size.x * 0.5, bb.size.y * zf, bb.size.z * 0.5)
 					dist = bb.size.y * 0.42
 				cam.position = aim + Vector3(sin(yaw), 0.05, cos(yaw)) * dist
 				cam.look_at(aim)

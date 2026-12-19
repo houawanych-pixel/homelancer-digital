@@ -239,6 +239,7 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 			skel.add_child(n)
 			n.skeleton = n.get_path_to(skel)
 			info[p] += 1
+			seal_part(model, p, pair[0], pair[1], src_skel, k)   # v13.530: sealed cuts + a plug into the body
 	info["core"] = maxi(1, part_nodes(model, "core").size())
 	model.set_meta("mech_parts", info)
 	return info
@@ -332,6 +333,236 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array
 	_head_cache[key] = res
 	return res
 
+
+## ---------------------------------------------------------------------------------------------------------------
+## v13.530 (owner: "you can't just put a cut through it without sealing it back up to make it into a solid, and then
+## giving it a small extensional piece to fit and nest into the body"; "the shoulders too ... just a hole there").
+## Every cut a swapped part leaves is SEALED (a flat plate over the cut's outline) and the borrowed part also gets a
+## short PLUG: its outline shrunk a little, pushed a short way into the body, so it nests in like a joint.
+const PLUG_SHRINK := 0.82     # the plug's outline, as a share of the cut's outline
+const PLUG_DEPTH := 0.035     # how far the plug reaches into the body, as a share of the mech's height
+static var _plug_mat: StandardMaterial3D
+
+static func _plug_material() -> StandardMaterial3D:
+	if _plug_mat == null:
+		_plug_mat = StandardMaterial3D.new()
+		_plug_mat.albedo_color = Color(0.11, 0.11, 0.12)
+		_plug_mat.metallic = 0.65
+		_plug_mat.roughness = 0.4
+		_plug_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _plug_mat
+
+static func _bind_names(skin: Skin, skel: Skeleton3D) -> Array:
+	var names: Array = []
+	for b in skin.get_bind_count():
+		var nm := str(skin.get_bind_name(b))
+		if nm == "" and skel != null and skin.get_bind_bone(b) >= 0: nm = skel.get_bone_name(skin.get_bind_bone(b))
+		names.append(nm)
+	return names
+
+## the same cut planes split() uses: [waist y, left shoulder x, right shoulder x]
+static func _cut_planes(skin: Skin, names: Array) -> Array:
+	var hips := _joint(skin, names, "Hips", Vector3.ZERO)
+	var spine := _joint(skin, names, "Spine", hips + Vector3.UP)
+	var waist: float = lerpf(hips.y, spine.y, WAIST_CUT)
+	var cut_l: float = lerpf(_joint(skin, names, "LeftShoulder", hips).x, _joint(skin, names, "LeftUpperArm", hips + Vector3.RIGHT).x, ARM_CUT)
+	var cut_r: float = lerpf(_joint(skin, names, "RightShoulder", hips).x, _joint(skin, names, "RightUpperArm", hips + Vector3.LEFT).x, ARM_CUT)
+	return [waist, cut_l, cut_r]
+
+## The open edges a cut left in a mesh (edges used by one triangle only, both ends on the plane, passing keep),
+## chained into closed loops. [[loop points (PackedVector3Array)...], the bone that moves most of them]
+static func _cut_loops(m: Mesh, pl: Plane, eps: float, keep: Callable) -> Array:
+	var pos := {}        # welded id -> position
+	var bone_of := {}    # welded id -> its main bone
+	var edges := {}      # "a_b" -> [a, b, count]
+	for si in m.get_surface_count():
+		var a := m.surface_get_arrays(si)
+		var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		if vv.is_empty(): continue
+		var ii := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null: ii = a[Mesh.ARRAY_INDEX]
+		else:
+			ii.resize(vv.size())
+			for q in vv.size(): ii[q] = q
+		var bo = a[Mesh.ARRAY_BONES]
+		var we = a[Mesh.ARRAY_WEIGHTS]
+		var nb := 0
+		if bo != null: nb = (bo as PackedInt32Array).size() / vv.size()
+		var wid := func(q: int) -> String:
+			var p: Vector3 = vv[q]
+			var key := "%d,%d,%d" % [roundi(p.x * 2000.0), roundi(p.y * 2000.0), roundi(p.z * 2000.0)]
+			if not pos.has(key):
+				pos[key] = p
+				var best := -1
+				var bw := -1.0
+				for j in nb:
+					if we[q * nb + j] > bw:
+						bw = we[q * nb + j]
+						best = bo[q * nb + j]
+				bone_of[key] = best
+			return key
+		for t in ii.size() / 3:
+			var c := [wid.call(ii[t * 3]), wid.call(ii[t * 3 + 1]), wid.call(ii[t * 3 + 2])]
+			for e in 3:
+				var x: String = c[e]
+				var y: String = c[(e + 1) % 3]
+				if x == y: continue
+				var k := x + "|" + y if x < y else y + "|" + x
+				if edges.has(k): edges[k][2] += 1
+				else: edges[k] = [x, y, 1]
+	var nbr := {}
+	for k in edges:
+		var e: Array = edges[k]
+		if e[2] != 1: continue
+		var pa: Vector3 = pos[e[0]]
+		var pb: Vector3 = pos[e[1]]
+		if absf(pl.distance_to(pa)) > eps or absf(pl.distance_to(pb)) > eps: continue
+		if not keep.call(pa) or not keep.call(pb): continue
+		if not nbr.has(e[0]): nbr[e[0]] = []
+		if not nbr.has(e[1]): nbr[e[1]] = []
+		nbr[e[0]].append(e[1])
+		nbr[e[1]].append(e[0])
+	var loops: Array = []
+	var votes := {}
+	var done := {}
+	for start in nbr:
+		if done.has(start): continue
+		var loop := PackedVector3Array()
+		var cur: String = start
+		var prev := ""
+		while true:
+			done[cur] = true
+			loop.append(pos[cur])
+			votes[bone_of[cur]] = int(votes.get(bone_of[cur], 0)) + 1
+			var nxt := ""
+			for o in nbr[cur]:
+				if o != prev and not done.has(o):
+					nxt = o
+					break
+			if nxt == "": break
+			prev = cur
+			cur = nxt
+		if loop.size() >= 3: loops.append(loop)
+	var bone := -1
+	var bv := -1
+	for b2 in votes:
+		if votes[b2] > bv:
+			bv = votes[b2]
+			bone = b2
+	return [loops, bone]
+
+## Seals over each cut loop (the loop's own shape, filled), and (plug) a short plug: the loop drawn in toward its
+## middle and pushed `depth` along `into`. In the part's own mesh space, on one bone (bind index).
+static func _seal_mesh(loops: Array, into: Vector3, bone: int, depth: float, plug: bool) -> ArrayMesh:
+	if loops.is_empty() or bone < 0: return null
+	into = into.normalized()
+	var u := into.cross(Vector3.UP if absf(into.y) < 0.9 else Vector3.RIGHT).normalized()
+	var w := into.cross(u).normalized()
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var add_tri := func(a: Vector3, b: Vector3, cc: Vector3) -> void:
+		var nn := (b - a).cross(cc - a).normalized()
+		for x in [a, b, cc]:
+			V.append(x)
+			N.append(nn)
+	for loop: PackedVector3Array in loops:
+		var o: Vector3 = loop[0]
+		var p2 := PackedVector2Array()
+		var c3 := Vector3.ZERO
+		for p in loop:
+			p2.append(Vector2((p - o).dot(u), (p - o).dot(w)))
+			c3 += p
+		c3 /= loop.size()
+		var tri := Geometry2D.triangulate_polygon(p2)
+		if tri.is_empty():   # (a twisted outline: fan from the middle instead)
+			for i in loop.size(): add_tri.call(c3, loop[i], loop[(i + 1) % loop.size()])
+		else:
+			for t in tri.size() / 3: add_tri.call(loop[tri[t * 3]], loop[tri[t * 3 + 1]], loop[tri[t * 3 + 2]])
+		if plug and depth > 0.0:
+			var inner := PackedVector3Array()
+			for p in loop: inner.append(c3 + (p - c3) * PLUG_SHRINK)
+			var n := inner.size()
+			for i in n:
+				var a0: Vector3 = inner[i]
+				var a1: Vector3 = inner[(i + 1) % n]
+				add_tri.call(a0, a1, a1 + into * depth)
+				add_tri.call(a0, a1 + into * depth, a0 + into * depth)
+			if tri.is_empty():
+				for i in n: add_tri.call(c3 + into * depth, inner[i] + into * depth, inner[(i + 1) % n] + into * depth)
+			else:
+				for t in tri.size() / 3: add_tri.call(inner[tri[t * 3]] + into * depth, inner[tri[t * 3 + 1]] + into * depth, inner[tri[t * 3 + 2]] + into * depth)
+	if V.is_empty(): return null
+	var BO := PackedInt32Array()
+	var WE := PackedFloat32Array()
+	for i in V.size():
+		BO.append_array([bone, 0, 0, 0])
+		WE.append_array([1.0, 0.0, 0.0, 0.0])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_BONES] = BO
+	arr[Mesh.ARRAY_WEIGHTS] = WE
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, _plug_material())
+	return am
+
+## Put a seal (and plug) node on the skeleton for one cut of one part mesh.
+static func _add_seal(skel: Skeleton3D, m: Mesh, skin: Skin, src_skel: Skeleton3D, k: float, pl: Plane, eps: float, keep: Callable, into: Vector3, depth: float, plug: bool, nm: String) -> bool:
+	var r := _cut_loops(m, pl, eps, keep)
+	var sm := _seal_mesh(r[0], into, r[1], depth, plug)
+	if sm == null: return false
+	var n := MeshInstance3D.new()
+	n.name = nm
+	n.mesh = sm
+	n.skin = _named_skin(skin, src_skel, k)
+	skel.add_child(n)
+	n.skeleton = n.get_path_to(skel)
+	return true
+
+static func _mesh_top(m: Mesh) -> float:
+	var hi := 0.0
+	for si in m.get_surface_count(): hi = maxf(hi, _top_y(m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]))
+	return hi
+
+## Seal both sides of a swapped arms / legs part: the borrowed part's cut gets a seal and a plug into the body, the
+## body's own cut gets a seal.
+static func seal_part(model: Node3D, p: String, part_mesh: Mesh, part_skin: Skin, src_skel: Skeleton3D, k: float) -> int:
+	var skel := find_skeleton(model)
+	if skel == null or part_mesh == null or part_skin == null: return 0
+	var n_on := 0
+	var names := _bind_names(part_skin, src_skel)
+	var cp := _cut_planes(part_skin, names)
+	var h := _mesh_top(part_mesh)
+	var eps := 0.004 * maxf(h, 1.0)
+	var depth := PLUG_DEPTH * maxf(h, 1.0)
+	if p == "legs":
+		if _add_seal(skel, part_mesh, part_skin, src_skel, k, Plane(Vector3.UP, cp[0]), eps, func(_q): return true, Vector3.UP, depth, true, "Seal_legs_plug"): n_on += 1
+	else:
+		var mid: float = (cp[1] + cp[2]) * 0.5
+		for side in [1, 2]:
+			var x: float = cp[side]
+			var out_dir: float = signf(x - mid)
+			if _add_seal(skel, part_mesh, part_skin, src_skel, k, Plane(Vector3.RIGHT, x), eps, func(q): return signf(q.x - mid) == out_dir, Vector3(-out_dir, 0, 0), depth, true, "Seal_arms_plug"): n_on += 1
+	# the body's own cut where its part came off
+	for core in part_nodes(model, "core"):
+		var cmi := core as MeshInstance3D
+		if cmi.mesh == null or cmi.skin == null: continue
+		var cn := _bind_names(cmi.skin, skel)
+		var cc := _cut_planes(cmi.skin, cn)
+		var ch := _mesh_top(cmi.mesh)
+		var ceps := 0.004 * maxf(ch, 1.0)
+		if p == "legs":
+			if _add_seal(skel, cmi.mesh, cmi.skin, skel, 1.0, Plane(Vector3.UP, cc[0]), ceps, func(_q): return true, Vector3.DOWN, 0.0, false, "Seal_core"): n_on += 1
+		else:
+			var cmid: float = (cc[1] + cc[2]) * 0.5
+			for side in [1, 2]:
+				var cx: float = cc[side]
+				var od: float = signf(cx - cmid)
+				if _add_seal(skel, cmi.mesh, cmi.skin, skel, 1.0, Plane(Vector3.RIGHT, cx), ceps, func(q): return signf(q.x - cmid) == od, Vector3(od, 0, 0), 0.0, false, "Seal_core"): n_on += 1
+	return n_on
+
 ## v13.529: a dark collar plate over the body's neck cut (the convex outline of the body where the cut runs), riding
 ## the Neck bone, so no hole into the hollow body shows round the new head.
 static func _neck_cap(mi: MeshInstance3D, skel: Skeleton3D) -> MeshInstance3D:
@@ -389,7 +620,7 @@ static func _neck_cap(mi: MeshInstance3D, skel: Skeleton3D) -> MeshInstance3D:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	am.surface_set_material(0, mat)
 	var cap := MeshInstance3D.new()
-	cap.name = "Part_neckcap"
+	cap.name = "Seal_neckcap"
 	cap.mesh = am
 	cap.skin = _named_skin(skin, skel, 1.0)
 	return cap
@@ -416,6 +647,7 @@ static func _used_width(m: ArrayMesh) -> float:
 	for si in m.get_surface_count():
 		var aa := m.surface_get_arrays(si)
 		var vv: PackedVector3Array = aa[Mesh.ARRAY_VERTEX]
+		if aa[Mesh.ARRAY_INDEX] == null: continue
 		for q in (aa[Mesh.ARRAY_INDEX] as PackedInt32Array):
 			lo = minf(lo, vv[q].x)
 			hi = maxf(hi, vv[q].x)
@@ -465,6 +697,15 @@ static func swap_head(model: Node3D, head_src: Node3D) -> bool:
 		skel.add_child(n)
 		n.skeleton = n.get_path_to(skel)
 		n_on += 1
+		# v13.530: the new head's cut is sealed and gets a plug down into the collar
+		var hn := _bind_names(omi.skin, src_skel)
+		var nj := _joint(omi.skin, hn, "Neck", Vector3.ZERO)
+		var hj := _joint(omi.skin, hn, "Head", nj + Vector3.UP)
+		var hy: float = lerpf(nj.y, hj.y, NECK_CUT_NEW)
+		var htop := _mesh_top(omi.mesh)
+		var hrad: float = HEAD_COL_NEW * maxf(hj.y, htop)
+		_add_seal(skel, hc[1], omi.skin, src_skel, k * hk, Plane(Vector3.UP, hy), 0.004 * maxf(htop, 1.0),
+			func(q): return Vector2(q.x - nj.x, q.z - nj.z).length() <= hrad, Vector3.DOWN, PLUG_DEPTH * maxf(htop, 1.0), true, "Seal_head_plug")
 	return n_on > 0
 
 ## The pre-cut part nodes of one part in a mech model.
