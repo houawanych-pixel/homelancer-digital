@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.532"
+const VERSION := "v13.533"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -3072,6 +3072,7 @@ const PART_PRICE_MIN := 250
 const PART_CARDS := true
 const WEAPON_SIDE_PICS := true   # v13.269 (owner: "weapons from the side"): weapon cards show their 3D model from the side
 const PART_SHIPS := ["cadet", "ranger", "lancer", "elyza", "hauler"]   # v13.268: the ships whose parts are always on sale (plus any you own)        # v13.268 (owner): parts shown as picture cards (EQUIP / BUY & EQUIP / UNEQUIP)
+const WARP_OLD_BULGE := false   # v13.533: the old plain glow ball behind the ship while the warp spools (replaced by the booster flame)
 const MECH_HEADS := true        # v13.266 (owner): the mech's head is its own part (another frame's head on yours)
 const SHIP_PARTS := true        # v13.266 (owner): swap your ship's cockpit, body, wings and tail for those of other ships you own
 const FACTION_PANELS := true    # v13.265 (owner): each faction's ships, stations and facilities wear their own wall panels

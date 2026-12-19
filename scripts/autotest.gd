@@ -1915,6 +1915,27 @@ func _run() -> void:
 		print("[route] MECHFIT done: PASS")
 		get_tree().quit()
 		return
+	if _flag("HL_BOOSTER"):   # v13.533 (owner): the warp booster flame on the back of the ship
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.5)
+		var sp = main.space
+		var why: String = sp.request_warp()
+		await _wait(1.0)
+		await _shot("booster_charge_1s")
+		await _wait(2.0)
+		var fx = sp._booster_fx
+		_check("v13.533: warp charge lights the booster flame on the ship's back", fx != null and is_instance_valid(fx) and fx.visible and float(fx.get_meta("k", 0.0)) > 0.2, "%s %s" % [why, fx])
+		await _shot("booster_charge_3s")
+		await _until(func(): return sp.warp_state == "on", 10.0)
+		await _wait(1.0)
+		await _shot("booster_warp_on")
+		sp.drop_warp("test")
+		await _wait(2.5)
+		_check("v13.533: the flame fades out after the warp", fx == null or not is_instance_valid(fx) or not fx.visible, "")
+		print("[route] RESULT booster")
+		get_tree().quit()
+		return
 	if _flag("HL_DOCKBAY"):   # v13.187 (owner): dock -> the docking bay 360 (hangar), SUPPLIES there, EXPLORE STATION walks in (lit, drawn)
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

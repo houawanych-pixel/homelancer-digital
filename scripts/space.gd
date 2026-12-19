@@ -83,6 +83,8 @@ var call_cd := 0.0
 var holding := false   # stopped and staying stopped (after a full stop) until the stick moves
 static var cruise_assist := true   # centred stick holds Data.CRUISE (the route test turns it off for its fixed setups)
 var _particle_acc := 0.0
+var _booster_want := 0.0   # v13.533: how hard the warp booster burns this frame (0 = off)
+var _booster_fx: Node3D = null
 signal hail(from: String, line: String, hostile: bool)
 signal enemy_hail(pilot: Dictionary)
 signal enemy_chatter(pilot: Dictionary, line: String)   # a generic pilot's short radio line ("[normal]..." / "[damaged]...")
@@ -9314,6 +9316,7 @@ func _update_player(dt: float) -> void:
 		if man_kind != "": model.rotation.z = man_roll   # v1.9l: the manoeuvre's barrel roll
 	var fwd := -player.global_basis.z
 	var right := player.global_basis.x
+	_booster_flame(dt)
 	boosting = false
 	var rate := 1.8
 	if warp_state == "charging":
@@ -9492,6 +9495,11 @@ var warp_flash := 0.0   # seconds of "WARP" banner after engaging
 var _bulge: MeshInstance3D
 ## Bright energy bulge behind the ship while the warp drive spools (k 0..1), hidden with k < 0.
 func _warp_bulge(k: float) -> void:
+	# v13.533: the shaped booster flame (_booster_flame) is the warp charge's look now; the old plain glow ball that
+	# whited out the chase view is retired
+	if not Data.WARP_OLD_BULGE:
+		if is_instance_valid(_bulge): _bulge.visible = false
+		return
 	if k < 0.0:
 		if is_instance_valid(_bulge): _bulge.visible = false
 		return
@@ -9525,6 +9533,7 @@ func warp_active() -> bool:
 	return warp_state != "off"
 
 func _booster_particles(dt: float, k: float) -> void:
+	_booster_want = maxf(_booster_want, maxf(k, 0.15))
 	_particle_acc += dt * (8.0 + 40.0 * k)
 	var back := player.global_basis.z
 	while _particle_acc >= 1.0:
@@ -9533,6 +9542,99 @@ func _booster_particles(dt: float, k: float) -> void:
 		var at := player.global_position + back * 4.5 + side
 		var col := Color(0.4, 0.8, 1.0).lerp(Color(1.0, 1.0, 1.0), k)
 		_spark_v(at, back * (6.0 + 16.0 * k) + side * 2.0 + vel, col, 0.6 + 1.2 * k, 0.25 + 0.15 * k)
+
+## v13.533 (owner: "when it's in warp speed I need a booster in the back ... a cone or a sphere ... right now it's
+## nothing, just particles"): a real flame behind the ship while the warp spools and runs: a shaped plume (wide at the
+## nozzle, bulging, drawn to a long point), a white-hot inner core, a glowing ball at the nozzle and a blue light.
+## It sits at the back of the ship's own model and grows with the warp charge; it flickers and fades out when the warp ends.
+func _booster_flame(dt: float) -> void:
+	var k := _booster_want
+	_booster_want = 0.0
+	if player == null or not is_instance_valid(player): return
+	if _booster_fx == null or not is_instance_valid(_booster_fx):
+		if k <= 0.0: return
+		_booster_fx = _make_booster()
+		player.add_child(_booster_fx)
+	var cur: float = _booster_fx.get_meta("k", 0.0)
+	cur = move_toward(cur, k, dt * (3.0 if k > cur else 1.6))
+	_booster_fx.set_meta("k", cur)
+	_booster_fx.visible = cur > 0.01
+	if not _booster_fx.visible: return
+	# the back of the ship's model, in the player's space (found once per model)
+	if _booster_fx.get_meta("for", 0) != (model.get_instance_id() if is_instance_valid(model) else 0):
+		_booster_fx.set_meta("for", model.get_instance_id() if is_instance_valid(model) else 0)
+		var bb := AABB(Vector3(-2, -1, -4), Vector3(4, 2, 8))
+		var first := true
+		if is_instance_valid(model):
+			for mi in model.find_children("*", "MeshInstance3D", true, false):
+				if not (mi as MeshInstance3D).visible or str(mi.name).to_lower().contains("flame"): continue
+				var b2: AABB = (player.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+				bb = b2 if first else bb.merge(b2)
+				first = false
+		var w: float = clampf(minf(bb.size.x, bb.size.y) * 0.22, 0.4, 4.0)
+		_booster_fx.position = Vector3(bb.get_center().x, bb.get_center().y, bb.end.z - w * 0.15)
+		_booster_fx.set_meta("w", w)
+	var wd: float = _booster_fx.get_meta("w", 1.5)
+	var t := Time.get_ticks_msec() * 0.001
+	var fl := 1.0 + 0.12 * sin(t * 37.0) + 0.07 * sin(t * 83.0 + 1.3)
+	var plume: Node3D = _booster_fx.get_node("plume_flame")
+	var core: Node3D = _booster_fx.get_node("core_flame")
+	var ball: Node3D = _booster_fx.get_node("ball_glow")
+	plume.scale = Vector3(wd * (0.55 + 0.25 * cur), wd * (0.55 + 0.25 * cur), wd * (1.4 + 3.2 * cur) * fl)
+	core.scale = Vector3(wd * 0.3, wd * 0.3, wd * (0.9 + 2.2 * cur) * fl)
+	ball.scale = Vector3.ONE * wd * (0.32 + 0.12 * cur) * (0.95 + 0.1 * sin(t * 53.0))
+	for n in [plume, core, ball]:
+		var m: StandardMaterial3D = (n as MeshInstance3D).material_override
+		var c: Color = m.get_meta("base")
+		m.albedo_color = Color(c.r, c.g, c.b, c.a * clampf(cur * 1.4, 0.0, 1.0))
+	var lt: OmniLight3D = _booster_fx.get_node("light_glow")
+	lt.light_energy = 1.6 * cur * fl
+	lt.omni_range = wd * 8.0
+
+func _make_booster() -> Node3D:
+	var root := Node3D.new()
+	root.name = "booster_flame"
+	root.add_child(_flame_mesh("plume_flame", Color(0.25, 0.55, 1.0, 0.32), [[0.0, 0.85], [0.08, 1.0], [0.25, 0.9], [0.5, 0.6], [0.75, 0.32], [1.0, 0.0]]))
+	root.add_child(_flame_mesh("core_flame", Color(0.7, 0.88, 1.0, 0.55), [[0.0, 0.7], [0.15, 0.75], [0.45, 0.45], [0.8, 0.15], [1.0, 0.0]]))
+	root.add_child(_flame_mesh("ball_glow", Color(0.45, 0.75, 1.0, 0.4), [[-0.5, 0.0], [-0.42, 0.55], [-0.2, 0.92], [0.0, 1.0], [0.2, 0.92], [0.42, 0.55], [0.5, 0.0]]))
+	var lt := OmniLight3D.new()
+	lt.name = "light_glow"
+	lt.light_color = Color(0.45, 0.75, 1.0)
+	lt.shadow_enabled = false
+	root.add_child(lt)
+	return root
+
+## a flame-shaped body turned round the Z axis from a profile [z (0..1 back), radius]: additive, unlit, both sides
+func _flame_mesh(nm: String, col: Color, prof: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 18
+	for i in prof.size() - 1:
+		var a: Array = prof[i]
+		var b: Array = prof[i + 1]
+		for j in seg:
+			var t0 := TAU * j / seg
+			var t1 := TAU * (j + 1) / seg
+			var p00 := Vector3(cos(t0) * a[1], sin(t0) * a[1], a[0])
+			var p01 := Vector3(cos(t1) * a[1], sin(t1) * a[1], a[0])
+			var p10 := Vector3(cos(t0) * b[1], sin(t0) * b[1], b[0])
+			var p11 := Vector3(cos(t1) * b[1], sin(t1) * b[1], b[0])
+			for q in [p00, p10, p11, p00, p11, p01]: st.add_vertex(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = false
+	m.albedo_color = col
+	m.set_meta("base", col)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 var last_arrived: Node3D = null
 var ap_after_lane: Node3D = null   # v12.62: where the autopilot carries on to when the lane it took ends
