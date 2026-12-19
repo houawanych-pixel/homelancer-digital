@@ -76,6 +76,7 @@ static var INFO := {}       # a facility's name, depth, difficulty
 
 static func use_ship() -> void:
 	ROOMS = SHIP_ROOMS
+	doors_dirty()
 	LIFT_Y = {}
 	START_AT = SHIP_START_AT
 	START_FACE = SHIP_START_FACE
@@ -98,6 +99,7 @@ static var classic := false   # v12.18: the route test's hand-made battleship (i
 
 static func use(L: Dictionary) -> void:
 	ROOMS = L["rooms"]
+	doors_dirty()
 	LIFT_Y = {}
 	for k in ROOMS: if ROOMS[k].has("lift"): LIFT_Y[k] = minf(float(ROOMS[k]["y"][0]), float(ROOMS[k]["y"][1]))
 	START_AT = L["start"]
@@ -126,7 +128,9 @@ static func use(L: Dictionary) -> void:
 ## 2. A shaped room (round, cut corners) gets a straight neck out to each doorway: its outline joins the door square
 ##    on, instead of an arc stopping short with a solid wedge between it and the door.
 static func _tidy_fleet() -> void:
+	var _t0 := Time.get_ticks_msec()
 	var jl := doors()
+	if OS.get_environment("HL_BTIME") != "": print("BTIME tidy doors1 %d" % (Time.get_ticks_msec() - _t0))
 	var by: Dictionary = {}
 	for d in jl:
 		for rk in d["rooms"]:
@@ -149,8 +153,14 @@ static func _tidy_fleet() -> void:
 		var r: Array = R["r"]
 		if ax == "x": R["r"] = [r[0], r[1], maxf(float(r[2]), lo), minf(float(r[3]), hi)]
 		else: R["r"] = [maxf(float(r[0]), lo), minf(float(r[1]), hi), r[2], r[3]]
+		doors_dirty()
 	# 3. Two hall pieces running on from each other whose sides miss by a few metres: the narrower is widened to match
 	#    (a step in the wall otherwise), unless that would push into another room.
+	_deck_keys = {}
+	for k in ROOMS:
+		var yk := int(round(float(ROOMS[k]["y"][0])))
+		if not _deck_keys.has(yk): _deck_keys[yk] = []
+		_deck_keys[yk].append(k)
 	for _pass in 2:
 		for d in doors():
 			var a: String = d["rooms"][0]
@@ -171,9 +181,13 @@ static func _tidy_fleet() -> void:
 				nr[ia[e]] = wide
 				if _rect_hits_other(nr, nk, [a, b], ROOMS[nk]["y"][0]): continue
 				ROOMS[nk]["r"] = nr
+				doors_dirty()
 				ra = ROOMS[a]["r"]
 				rb = ROOMS[b]["r"]
+	_deck_keys = {}
+	if OS.get_environment("HL_BTIME") != "": print("BTIME tidy passes %d" % (Time.get_ticks_msec() - _t0))
 	jl = doors()
+	if OS.get_environment("HL_BTIME") != "": print("BTIME tidy doors3 %d" % (Time.get_ticks_msec() - _t0))
 	by = {}
 	for d in jl:
 		for rk in d["rooms"]:
@@ -201,8 +215,14 @@ static func _tidy_fleet() -> void:
 		for q in w: np.append(((q - c) / hs).clamp(Vector2(-1, -1), Vector2(1, 1)))
 		R["poly"] = np
 
+static var _deck_keys := {}   # v13.538: floor (rounded y) -> its room keys, for _rect_hits_other during the tidy
 static func _rect_hits_other(r: Array, me: String, skip: Array, y: float) -> bool:
-	for k in ROOMS:
+	var pool = ROOMS
+	if not _deck_keys.is_empty():   # (only the rooms on that floor: 5x fewer on the Imperium Capital)
+		pool = []
+		for yk in _deck_keys:
+			if absf(float(yk) - y) <= 20.0: pool += _deck_keys[yk]
+	for k in pool:
 		if k == me or k in skip: continue
 		var o: Array = ROOMS[k]["r"]
 		if absf(float(ROOMS[k]["y"][0]) - y) > 20.0: continue
@@ -1082,7 +1102,17 @@ static func joint(a: String, b: String) -> Dictionary:
 			if hi - lo > 4.0: return {"axis": "z", "at": float(pair[0]), "lo": lo, "hi": hi, "base": floor_of(a, (lo + hi) * 0.5, float(pair[0])), "h": minf(float(ROOMS[a]["h"]), float(ROOMS[b]["h"]))}
 	return {}
 
+static var _dcache: Array = []
+static var _dcache_rooms = null
+static func doors_dirty() -> void: _dcache_rooms = null
 static func doors() -> Array:
+	# v13.538 (owner: "it loaded forever"): worked out once per layout (it was done ~8 times per boarding: 15 s on the
+	# Imperium Capital's 4000 pieces); doors_dirty() when a room's box changes
+	if _dcache_rooms != null and is_same(_dcache_rooms, ROOMS) and not _dcache.is_empty(): return _dcache
+	_dcache = _doors_find()
+	_dcache_rooms = ROOMS
+	return _dcache
+static func _doors_find() -> Array:
 	# v13.227: only pairs whose edges line up are tried (rooms bucketed by their edge lines): the same joints in the same
 	# order as trying every pair, but a five-deck station (2000+ pieces) no longer takes seconds
 	var out: Array = []
@@ -1090,21 +1120,27 @@ static func doors() -> Array:
 	var idx := {}
 	var bx := {}   # round(x) of a left edge -> rooms;  bz: round(z) of a near edge -> rooms
 	var bz := {}
+	# v13.538: on stacked decks the buckets are per deck too (joint() never joins two decks): 5x fewer pairs to try
+	var ys: Array = [0] if not STACKED else [-1, 0, 1]
 	for i in ks.size():
 		idx[ks[i]] = i
 		var r: Array = ROOMS[ks[i]]["r"]
+		var yk := int(round(float(ROOMS[ks[i]]["y"][0]))) + 4096 if STACKED else 0
 		for e in [[bx, float(r[0])], [bx, float(r[1])], [bz, float(r[2])], [bz, float(r[3])]]:
-			var key := int(round(float(e[1])))
+			var key := int(round(float(e[1]))) * 16384 + yk
 			if not (e[0] as Dictionary).has(key): (e[0] as Dictionary)[key] = []
-			if not ((e[0] as Dictionary)[key] as Array).has(i): ((e[0] as Dictionary)[key] as Array).append(i)
+			var lst: Array = (e[0] as Dictionary)[key]
+			if lst.is_empty() or lst[lst.size() - 1] != i: lst.append(i)
 	var pairs := {}
 	for i in ks.size():
 		var r: Array = ROOMS[ks[i]]["r"]
+		var yk := int(round(float(ROOMS[ks[i]]["y"][0]))) + 4096 if STACKED else 0
 		for e in [[bx, float(r[0])], [bx, float(r[1])], [bz, float(r[2])], [bz, float(r[3])]]:
 			var key := int(round(float(e[1])))
 			for kk in [key - 1, key, key + 1]:
-				for j in (e[0] as Dictionary).get(kk, []):
-					if j > i: pairs[i * 1000003 + j] = [i, j]
+				for dy in ys:
+					for j in (e[0] as Dictionary).get(kk * 16384 + yk + dy, []):
+						if j > i: pairs[i * 1000003 + j] = [i, j]
 	var keys: Array = pairs.keys()
 	keys.sort()
 	for pk in keys:

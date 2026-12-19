@@ -3566,8 +3566,17 @@ func _run() -> void:
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
+		var tw0 := Time.get_ticks_msec()
+		if OS.get_environment("HL_WARMFIRST") != "":   # v13.538: as if the job was taken and you flew there
+			Imp2Rooms.warm("main")
+			while not Imp2Rooms.warm_done("main") and Time.get_ticks_msec() - tw0 < 60000:
+				Imp2Rooms.warm_tick()
+				await get_tree().process_frame
+		var tw1 := Time.get_ticks_msec()
 		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_capital", "capture", {})
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)
+		var tw2 := Time.get_ticks_msec()
+		print("GFXTIME warmed %d in %.1f s while flying; dock to playing %.1f s" % [Imp2Rooms.warmed, (tw1 - tw0) / 1000.0, (tw2 - tw1) / 1000.0])
 		await _wait(3.0)
 		var s := _sp()
 		var here := Boarding.room_at(s.player.global_position)

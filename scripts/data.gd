@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.537"
+const VERSION := "v13.538"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 1   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -1759,7 +1759,7 @@ const VOID_PUFF_K := 0.4   # their clouds use this share of the puffs (each puff
 const NEBULA_BACKDROP_R := [160000.0, 260000.0]
 const NEBULA_PUFFS := 240             # smoke puffs in a full-size cloud (smaller clouds get fewer)
 const NEBULA_PUFF_ALPHA := 0.55
-const BOARD_MODEL_WAIT := 30.0   # v13.236: s a boarding target waits for its real model before it is put out (then a stand-in)
+const BOARD_MODEL_WAIT := 90.0   # v13.236: s a boarding target waits for its real model before it is put out (then a stand-in)
 const NEBULA_NEAR_SHIP_FOG := 0.3   # v13.236: the cloud's fog thins to this share while a big ship is close (it keeps a light haze)
 const NEBULA_FILM_FOG := 0.12   # v13.238: the cloud's fog x this while the escape film plays (the ship and the blast show)
 const NEBULA_FILM_CLEAR := 3.0   # v13.238: cloud puffs clear this many ship radii round the ship in the film
@@ -3982,3 +3982,6 @@ const RETRO_LOOKS := {
 	"ps1": {"scale": 0.33, "fog": 0.003, "far": 900.0},
 	"mgs": {"scale": 1.0, "fog": 0.0022, "far": 1200.0, "tint": Color(0.80, 0.92, 0.95), "sat": 0.6, "contrast": 1.12, "ambient": 0.45},
 }
+
+## v13.538: the Imperium Capital's room models loaded in the background while you fly to it (this many at once)
+const IMP2_WARM_AT_ONCE := 2

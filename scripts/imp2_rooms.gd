@@ -15,6 +15,47 @@ static var _mats := {}
 static var _pending: Array = []    # [root, key, R] waiting for their deck's pack
 static var _hooked := false
 static var placed := 0             # (tests)
+static var _warm := {}             # v13.538: path -> the room's scene, loaded in the background while you fly there
+static var _warm_q: Array = []     # paths asked for, not in yet
+static var warmed := 0             # (tests)
+
+## v13.538 (owner: "when I accept that mission it's going to take me a while to travel there; it needs to already be
+## developing, so when I get there it's already built"): load a deck's room models on background threads, a few at a
+## time, while you fly; place() then takes them from here instead of loading on the spot. Call warm_tick() each frame.
+static func warm(deck: String) -> void:
+	if not ResourceLoader.exists("res://assets/ships/imperium_capital_v2/manifest.json"): return
+	var man = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ships/imperium_capital_v2/manifest.json"))
+	if not (man is Dictionary): return
+	for r in ((man as Dictionary).get("decks", {}) as Dictionary).get(deck, []):
+		var path := "res://" + str((r as Dictionary).get("glb", ""))
+		if _warm.has(path) or _warm_q.has(path) or not ResourceLoader.exists(path): continue
+		_warm_q.append(path)
+
+static func warm_tick() -> void:
+	var asked := 0
+	for path in _warm_q.duplicate():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			if asked >= Data.IMP2_WARM_AT_ONCE: continue
+			ResourceLoader.load_threaded_request(path)
+			asked += 1
+		elif st == ResourceLoader.THREAD_LOAD_LOADED:
+			_warm[path] = ResourceLoader.load_threaded_get(path)
+			_warm_q.erase(path)
+			warmed += 1
+		elif st == ResourceLoader.THREAD_LOAD_FAILED:
+			_warm_q.erase(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: asked += 1
+		if asked >= Data.IMP2_WARM_AT_ONCE: break
+
+static func warm_done(deck: String) -> bool:
+	for path in _warm_q:
+		if str(path).find("/" + deck + "/") >= 0: return false
+	return true
+
+static func unwarm() -> void:
+	_warm = {}
+	_warm_q = []
 
 static func deck_of(key: String) -> String:
 	for p in ["u2_", "l2_", "u_", "l_"]:
@@ -38,7 +79,7 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			Packs.pack_ready.connect(_on_pack)
 		Packs.request(pack_of(key))
 		return
-	var ps = load(path)
+	var ps = _warm[path] if _warm.has(path) else load(path)   # v13.538: built while you flew there
 	if not (ps is PackedScene): return
 	var n: Node3D = (ps as PackedScene).instantiate()
 	n.transform = xform(R)

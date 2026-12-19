@@ -621,6 +621,14 @@ func _board_job_step(dt: float) -> void:
 			var mw0: Dictionary = space.mission_waypoint()
 			if not mw0.is_empty(): space.set_destination(mw0["node"])
 	if is_instance_valid(space): space.board_ready = false
+	if not j.is_empty() and str(j.get("id", "")).begins_with("imperium_capital"):   # v13.538 (owner: "it needs to already be developing ... when I get there, it's already built"): the main deck's rooms load in the background from the moment you take the job, wherever you are
+		if not _imp2_warmed and Packs.is_ready("imp2_main"):
+			_imp2_warmed = true
+			Imp2Rooms.warm("main")
+		Imp2Rooms.warm_tick()
+	elif j.is_empty() and _imp2_warmed:
+		_imp2_warmed = false
+		Imp2Rooms.unwarm()
 	if j.is_empty() or state != "flight" or not is_instance_valid(space) or space.surface_mode or str(j["sys"]) != str(space.sys_id) or space.sys_id != GS.system_id:
 		if j.is_empty() and is_instance_valid(board_ship): board_ship.queue_free()
 		return
@@ -758,6 +766,7 @@ func board_damage(dmg: float) -> void:
 	if pw <= 50.0:
 		_board_cd = 0.0
 		hud.flash_message("SHIELD DOWN: the ship is at 50% power and can't raise it again. Fly to the hull to board.")
+var _imp2_warmed := false
 func _board_job_spawn(j: Dictionary) -> void:
 	var e: Dictionary = FleetCatalog.get_entry(str(j["id"]))
 	if e.is_empty() or not is_instance_valid(space.station): return
@@ -3143,28 +3152,44 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	var tw := create_tween()
 	tw.tween_property(fx, "fade", 1.0, 0.5)
 	await tw.finished
-	await _release_world()   # v13.333: the world goes before anything inside is built or downloaded
+	var _bt0 := Time.get_ticks_msec()
+	var bt := func(w: String): if OS.get_environment("HL_BTIME") != "": print("BTIME dock %s at %.1f s" % [w, (Time.get_ticks_msec() - _bt0) / 1000.0])
+	await _release_world()
+	bt.call("world released")   # v13.333: the world goes before anything inside is built or downloaded
 	fx.sub = "%s  ·  LOADING YOUR PILOT..." % nm.to_upper()   # v13.413: the black screen says what it is doing
 	await Packs.wait(PilotRig.PACK, 60.0)
+	bt.call("pilot pack")
 	var gpk := "crowd3d_orion" if fac.to_lower().begins_with("orion") else "crowd3d"
 	Packs.request(gpk)
 	fx.sub = "%s  ·  LOADING THE CREW..." % nm.to_upper()
 	await Packs.wait(gpk, 30.0)
+	bt.call("crew pack")
 	GS.form = "mech"
 	if Data.FLEET_MECH:   # v13.128 (owner: "I'd rather play in there as a mech"): aboard in your mech
 		Packs.request("mechs")
 		fx.sub = "%s  ·  LOADING YOUR MECH..." % nm.to_upper()
 		await Packs.wait("mechs", 60.0)
+	bt.call("mech pack")
 	var v2: bool = bool((L.get("info", {}) as Dictionary).get("v2", false))
 	if v2:   # v13.524: the Imperium Capital v2 kit rooms: the deck you start on first, the others while you play
 		Imp2Rooms.reset()
 		for pk in ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"]: Packs.request(pk)
 		fx.sub = "%s  ·  LOADING THE MAIN DECK..." % nm.to_upper()
 		await Packs.wait("imp2_main", 120.0)
+		Imp2Rooms.warm("main")   # v13.538: whatever didn't finish while you flew loads on threads (no freeze)
+		var wt := 0.0
+		while not Imp2Rooms.warm_done("main") and wt < 40.0:
+			Imp2Rooms.warm_tick()
+			fx.sub = "%s  ·  BUILDING THE MAIN DECK  %d / 46" % [nm.to_upper(), Imp2Rooms.warmed]
+			await get_tree().process_frame
+			wt += get_process_delta_time()
+	bt.call("main deck rooms")
 	fx.sub = "%s  ·  BUILDING THE DECKS..." % nm.to_upper()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	bt.call("before use")
 	Boarding.use(L)
+	bt.call("after use")
 	Boarding.INFO["name"] = nm
 	Boarding.INFO["plan_tex"] = str(e.get("holodeck_res", "")) if not v2 else str(Boarding.INFO.get("plan_tex", ""))
 	var dmaps := {}   # v13.96: the composed decks' map pictures (assets/holodeck/<id>_upper.jpg / _lower.jpg)
@@ -3172,9 +3197,11 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 		var dp := "res://assets/holodeck/%s_%s.jpg" % [id, dd[1]]
 		if ResourceLoader.exists(dp): dmaps[dd[0]] = dp
 	if not v2: Boarding.INFO["plan_tex_decks"] = dmaps
+	bt.call("decks used")
 	_new_space("Boarding")
 	space.escape_pilot = not (Data.FLEET_MECH and Packs.is_ready("mechs"))   # (the mech; the pilot if its pack never came)
 	space.setup_boarding({"sys": board_from["sys"], "faction": fac, "name": nm, "escape": true, "mission": kind, "ship_id": id})
+	bt.call("setup_boarding")
 	_connect_space()
 	var tw2 := create_tween()
 	tw2.tween_property(fx, "fade", 0.0, 0.6)
