@@ -3139,17 +3139,23 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 		Packs.request("mechs")
 		fx.sub = "%s  ·  LOADING YOUR MECH..." % nm.to_upper()
 		await Packs.wait("mechs", 60.0)
+	var v2: bool = bool((L.get("info", {}) as Dictionary).get("v2", false))
+	if v2:   # v13.524: the Imperium Capital v2 kit rooms: the deck you start on first, the others while you play
+		Imp2Rooms.reset()
+		for pk in ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"]: Packs.request(pk)
+		fx.sub = "%s  ·  LOADING THE MAIN DECK..." % nm.to_upper()
+		await Packs.wait("imp2_main", 120.0)
 	fx.sub = "%s  ·  BUILDING THE DECKS..." % nm.to_upper()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	Boarding.use(L)
 	Boarding.INFO["name"] = nm
-	Boarding.INFO["plan_tex"] = str(e.get("holodeck_res", ""))
+	Boarding.INFO["plan_tex"] = str(e.get("holodeck_res", "")) if not v2 else str(Boarding.INFO.get("plan_tex", ""))
 	var dmaps := {}   # v13.96: the composed decks' map pictures (assets/holodeck/<id>_upper.jpg / _lower.jpg)
 	for dd in [["UPPER DECK", "upper"], ["LOWER DECK", "lower"]]:
 		var dp := "res://assets/holodeck/%s_%s.jpg" % [id, dd[1]]
 		if ResourceLoader.exists(dp): dmaps[dd[0]] = dp
-	Boarding.INFO["plan_tex_decks"] = dmaps
+	if not v2: Boarding.INFO["plan_tex_decks"] = dmaps
 	_new_space("Boarding")
 	space.escape_pilot = not (Data.FLEET_MECH and Packs.is_ready("mechs"))   # (the mech; the pilot if its pack never came)
 	space.setup_boarding({"sys": board_from["sys"], "faction": fac, "name": nm, "escape": true, "mission": kind, "ship_id": id})

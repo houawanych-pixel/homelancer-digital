@@ -250,9 +250,14 @@ static func open_joint(d: Dictionary) -> bool:
 	var a: Dictionary = ROOMS[d["rooms"][0]]
 	var b: Dictionary = ROOMS[d["rooms"][1]]
 	if bool(a.get("flow", false)) or bool(b.get("flow", false)): return true
-	if bool(a.get("conn", false)) and str(a.get("door_to", "")) != str(d["rooms"][1]): return true
-	if bool(b.get("conn", false)) and str(b.get("door_to", "")) != str(d["rooms"][0]): return true
+	if a.has("v2") and str(a.get("v2", "")) == str(b.get("v2", "-")): return true   # v13.524: two pieces of one traced room (Imperium Capital v2)
+	if bool(a.get("conn", false)) and str(a.get("door_to", "")) != str(d["rooms"][1]) and not _same_v2(str(a.get("door_to", "")), b): return true
+	if bool(b.get("conn", false)) and str(b.get("door_to", "")) != str(d["rooms"][0]) and not _same_v2(str(b.get("door_to", "")), a): return true
 	return false
+
+## v13.524: a v2 room is cut into box pieces; a doorway that meets two pieces of its room has a door on each
+static func _same_v2(door_to: String, other: Dictionary) -> bool:
+	return other.has("v2") and ROOMS.has(door_to) and str((ROOMS[door_to] as Dictionary).get("v2", "")) == str(other["v2"])
 
 ## v11.96 (owner: "every planet has bases ... Armored Core tunnels and missions, 2 at the minimum, 3 or 4 at most; the
 ## harder they are, the deeper and bigger they are and the more enemies; basic grey-box rooms, not square hallways:
@@ -1252,6 +1257,13 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			for c in cuts + [[float(side[3]), float(side[3])]]:
 				if float(c[0]) - at > 0.5: _wall(root, boxes, side, at, float(c[0]), ylo, yhi + h, h, bool(R["hex"]) or str(R.get("shape", "")) == "hex", wall_m, str(R.get("xsec", "hex")), minf(x1 - x0, z1 - z0) * 0.5)
 				at = maxf(at, float(c[1]))
+		if R.has("v2"):   # v13.524: the Imperium Capital v2 kit rooms: the room's GLB shows it; the bare panels go (their collision stays)
+			for ci in range(c0, root.get_child_count()):
+				var ch := root.get_child(ci)
+				if ch is MeshInstance3D: ch.queue_free()
+			if R.has("glb"): Imp2Rooms.place(root, k, R)
+			for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
+			continue
 		_shape(root, boxes, R, wall_m, trim, by_room.get(k, []))   # v11.96: pillars, corner blocks, a dividing ridge, a central column
 		# light strips along the long walls, a glow line down the deck
 		var long_z: bool = (z1 - z0) >= (x1 - x0)

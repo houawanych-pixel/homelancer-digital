@@ -1,0 +1,126 @@
+class_name Imp2Rooms
+## v13.524 (owner, Dec 18: "we got to make the boarding ship itself. We had a map for it"): the Imperium Capital v2
+## decks (traced from the owner's colour deck sheet, Dec 13) shown as the 163 kit rooms built in Blender
+## (tools/kit/imperium_kit_room.py -> assets/ships/imperium_capital_v2/<deck>/<room>.glb). The engine plays the deck as
+## box pieces (tools/trace/fleet_imperium_capital/decks_v2/to_board.py); each room's main piece carries its GLB, placed
+## here in place of the bare panels. The GLBs come without pictures: the trim sheet, the floor tiles and the hazard
+## stripes are put on here by material name. Each deck's rooms are their own pack (imp2_<deck>): a deck whose pack has
+## not landed yet is played on its plain collision and dressed the moment the pack arrives.
+
+const S := 170.0 / 32.0          # game units per plan metre (the decks' 32 m spacing = the engine's 170 u)
+const TEX := "res://assets/ships/imperium_capital_v2/tex/"
+const DECK_OF := {"u2_": "upper2", "u_": "upper", "l2_": "lower2", "l_": "lower"}
+
+static var _mats := {}
+static var _pending: Array = []    # [root, key, R] waiting for their deck's pack
+static var _hooked := false
+static var placed := 0             # (tests)
+
+static func deck_of(key: String) -> String:
+	for p in ["u2_", "l2_", "u_", "l_"]:
+		if key.begins_with(p): return DECK_OF[p]
+	return "main"
+
+static func pack_of(key: String) -> String:
+	return "imp2_" + deck_of(key)
+
+## where the GLB sits: its plan metres (x, up, z = aft) to the deck's game units
+static func xform(R: Dictionary) -> Transform3D:
+	var cz := float(Boarding.INFO.get("v2_cz", 0.0))
+	return Transform3D(Basis.IDENTITY.scaled(Vector3(S, S, S)), Vector3(0.0, minf(float(R["y"][0]), float(R["y"][1])), -cz * S))
+
+static func place(root: Node3D, key: String, R: Dictionary) -> void:
+	var path := str(R["glb"])
+	if not ResourceLoader.exists(path):
+		_pending.append([root, key, R])
+		if not _hooked:
+			_hooked = true
+			Packs.pack_ready.connect(_on_pack)
+		Packs.request(pack_of(key))
+		return
+	var ps = load(path)
+	if not (ps is PackedScene): return
+	var n: Node3D = (ps as PackedScene).instantiate()
+	n.transform = xform(R)
+	n.name = "Room_" + key
+	n.set_meta("room", key)
+	_dress(n)
+	root.add_child(n)
+	placed += 1
+
+static func _on_pack(_name: String) -> void:
+	var still: Array = []
+	for it in _pending:
+		var root = it[0]
+		if not is_instance_valid(root): continue
+		if not ResourceLoader.exists(str((it[2] as Dictionary)["glb"])):
+			still.append(it)
+			continue
+		place(root, str(it[1]), it[2])
+		var n := (root as Node3D).get_node_or_null("Room_" + str(it[1]))
+		if n != null: n.set_meta("room", str(it[1]))
+	_pending = still
+
+static func reset() -> void:
+	_pending = []
+
+## the materials the GLBs name but carry no pictures for
+static func _dress(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		if m3.mesh == null: continue
+		m3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for si in m3.mesh.get_surface_count():
+			var sm := m3.mesh.surface_get_material(si)
+			if sm == null: continue
+			var nm := sm.resource_name
+			var rep := _mat(nm)
+			if rep != null: m3.set_surface_override_material(si, rep)
+
+static func _mat(nm: String) -> Material:
+	if _mats.has(nm): return _mats[nm]
+	var m: StandardMaterial3D = null
+	match nm:
+		"imperium_trim":
+			m = StandardMaterial3D.new()
+			if ResourceLoader.exists(TEX + "trim_color.jpg"): m.albedo_texture = load(TEX + "trim_color.jpg")
+			if ResourceLoader.exists(TEX + "trim_normal.jpg"):
+				m.normal_enabled = true
+				m.normal_texture = load(TEX + "trim_normal.jpg")
+			m.metallic = 0.55
+			m.roughness = 0.42
+		"floor_tiles":
+			m = StandardMaterial3D.new()
+			m.albedo_texture = _tiles()
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(1.0 / (2.0 * S), 1.0 / (2.0 * S), 1.0 / (2.0 * S))   # (one 2 m tile)
+			m.metallic = 0.5
+			m.roughness = 0.16
+		"hazard":
+			m = StandardMaterial3D.new()
+			m.albedo_texture = _stripes()
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(0.9 / S, 0.9 / S, 0.9 / S)
+			m.roughness = 0.4
+	_mats[nm] = m
+	return m
+
+static func _tiles() -> ImageTexture:
+	var im := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var mortar := x < 1 or y < 1
+			var c := Color(0.11, 0.11, 0.12) if mortar else (Color(0.03, 0.03, 0.035) if ((x / 32) + (y / 32)) % 2 == 0 else Color(0.045, 0.045, 0.05))
+			im.set_pixel(x, y, c)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+static func _stripes() -> ImageTexture:
+	var im := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			im.set_pixel(x, y, Color(0.85, 0.55, 0.02) if ((x + y) / 16) % 2 == 0 else Color(0.02, 0.02, 0.02))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)

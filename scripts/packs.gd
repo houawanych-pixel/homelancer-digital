@@ -443,6 +443,11 @@ const PACKS := {
 	"pilot": {"folders": ["res://assets/pilot"], "probe": "res://assets/pilot/hl_hova.glb"},   # v12.34: the owner's pilot (on foot in the station escape) and his rifle (the mech's gun)
 	"kaijurai_fleet": {"folders": ["res://assets/ships/kaijurai"], "probe": "res://assets/ships/kaijurai/kaijurai_fang.glb"},   # v6.2: the second Kaijurai set
 	"faction_fleet": {"folders": ["res://assets/ships/fleet"], "probe": "res://assets/ships/fleet/elyza_battleship.glb"},
+	"imp2_main": {"folders": ["res://assets/ships/imperium_capital_v2/main", "res://assets/ships/imperium_capital_v2/tex"], "probe": "res://assets/ships/imperium_capital_v2/main/main_0.glb"},   # v13.524: the Imperium Capital v2 kit rooms, a pack per deck
+	"imp2_upper": {"folders": ["res://assets/ships/imperium_capital_v2/upper"], "probe": "res://assets/ships/imperium_capital_v2/upper/upper_0.glb"},
+	"imp2_lower": {"folders": ["res://assets/ships/imperium_capital_v2/lower"], "probe": "res://assets/ships/imperium_capital_v2/lower/lower_0.glb"},
+	"imp2_upper2": {"folders": ["res://assets/ships/imperium_capital_v2/upper2"], "probe": "res://assets/ships/imperium_capital_v2/upper2/upper2_0.glb"},
+	"imp2_lower2": {"folders": ["res://assets/ships/imperium_capital_v2/lower2"], "probe": "res://assets/ships/imperium_capital_v2/lower2/lower2_0.glb"},
 	# v13.383: each batch-2 hostile faction's 9 fleet ships, a pack each (fetched in that faction's systems)
 	"hostile_arctides": {"folders": ["res://assets/ships/hostile"], "match": "HL_Arctides_", "probe": "res://assets/ships/hostile/HL_Arctides_Capital.glb"},
 	"hostile_celeste": {"folders": ["res://assets/ships/hostile"], "match": "HL_CelestineChoir_", "probe": "res://assets/ships/hostile/HL_CelestineChoir_Capital.glb"},

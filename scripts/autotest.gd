@@ -3586,7 +3586,8 @@ func _run() -> void:
 					var cpt := Vector3((float(rr[0]) + float(rr[1])) * 0.5, float(RR["y"][0]) + 10.0, (float(rr[2]) + float(rr[3])) * 0.5)   # (v13.96: on its deck)
 					s.player.global_position = Vector3(cpt.x, Boarding.floor_at(cpt) + 6.0, cpt.z)
 					await _wait(0.15)
-					if Boarding.room_at(s.player.global_position) != rk: stuck.append(str(RR["label"]))
+					var got := Boarding.room_at(s.player.global_position)
+					if got != rk and not (RR.has("v2") and Boarding.ROOMS.has(got) and str(Boarding.ROOMS[got].get("v2", "")) == str(RR["v2"])): stuck.append(str(RR["label"]))   # (v13.524: a v2 room's thin pieces: you stand in another piece of the same room)
 				_check("%s: you can stand in every room (%d)" % [fid, Boarding.ROOMS.size()], stuck.is_empty(), str(stuck))
 				var sb0: Array = Boarding.ROOMS["sbay"]["r"]
 				s.player.global_position = Vector3((float(sb0[0]) + float(sb0[1])) * 0.5, 6.0, (float(sb0[2]) + float(sb0[3])) * 0.5)

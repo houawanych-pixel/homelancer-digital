@@ -2204,7 +2204,7 @@ func setup_boarding(info: Dictionary) -> void:
 		dy0 = Boarding.deck_y(Boarding.START_AT)
 		_built_decks[dy0] = true
 	var built: Dictionary = Boarding.build(root, tint, dy0)
-	if Boarding.KIT and env != null and env.environment != null:   # v13.399 (owner: "that purple don't look like no space station"): a clean white light aboard the kit decks, not the faction tint
+	if (Boarding.KIT or bool(Boarding.INFO.get("v2", false))) and env != null and env.environment != null:   # v13.399 (owner: "that purple don't look like no space station"): a clean white light aboard the kit decks, not the faction tint
 		env.environment.ambient_light_color = Data.ODY_AMBIENT
 		env.environment.ambient_light_energy = Data.ODY_AMBIENT_ENERGY
 	var _t1 := Time.get_ticks_msec()
