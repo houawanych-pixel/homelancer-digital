@@ -2336,6 +2336,7 @@ func _lounge_page() -> void:
 		var none := _label(16, Color(0.8, 0.88, 1.0))
 		none.text = "No pilots here right now."
 		v.add_child(none)
+	_escort_rows(v)
 	_fixer_rows(v)
 
 ## v13.321 (owner: "I need someone in the bar I can talk to and pay, so he can fix the reputation, back to neutral; you
@@ -2436,6 +2437,64 @@ func fixer_page() -> void:
 	for i in 2: await get_tree().process_frame
 	var cap: Control = content.find_child("FixerCap", true, false)
 	if cap != null and board_sc != null and is_instance_valid(board_sc): board_sc.scroll_vertical = int(cap.position.y)   # (his offer at the top)
+
+## v13.526 (owner: "hire a team to go with you ... police escort ... mercenaries ... factions ... if you keep getting
+## killed they might even help you for free"): HIRE AN ESCORT. One sortie: they fly with you from launch until you dock.
+func escort_faction() -> String:
+	var f := str(Factions.owner_of(base, Data.SYSTEMS[GS.system_id]))
+	return f if Factions.has(f) and Factions.normal(f) else ""
+
+func escort_price(kind: String) -> int:
+	if kind == "faction" and GS.death_streak >= Data.ESCORT_PITY_DEATHS: return 0   # (the pity crew)
+	return int(Data.ESCORTS[kind]["price"])
+
+func hire_escort(kind: String) -> String:
+	if not GS.escort.is_empty(): return "You already have %s with you." % GS.escort_name()
+	var f := escort_faction()
+	if kind == "faction" and f == "": return "No guards here to hire."
+	var cost := escort_price(kind)
+	if GS.credits < cost: return "That's %d cr. Come back when you have it." % cost
+	GS.credits -= cost
+	GS.escort = {"kind": kind, "faction": f if kind != "merc" else "", "free": cost == 0}
+	if kind == "faction" and Factions.rival(f) != "" and Factions.normal(Factions.rival(f)): Factions.adjust(Factions.rival(f), Data.ESCORT_RIVAL_REP)   # (siding with them)
+	GS.changed.emit()
+	return "%s hired%s. They'll form up on your wing when you launch." % [GS.escort_name(), " (free: they saw you go down %d times)" % GS.death_streak if cost == 0 else (" for %d cr" % cost)]
+
+func _escort_rows(v: VBoxContainer) -> void:
+	var cap := _label(18, GOLD)
+	cap.name = "EscortCap"
+	cap.text = "HIRE AN ESCORT"
+	v.add_child(cap)
+	var say := _label(16, Color(0.85, 0.9, 1.0))
+	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var f := escort_faction()
+	if not GS.escort.is_empty():
+		say.text = "%s waits in the hangar. They fly with you until you dock again." % GS.escort_name()
+		v.add_child(say)
+		return
+	say.text = "Pilots for hire. They fly with you from launch until you dock again."
+	if GS.death_streak >= Data.ESCORT_PITY_DEATHS and f != "":
+		say.text = "\"Rough run, pilot. %d times down. Our guards will fly with you, no charge.\"" % GS.death_streak
+	v.add_child(say)
+	for kind in ["police", "merc", "faction"]:
+		if kind == "faction" and f == "": continue
+		var E: Dictionary = Data.ESCORTS[kind]
+		var price := escort_price(kind)
+		var nm: String = GS.escort_name({"kind": kind, "faction": f})
+		var ln := _label(15, Color(0.78, 0.85, 0.95))
+		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ln.text = "%s  ·  %d ships  ·  %s" % [nm, int(E["n"]), str(E["say"])]
+		if kind == "faction" and Factions.rival(f) != "": ln.text += " (%s will like you a little less.)" % str(Factions.def(Factions.rival(f)).get("display_name", Factions.rival(f)))
+		v.add_child(ln)
+		var b := Button.new()
+		b.name = "Escort_" + kind
+		b.text = ("HIRE  ·  FREE" if price == 0 else "HIRE  ·  %d cr" % price)
+		b.custom_minimum_size = Vector2(0, 52)
+		b.disabled = GS.credits < price
+		b.pressed.connect(func():
+			status.text = hire_escort(kind)
+			show_screen(screen))
+		v.add_child(b)
 
 func _fixer_rows(v: VBoxContainer) -> void:
 	var cap := _label(18, GOLD)

@@ -1614,6 +1614,9 @@ func dock(n: Node3D) -> void:
 		hud.flash_message("%s: DOCKING ACCESS DENIED. Leave the system or dock somewhere else first." % dname)
 		return
 	dock_ban.clear()   # (docking anywhere else lifts it)
+	if not GS.escort.is_empty(): hud.flash_message("%s: \"Job's done, pilot. We're heading home.\"" % GS.escort_name())   # v13.526: an escort's sortie ends at the dock
+	GS.escort = {}
+	GS.death_streak = 0
 	state = "docking"
 	space.controls = false
 	space.autopilot = null
@@ -2311,6 +2314,8 @@ func _on_destroyed() -> void:
 	await tw.finished
 	var lost := int(GS.credits * 0.1)
 	GS.credits -= lost
+	GS.escort = {}   # v13.526: your escort goes down with you
+	GS.death_streak += 1
 	GS.restore_full()
 	var failed := Missions.restart_after_death()   # v1.9r: the job fails and starts again from the beginning
 	var rs: Dictionary = respawn_dock(GS.respawn)

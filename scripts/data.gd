@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.525"
+const VERSION := "v13.526"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2435,6 +2435,22 @@ const INVASION_DRAW := {"fighter": 2200.0, "capital": 9000.0, "lod_bias": 0.5, "
 const CAPITAL_MISSILE_DAMAGE := 120.0   # a light missile on a capital ship (heavy x3.5; a mine as a heavy)
 const CAPITAL_SPECIAL_DAMAGE := 1500.0  # the special beam's hull damage on a capital ship at full charge
 const ALLY_FIGHTER := {"hull": 260.0, "speed": 52.0, "turn": 1.4, "damage": 6.0, "rate": 1.5, "range": 460.0, "hit_r": 7.0}
+## v13.526 (owner, Dec 18: "you can hire like a team to go with you ... a police escort ... or mercenaries ... or
+## factions ... if you keep getting killed, they might even help you for free"): HIRE AN ESCORT in the pilots' lounge.
+## It flies with you from when you launch until you dock again (or go down). n ships, hull and gun power x the ally
+## fighter's. police: the law: the first time anyone shoots at them, two more police ships come in (backup).
+## merc: the hardest hitters, nobody backs them up. faction: the station's own guards, but hiring them sides you with
+## them: their rival likes you a little less (ESCORT_RIVAL_REP).
+const ESCORTS := {
+	"police": {"name": "POLICE ESCORT", "n": 2, "hull_k": 1.2, "dmg_k": 1.0, "price": 600, "backup": 2,
+		"say": "The law flies with you. Shoot at them and their whole force comes."},
+	"merc": {"name": "MERCENARIES", "n": 2, "hull_k": 2.0, "dmg_k": 2.2, "price": 1600, "backup": 0,
+		"say": "Hard hitters, no questions asked. Nobody comes to back them up."},
+	"faction": {"name": "%s GUARDS", "n": 3, "hull_k": 1.4, "dmg_k": 1.3, "price": 900, "backup": 0,
+		"say": "This station's own guards. Their enemies become yours."},
+}
+const ESCORT_RIVAL_REP := -6.0     # v13.526: your standing with the guards' rival when you hire them
+const ESCORT_PITY_DEATHS := 3      # v13.526: go down this many times in a row and the station's guards fly with you for free
 const ALLY_FRIGATE := {"hull": 7000.0, "speed": 8.0, "damage": 10.0, "rate": 2.5, "range": 1300.0, "hit_r": 60.0}
 const PRISONER_HOME_STANDING := -70.0   # v1.9o: your standing with a faction after you bring one of theirs home as a prisoner (hostile)
 const CHASER_WING := 3                  # the freed pilot comes after you with this many ships in all

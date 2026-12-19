@@ -9083,6 +9083,7 @@ func _process(dt: float) -> void:
 	_update_nebulae(dt)   # v1.9s
 	_update_atmo_dome()   # v1.9z
 	_update_enemies(dt)
+	_escort_tick()   # v13.526: a hired escort forms up once you are out flying
 	if not allies.is_empty(): _update_allies(dt)   # v1.9n
 	_update_traffic(dt)
 	if not fleet_visitors.is_empty(): _update_fleet_visitors(dt)   # v12.97
@@ -18333,8 +18334,41 @@ func _spawn_ally(kind: String, model_key: String, p: Vector3, faction: String) -
 	allies.append({"node": node, "model": mdl, "hp": float(cfg["hull"]), "max": float(cfg["hull"]), "vel": Vector3.ZERO, "cd": _rng.randf_range(0.3, 1.5),
 		"kind": kind, "hit_r": float(cfg["hit_r"]), "foe": {}, "strafe": _rng.randf_range(-1, 1), "re_t": 0.0})
 
+## v13.526 (owner: "hire a team to go with you"): the escort you hired in the lounge forms up on your wing once you're
+## out flying (not aboard, not on the ground), and fights whatever comes at you. It stays until you dock or go down.
+var escort_spawned := false
+var _escort_backup := false
+func _escort_tick() -> void:
+	if escort_spawned or GS.escort.is_empty() or boarding or surface_mode or not controls or not is_instance_valid(player): return
+	escort_spawned = true
+	var kind := str(GS.escort["kind"])
+	var f := str(GS.escort.get("faction", ""))
+	for i in int(Data.ESCORTS[kind]["n"]):
+		var side := 1.0 if i % 2 == 0 else -1.0
+		_spawn_escort_ship(kind, f, player.global_position + player.global_basis.x * side * (60.0 + 30.0 * (i / 2)) + player.global_basis.z * (40.0 + 25.0 * i))
+	message.emit("%s forms up on your wing." % GS.escort_name())
+
+func _spawn_escort_ship(kind: String, f: String, at: Vector3) -> void:
+	var own := f
+	if kind == "police" and own == "": own = str(sys.get("faction", ""))
+	var pool: Array = Factions.DEFS.get(own, {}).get("fighter_pool", [])
+	var fk: String = str(Data.ENEMIES.get(str(pool[0]) if not pool.is_empty() else "", {}).get("model", "enemy"))
+	_spawn_ally("fighter", fk, at, own)
+	var a: Dictionary = allies[-1]
+	var E: Dictionary = Data.ESCORTS[kind]
+	a["hp"] = float(Data.ALLY_FIGHTER["hull"]) * float(E["hull_k"])
+	a["max"] = a["hp"]
+	a["dmg_k"] = float(E["dmg_k"])
+	a["escort"] = kind
+	a["faction"] = own
+	(a["node"] as Node3D).name = "%s %d" % [{"police": "Police", "merc": "Merc", "faction": str(Factions.def(own).get("display_name", own)) + " guard"}[kind], allies.size()]
+
 func _damage_ally(a: Dictionary, dmg: float) -> void:
 	a["hp"] = float(a["hp"]) - dmg
+	if str(a.get("escort", "")) != "" and not _escort_backup and int(Data.ESCORTS[str(a["escort"])].get("backup", 0)) > 0:   # v13.526: shoot at the law, the law comes
+		_escort_backup = true
+		for i in int(Data.ESCORTS[str(a["escort"])]["backup"]): _spawn_escort_ship(str(a["escort"]), str(a.get("faction", "")), (a["node"] as Node3D).global_position + Vector3(_rng.randf_range(-200, 200), _rng.randf_range(-40, 60), _rng.randf_range(-200, 200)))
+		message.emit("POLICE: \"Shots fired on an escort! Backup inbound.\"")
 	_spark(a["node"].global_position, Color(1.0, 0.6, 0.25), 3.0, 0.25)
 	if float(a["hp"]) <= 0.0:
 		_explode(a["node"].global_position)
@@ -18488,7 +18522,7 @@ func _update_allies(dt: float) -> void:
 		a["cd"] = 1.0 / float(cfg["rate"]) * _rng.randf_range(0.8, 1.2)
 		var from: Vector3 = n.global_position - n.global_basis.z * (5.0 if a["kind"] == "fighter" else 40.0)
 		var lead: Vector3 = tp + (foe["vel"] as Vector3) * (dist / 300.0) + Vector3(_rng.randfn(0, 3), _rng.randfn(0, 3), _rng.randfn(0, 3))
-		_spawn_bolt(from, (lead - from).normalized() * 300.0, float(cfg["damage"]), Color(0.35, 0.8, 1.0), "ally", dist / 280.0 + 0.5)
+		_spawn_bolt(from, (lead - from).normalized() * 300.0, float(cfg["damage"]) * float(a.get("dmg_k", 1.0)), Color(0.35, 0.8, 1.0), "ally", dist / 280.0 + 0.5)
 
 func _ally_pick(a: Dictionary) -> Dictionary:
 	var p: Vector3 = a["node"].global_position

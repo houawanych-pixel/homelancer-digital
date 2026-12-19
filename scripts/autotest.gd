@@ -8422,6 +8422,40 @@ func _run() -> void:
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
+	if OS.get_environment("HL_V13526") != "":   # v13.526: hire an escort in the lounge: it flies with you, police get backup, docking ends it, the pity crew is free
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.dock(_sp().station)
+		await _until(func(): return main.state == "hub", 15.0)
+		await _wait(0.5)
+		var hb = main.hub
+		GS.credits = 5000
+		hb.show_screen("lounge")
+		await _frames(3)
+		var has_rows: bool = hb.content.find_child("Escort_police", true, false) != null and hb.content.find_child("Escort_merc", true, false) != null
+		var msg: String = hb.hire_escort("police")
+		var paid: bool = GS.credits == 5000 - int(Data.ESCORTS["police"]["price"]) and str(GS.escort.get("kind", "")) == "police"
+		_check("v13.526: the lounge sells escorts (police, mercs, the station's guards); hiring police takes its price (%s)" % msg, has_rows and paid, "rows %s paid %s cr %d" % [has_rows, paid, GS.credits])
+		main.launch()
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.controls, 20.0)
+		await _wait(1.5)
+		var s := _sp()
+		var esc: Array = s.allies.filter(func(a): return str(a.get("escort", "")) == "police")
+		_check("v13.526: launch: the police escort forms up on your wing (%d ships, %.0f m away)" % [esc.size(), (esc[0]["node"].global_position.distance_to(s.player.global_position) if not esc.is_empty() else -1.0)], esc.size() == int(Data.ESCORTS["police"]["n"]) and esc[0]["node"].global_position.distance_to(s.player.global_position) < 400.0, str(esc.size()))
+		if not esc.is_empty(): s._damage_ally(esc[0], 5.0)
+		await _frames(2)
+		var esc2: Array = s.allies.filter(func(a): return str(a.get("escort", "")) == "police")
+		_check("v13.526: shoot at the police escort and backup comes (%d -> %d)" % [esc.size(), esc2.size()], esc2.size() == esc.size() + int(Data.ESCORTS["police"]["backup"]), "")
+		main.dock(s.station)
+		await _until(func(): return main.state == "hub", 15.0)
+		_check("v13.526: docking ends the escort's job", GS.escort.is_empty() and GS.death_streak == 0, str(GS.escort))
+		GS.death_streak = Data.ESCORT_PITY_DEATHS
+		var f: String = hb.escort_faction()
+		var free_ok: bool = f == "" or hb.escort_price("faction") == 0
+		_check("v13.526: down %d times in a row: the station's guards fly with you for free (%s)" % [Data.ESCORT_PITY_DEATHS, f], free_ok, str(hb.escort_price("faction")))
+		_finish_group()
+		return
 	if OS.get_environment("HL_V13523") != "":   # v13.523: quiet quarters, the warp hum, one rifle in the mech's hands
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

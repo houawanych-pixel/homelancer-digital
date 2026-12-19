@@ -137,6 +137,8 @@ var cargo: Array = []        # v1.5f: the hold: [{kind: "pilot", id, name, note}
 var missions_done := 0       # v1.5f: jobs paid (the boards change with it)
 var super_charge := 0.0   # v7.5 (owner): the super meter (0..1): fills while you fight; full = the lightning storm is ready
 var special_used := {"half": false, "crit": false}   # v1.5o: the special earned at half / critical hull has been spent
+var escort := {}             # v13.526: the escort you hired: {kind, faction, free}; empty = none (one sortie: launch to dock)
+var death_streak := 0        # v13.526: times you went down in a row (a docking clears it)
 var rep := {}                # v1.4r: reputation, one number per rival pair (Factions.axis_key -> -200..200); empty = everyone at their base
 var cast := {}               # v1.4r: named characters' state: character_id -> {alive, current_system, custody}
 var mine_kind := "blast"         # v1.5x: which mine you drop: "blast" or "magnetic" (switched at the Equipment screen)
@@ -1071,3 +1073,10 @@ func use_repair() -> bool:
 	hull = minf(max_hull(), hull + max_hull() * Data.REPAIR_AMOUNT)
 	changed.emit()
 	return true
+
+## v13.526: the hired escort's name ("POLICE ESCORT", "MERCENARIES", "UNITY GUARDS")
+func escort_name(e := {}) -> String:
+	var es: Dictionary = e if not e.is_empty() else escort
+	if es.is_empty(): return ""
+	var nm := str(Data.ESCORTS[str(es["kind"])]["name"])
+	return nm % str(Factions.def(str(es.get("faction", ""))).get("display_name", es.get("faction", ""))).to_upper() if nm.contains("%s") else nm
