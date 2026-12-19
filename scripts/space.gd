@@ -2747,6 +2747,10 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 	_stealth_setup(root, kind == "visit")
 	if OS.get_environment("HL_BTIME") != "": print("BTIME crew %d mechs %d stealth %d" % [_t4 - _t3, _t5 - _t4, Time.get_ticks_msec() - _t5])
 	if kind == "visit":
+		if bool(Boarding.INFO.get("station", false)) and not bool(info.get("alarm", false)):   # v13.527 (owner: "I got in ... there was a failure"; "building these stations"): the station's services are signs on the deck you dock on
+			_station_spots(root)
+			message.emit("Welcome aboard %s. Walk up to a sign for the BAR, the shops or the MISSION BOARD. Your ship waits in the %s." % [str(info["name"]), str(Boarding.ROOMS["sbay"]["label"])])
+			return
 		message.emit("Aboard the %s as a guest. The crew is calm (NEUTRAL). Card doors: talk to the card carriers for the codes, or punch them in at the floor pads." % str(info["name"]))
 		return
 	var need_txt := "" if int(fl.get("need", 0)) <= 0 else " (behind the %s doors: find the guards carrying the cards)" % ShipInterior.KEY_NAME[int(fl["need"])]
@@ -4427,20 +4431,35 @@ var station_spots: Array = []   # {screen, label, pos, node}
 func _station_spots(root: Node3D) -> void:
 	station_spots = []
 	var rooms: Array = []
+	var fleet_deck := Boarding.INFO.has("fleet")   # v13.527: a station's own five-deck plan (walk the station)
+	var start_y := Boarding.deck_y(Boarding.START_AT)
 	for k in Boarding.ROOMS:
 		var R: Dictionary = Boarding.ROOMS[k]
 		if str(R.get("label", "")) == "CORRIDOR" or bool(R.get("hex", false)) or bool(R.get("conn", false)) or bool(R.get("flow", false)) or R.has("lift") or "lift" in str(k).to_lower(): continue
 		var r: Array = R["r"]
-		if Boarding.room_at(Boarding.START_AT, 4.0) == str(k) or float(r[1]) > Boarding.EXIT_X - 60.0: continue   # (not where you come in, not the hangar)
+		if fleet_deck:   # (on the deck you docked on, a room the mech walks into, not the bay itself)
+			if str(k) == "sbay" or absf(minf(float(R["y"][0]), float(R["y"][1])) - start_y) > 1.0 or bool(R.get("pilot", false)): continue
+			if (float(r[1]) - float(r[0])) < 60.0 or (float(r[3]) - float(r[2])) < 60.0: continue
+		else:
+			if Boarding.room_at(Boarding.START_AT, 4.0) == str(k) or float(r[1]) > Boarding.EXIT_X - 60.0: continue   # (not where you come in, not the hangar)
 		if str(k) == "secure": continue   # (security's own office)
-		rooms.append([str(k), absf((float(r[1]) - float(r[0])) * (float(r[3]) - float(r[2])))])
+		rooms.append([str(k), absf((float(r[1]) - float(r[0])) * (float(r[3]) - float(r[2]))), str(R.get("label", "")).to_upper()])
 	rooms.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
 	var used := {}
 	var si := 0
+	var named := {"lounge": ["BAR", "LOUNGE", "CANTINA"], "missions": ["MISSION", "BRIEF", "OPERATIONS"], "equipment": ["ARMORY", "ARMOURY", "WEAPON", "EQUIP"], "ships": ["SHIPYARD", "SHIP DEAL", "DRY DOCK"], "repair": ["MEDICAL", "MED BAY", "INFIRM", "CLINIC"], "command": ["COMMAND", "BRIDGE", "CONTROL"], "supplies": ["SUPPL", "STORE", "CARGO", "MARKET"], "mechs": ["MECH"]}
 	for sp in STATION_SPOTS:
 		if rooms.is_empty(): break
-		var rk: String = rooms[si % rooms.size()][0]
-		si += 1
+		var rk: String = ""
+		for rm in rooms:   # (v13.527: a room named for it first)
+			for w in named.get(str(sp[0]), []):
+				if str(rm[2]).contains(str(w)) and int(used.get(str(rm[0]), 0)) < 2:
+					rk = str(rm[0])
+					break
+			if rk != "": break
+		if rk == "":
+			rk = rooms[si % rooms.size()][0]
+			si += 1
 		var R2: Dictionary = Boarding.ROOMS[rk]
 		var r2: Array = R2["r"]
 		var n_here := int(used.get(rk, 0))

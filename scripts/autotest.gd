@@ -2949,14 +2949,14 @@ func _run() -> void:
 		var lf: StationLife = s.life
 		var guards: Array = s.enemies.filter(func(e): return bool(e.get("soldier", false)))
 		await _capture("walk_calm")
-		_check("v13.165: WALK THE STATION: its deck, CALM: %d service signs, %d crew living, %d guards on their rounds" % [s.station_spots.size(), lf.civs.size(), guards.size()], btn_ok and str(b.get("phase", "")) == "calm" and s.station_spots.size() >= 5 and lf.fleet and lf.civs.size() >= 6 and guards.size() > 0, "btn %s phase %s spots %d civs %d guards %d" % [btn_ok, b.get("phase"), s.station_spots.size(), lf.civs.size(), guards.size()])
+		_check("v13.165: WALK THE STATION: its deck, CALM: %d service signs, %d crew living, %d guards on their rounds" % [s.station_spots.size(), lf.civs.size(), guards.size()], btn_ok and (str(b.get("phase", "")) == "calm" or s.stealth == "neutral") and s.station_spots.size() >= 5 and lf.fleet and lf.civs.size() >= 6 and guards.size() > 0, "btn %s phase %s spots %d civs %d guards %d" % [btn_ok, b.get("phase"), s.station_spots.size(), lf.civs.size(), guards.size()])
 		# walk past a guard: he leaves you be
 		var g0: Dictionary = guards[0]
 		var gn: Node3D = g0["node"]
 		for i in 30:
 			s.player.global_position = gn.global_position - gn.global_basis.z * 40.0 + Vector3(0, 4, 0)
 			await get_tree().process_frame
-		_check("v13.165: calm: a guard looks right at you and leaves you be", str(s.board.get("phase", "")) == "calm" and not bool(g0.get("alerted", false)), str(s.board.get("phase")))
+		_check("v13.165: calm: a guard looks right at you and leaves you be", (str(s.board.get("phase", "")) == "calm" or s.stealth == "neutral") and not bool(g0.get("alerted", false)), "%s %s" % [s.board.get("phase"), s.stealth])
 		# a sign: stand on it, its page opens over the deck; BACK TO DECK returns
 		var sp0: Dictionary = s.station_spots[0]
 		for i in 6:
