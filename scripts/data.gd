@@ -28,9 +28,10 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.536"
+const VERSION := "v13.537"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
+const STREAM_DOOR_STEPS := 1   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
 const STATION_DOOR_SPEED := 0.7   # v13.233: station doors open in ~1.4 s (ships 0.6 s), time for the next rooms to show
 const STATION_SHIP_DECK := {"st3d_veranthos_customs": "res://assets/holodeck/station_liberty_v2.json", "HL_Station_Imperium_Capital_retopo": "res://assets/holodeck/station_malachar.json", "HL_Station_Covenant_Capital_retopo": "res://assets/holodeck/station_sepheron.json", "HL_Station_Liberator_Capital_retopo": "res://assets/holodeck/station_vantara.json", "HL_Station_Savagers_Capital_retopo": "res://assets/holodeck/station_raptian_major.json", "HL_Station_Solarion_Capital_retopo": "res://assets/holodeck/station_synthari_capital.json", "st3d_veranthos_senate": "res://assets/holodeck/station_veranthos.json", "st3d_aurelion_citadel": "res://assets/holodeck/station_aurelion.json", "st3d_veranthos_summit": "res://assets/holodeck/station_dreadholm.json"}
@@ -3974,3 +3975,10 @@ const BREAKOUT_BOLT_TIME := 0.75       # s a laser bolt takes to reach you (time
 ## like Metroid"): the ship map's floor tabs, fog (only rooms you've been in, until that deck's map room is reached)
 const SHIP_MAP_FOG := true
 const SHIP_MAP_ROOM_COL := Color(0.3, 1.0, 0.55)
+
+## v13.537: the retro looks to choose from (space.set_retro)
+const RETRO_LOOKS := {
+	"ps2": {"scale": 0.5, "fog": 0.0015, "far": 1400.0},
+	"ps1": {"scale": 0.33, "fog": 0.003, "far": 900.0},
+	"mgs": {"scale": 1.0, "fog": 0.0022, "far": 1200.0, "tint": Color(0.80, 0.92, 0.95), "sat": 0.6, "contrast": 1.12, "ambient": 0.45},
+}

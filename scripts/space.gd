@@ -2321,6 +2321,45 @@ func setup_boarding(info: Dictionary) -> void:
 	_stream_collect()   # v13.233 (again, with the props and crew)
 	_update_camera(1.0, true)
 
+## v13.537 (owner: "tone down the graphics ... like Metal Gear Solid, lower graphics"): a retro look for inside ships.
+## "ps2": the 3D drawn at a lower resolution and scaled up sharp, no glow, flat light, a little distance fog.
+## "ps1": lower still, with heavier fog. "" = the normal look.
+var _retro_tint: CanvasLayer
+func set_retro(look: String) -> void:
+	var vp := get_viewport()
+	var e: Environment = env.environment if is_instance_valid(env) else null
+	var cfg: Dictionary = Data.RETRO_LOOKS.get(look, {})
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = float(cfg.get("scale", 1.0))
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	if e != null:
+		e.glow_enabled = cfg.is_empty()
+		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC if cfg.is_empty() else Environment.TONE_MAPPER_LINEAR
+		e.fog_enabled = not cfg.is_empty()
+		if not cfg.is_empty():
+			e.fog_light_color = Color(0.05, 0.06, 0.08)
+			e.fog_density = float(cfg.get("fog", 0.002))
+		e.adjustment_enabled = cfg.has("sat")   # (a muted, cool grade, like the old Metal Gear games)
+		if cfg.has("sat"):
+			e.adjustment_saturation = float(cfg["sat"])
+			e.adjustment_contrast = float(cfg.get("contrast", 1.0))
+			e.ambient_light_energy = float(cfg.get("ambient", 0.6))
+		if is_instance_valid(_retro_tint): _retro_tint.queue_free()
+		if cfg.has("tint"):   # a colour wash over the 3D (the grade's tint)
+			_retro_tint = CanvasLayer.new()
+			_retro_tint.layer = -1
+			var cr := ColorRect.new()
+			cr.color = Color(cfg["tint"], 1.0)
+			cr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
+			cr.material = mat
+			_retro_tint.add_child(cr)
+			add_child(_retro_tint)
+	if is_instance_valid(cam) and not cfg.is_empty(): cam.far = float(cfg.get("far", 3000.0))
+	elif is_instance_valid(cam): cam.far = 3000.0
+
 func _build_board_env(tint: Color) -> void:
 	env = WorldEnvironment.new()
 	var e := Environment.new()
@@ -2921,17 +2960,32 @@ func _stream_update(dt: float, now := false) -> void:
 	_stream_at = p
 	var near := {}
 	if here != "":   # (the rooms joined to yours by doors, out to the stream distance)
-		near[here] = true
+		# v13.537 (owner: "whatever you see is what renders ... even the panels behind walls"): steps through doors are
+		# counted: your room (all its pieces), the doorways and the rooms one door away (Data.STREAM_DOOR_STEPS); a door
+		# piece or another piece of the same room costs no step
+		var cost := {here: 0}
+		var last := {here: ShipMap3D.room_base(here)}   # the room you'd be coming from (a door piece keeps the one before it)
 		var front: Array = [here]
 		while not front.is_empty():
-			var nx: Array = []
-			for k in front:
-				for j in _stream_adj.get(k, []):
-					if near.has(j) or not Boarding.ROOMS.has(j): continue
-					if _box_dist(Boarding.ROOMS[j]["r"], p) > Data.STATION_STREAM_R: continue
-					near[j] = true
-					nx.append(j)
-			front = nx
+			var k: String = front.pop_front()
+			var ck: int = int(cost[k])
+			for j in _stream_adj.get(k, []):
+				if not Boarding.ROOMS.has(j): continue
+				if _box_dist(Boarding.ROOMS[j]["r"], p) > Data.STATION_STREAM_R: continue
+				var Rj: Dictionary = Boarding.ROOMS[j]
+				var is_conn := bool(Rj.get("conn", false))
+				var free := is_conn or ShipMap3D.room_base(str(j)) == str(last[k])
+				var cj := ck + (0 if free else 1)
+				if cj <= Data.STREAM_DOOR_STEPS and (not cost.has(j) or int(cost[j]) > cj): last[j] = str(last[k]) if is_conn else ShipMap3D.room_base(str(j))
+				if cj > Data.STREAM_DOOR_STEPS or (cost.has(j) and int(cost[j]) <= cj): continue
+				cost[j] = cj
+				if free: front.push_front(j)
+				else: front.push_back(j)
+		for k in cost: near[k] = true
+		var grp := {}   # (every piece of a room that is in)
+		for k in near: grp[ShipMap3D.room_base(str(k))] = true
+		for k in Boarding.ROOMS:
+			if grp.has(ShipMap3D.room_base(str(k))): near[k] = true
 	else:   # (nowhere yet: everything close by)
 		for k in Boarding.ROOMS:
 			if _box_dist(Boarding.ROOMS[k]["r"], p) < Data.STATION_STREAM_R * 0.5: near[k] = true

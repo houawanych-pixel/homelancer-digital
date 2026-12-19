@@ -3562,6 +3562,44 @@ func _run() -> void:
 		_check("on foot you walk through every door from the hallway into its room (%d)" % tried, blocked.is_empty(), str(blocked))
 		_finish_group()
 		return
+	if _flag("HL_GFXPROBE"):   # v13.537 (owner: "tone down the graphics ... Metal Gear Solid style"; "floor by floor"; "whatever you see is what renders")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_capital", "capture", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)
+		await _wait(3.0)
+		var s := _sp()
+		var here := Boarding.room_at(s.player.global_position)
+		var rep := str(ShipMap3D.room_reps(Boarding.ROOMS).get(ShipMap3D.room_base(here), here))
+		var rooms_all := s.find_children("Room_*", "Node3D", true, false)
+		var rooms_vis := rooms_all.filter(func(n): return (n as Node3D).is_visible_in_tree())
+		var mine = s.find_child("Room_" + rep, true, false)
+		for look in ["now", "ps2", "ps1", "mgs"]:
+			if look != "now": s.set_retro(look)
+			await _wait(1.0)
+			print("GFX %s draws %d prims %d vram %.0fMB | decks built %d rooms placed %d visible %d | stream rooms %d shown %d | here %s rep %s visible %s" % [look,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, s.decks_built, rooms_all.size(), rooms_vis.size(), s.stream_rooms, s.stream_shown,
+				here, rep, str(mine != null and (mine as Node3D).is_visible_in_tree())])
+			await _capture("gfx_" + look)
+		var tally := {}
+		for mi in s.find_children("*", "GeometryInstance3D", true, false):
+			if not (mi as Node3D).is_visible_in_tree(): continue
+			var a: Node = mi
+			while a.get_parent() != s and a.get_parent() != null and not str(a.get_parent().name).begins_with("Deck"): a = a.get_parent()
+			var key := str(a.get_parent().name) + "/" + str(a.name).left(24) if a.get_parent() != s else str(a.name).left(24)
+			var surf := 1
+			if mi is MeshInstance3D and (mi as MeshInstance3D).mesh != null: surf = (mi as MeshInstance3D).mesh.get_surface_count()
+			tally[key] = int(tally.get(key, 0)) + surf
+		var ks := tally.keys()
+		ks.sort_custom(func(a, b): return int(tally[a]) > int(tally[b]))
+		for k in ks.slice(0, 14): print("GFXPART %s %d" % [k, tally[k]])
+		main.hud.visible = false
+		await _wait(0.5)
+		print("GFX nohud draws %d" % Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		get_tree().quit()
+		return
 	if _flag("HL_SHIPMAPTAP"):   # v13.380 (owner: "click a room and it should navigate you to that place"; "the letters on the map")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
