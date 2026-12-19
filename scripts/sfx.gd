@@ -31,6 +31,22 @@ const HL_MORE := ["battleship_destroyed", "weapon_kinetic", "ability_flash", "he
 	"nebula_crackle", "alarm_red_alert", "alarm_intruder", "alarm_hull_breach", "alarm_self_destruct",
 	"ship_engine_drone", "engine_room_roar", "generator_room", "door_sliding", "door_blast", "lift_moving",
 	"corridor_vents"]
+## v13.534 (owner, Dec 19: the second ElevenLabs batch, made in chat): assets/audio/hl2/<name>_<take>.mp3. Every take
+## is kept and play() picks one at random each time (so repeated hits don't sound copied); long loops keep one take.
+## Some replace older sounds (HL2_FOR: game name -> new name); the rest play by their own names.
+const HL2 := ["saber_swing", "saber_swing_backhand", "saber_swing_finisher", "saber_hit_armor", "saber_clash",
+	"rifle_semi", "machine_gun_loop", "dock_clamp", "takeoff", "lockdown_siren", "power_charge", "beam_blast",
+	"teleport_dash", "sonic_wave", "instant_teleport", "afterimage_dash", "transform", "thruster_roar", "afterburner",
+	"warp_jump", "warp_tunnel", "punch_hit", "punch_barrage", "mech_fist_hit", "kick_block", "asteroid_shatter",
+	"asteroid_big_blast", "asteroid_collide", "hull_debris", "asteroid_shockwave", "ocean_waves", "sandstorm",
+	"open_wind", "machine_speech", "data_transmission", "machine_swarm", "ai_language_echo", "machine_god_voice",
+	"ai_angry_yell", "alien_crawl", "alien_hiss", "alien_roar", "alien_breath", "alien_tail_whip", "alien_leap",
+	"alien_fight", "table_slam", "thrown_crash", "ceiling_thuds", "lights_dying", "derelict_ambience", "water_stalker",
+	"water_submerge"]
+const HL2_FOR := {"transform": "transform", "saber_hit": "saber_hit_armor"}
+const HL2_PREFIX := "hl2_"   # the new sounds' names in the bank: hl2_<name> (so the older hl/ ones with the same name stay)
+var variants := {}           # bank name -> [streams] (one picked at random per play)
+
 ## The bed channels: "world" (weather / place), "room" (a second layer: engines, traffic, vents), "alarm", "blade".
 const BEDS := ["world", "room", "alarm", "blade"]
 const BED_FADE := 1.5          # seconds to cross-fade one bed into the next
@@ -59,6 +75,18 @@ func _ready() -> void:
 	for n in HL_MORE:   # v13.522
 		var mp := "res://assets/audio/hl/%s.mp3" % n
 		streams[n] = load(mp) if ResourceLoader.exists(mp) else null
+	for n in HL2:   # v13.534
+		var takes: Array = []
+		for t in range(1, 6):
+			var f := "res://assets/audio/hl2/%s_%d.mp3" % [n, t]
+			if ResourceLoader.exists(f): takes.append(load(f))
+		if takes.is_empty(): continue
+		streams[HL2_PREFIX + n] = takes[0]
+		variants[HL2_PREFIX + n] = takes
+	for k in HL2_FOR:
+		if variants.has(HL2_PREFIX + str(HL2_FOR[k])):
+			streams[k] = streams[HL2_PREFIX + str(HL2_FOR[k])]
+			variants[k] = variants[HL2_PREFIX + str(HL2_FOR[k])]
 	for ch in BEDS: _beds[ch] = {"name": "", "db": BED_SILENT, "p": null, "old": []}
 	for i in SYLLABLES: syl.append(load("res://assets/audio/syl_%d.wav" % i))
 	for i in 10:
@@ -107,14 +135,27 @@ static func clip_path(voice_id: String, text: String) -> String:
 	var folder := str(Data.VOICE_POOL.get(voice_id, voice_id))   # v1.8z: the cloned voice this speaker borrows
 	return "%s%s/%s.ogg" % [Data.VOICE_DIR, folder, key.strip_edges().trim_prefix("_").trim_suffix("_").left(Data.VOICE_KEY_LEN)]
 
-func play(n: String, vol_db := 0.0, pitch := 1.0) -> void:
+func play(n: String, vol_db := 0.0, pitch := 1.0, from := 0.0) -> void:
 	if not streams.has(n) or streams[n] == null: return
 	for p in pool:
 		if not p.playing:
-			p.stream = streams[n]
+			var vs: Array = variants.get(n, [])
+			p.stream = vs[_rng.randi() % vs.size()] if vs.size() > 1 else streams[n]
 			p.volume_db = vol_db
 			p.pitch_scale = pitch * _rng.randf_range(0.96, 1.04)
-			p.play()
+			p.play(from)
+			return
+
+## play one particular take (for sounds timed to a moment, e.g. the warp's whoom landing on the jump)
+func play_take(n: String, take: int, vol_db := 0.0, pitch := 1.0, from := 0.0) -> void:
+	var vs: Array = variants.get(n, [])
+	if vs.is_empty(): return play(n, vol_db, pitch, from)
+	for p in pool:
+		if not p.playing:
+			p.stream = vs[clampi(take, 0, vs.size() - 1)]
+			p.volume_db = vol_db
+			p.pitch_scale = pitch
+			p.play(from)
 			return
 
 var _tts_yes := false

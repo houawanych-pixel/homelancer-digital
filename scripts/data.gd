@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.533"
+const VERSION := "v13.534"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2178,7 +2178,7 @@ const WEAPONS := {
 	"bone_rifle": {"name": "Crystal-Bone Rifle", "short": "Bone Rifle", "model": "wpn_crystal_bone_rifle", "price": 5200, "damage": 40.0, "rate": 1.6, "speed": 620.0, "range": 780.0, "sound": "rifle_heavy", "color": Color(0.85, 0.95, 1.0)},
 	"arm_cannon": {"name": "Mech-Arm Cannon", "short": "Arm Cannon", "model": "wpn_mech_arm_cannon", "price": 7000, "damage": 34.0, "rate": 2.2, "speed": 400.0, "range": 600.0, "sound": "heavy_cannon", "color": Color(0.6, 1.0, 0.4)},
 	# v1.9h: the owner's rail guns and heavy mounts (hl_wepmount, hl_hevwepm). "heavy" = shoulder mounts only. PROVISIONAL stats.
-	"rail_carbine": {"name": "Rail Carbine", "short": "Rail Carb", "model": "wpn_rail_carbine", "price": 2000, "damage": 16.0, "rate": 3.0, "speed": 700.0, "range": 650.0, "sound": "weapon_kinetic", "color": Color(0.6, 0.85, 1.0)},
+	"rail_carbine": {"name": "Rail Carbine", "short": "Rail Carb", "model": "wpn_rail_carbine", "price": 2000, "damage": 16.0, "rate": 3.0, "speed": 700.0, "range": 650.0, "sound": "hl2_rifle_semi", "color": Color(0.6, 0.85, 1.0)},
 	"twin_cannon": {"name": "Twin Cannon", "short": "Twin Cannon", "model": "wpn_twin_cannon", "price": 3200, "damage": 14.0, "rate": 5.0, "speed": 420.0, "range": 520.0, "sound": "heavy_cannon", "color": Color(1.0, 0.75, 0.4)},
 	"rail_rifle": {"name": "Rail Rifle", "short": "Rail Rifle", "model": "wpn_rail_rifle", "price": 4400, "damage": 30.0, "rate": 1.8, "speed": 760.0, "range": 760.0, "sound": "weapon_kinetic", "color": Color(0.55, 0.8, 1.0)},
 	"charge_cannon": {"name": "Charge Cannon", "short": "Charge Cnn", "model": "wpn_charge_cannon", "price": 4800, "damage": 38.0, "rate": 1.6, "speed": 380.0, "range": 580.0, "sound": "heavy_cannon", "color": Color(1.0, 0.5, 0.3)},
@@ -2509,6 +2509,8 @@ const ENERGY_PER_GUN := 1.5 # per shot per gun
 const SHIELD_BOOST_COOLDOWN := 3.0
 const MAX_SHIELD_CHARGES := 5
 const MAX_ENERGY_CELLS := 5
+const WARP_WHOOM_AT := 2.55   # v13.534: seconds into the new warp sound (take 1) where its whoom hits; it starts this long before the jump
+const GUN_SOUNDS_AT_ONCE := 4   # v13.534: how many different guns are heard at once (was 2)
 const WARP_CHARGE := 5.0 # seconds of spool; you can keep flying while it charges (SUPERSEDES: warp needed a full stop)
 const AP_PLANET_APPROACH := 500.0   # v13.238: GO TO a planet: the approach point this far out past the air over its gate
 const AP_PLANET_ROUND := 1.3       # v13.238: going round a planet in the way, this many times its air out

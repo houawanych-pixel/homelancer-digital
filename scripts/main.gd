@@ -1618,6 +1618,7 @@ func dock(n: Node3D) -> void:
 	GS.escort = {}
 	GS.death_streak = 0
 	state = "docking"
+	Sfx.play("hl2_dock_clamp", -6.0)   # v13.534: the docking clamps lock on
 	space.controls = false
 	space.autopilot = null
 	space.drop_warp()
@@ -2049,6 +2050,7 @@ func launch() -> void:
 		await world_built
 		state = "hub"
 	state = "launching"
+	Sfx.play("hl2_takeoff", -6.0)   # v13.534: engines up and away
 	hub.visible = false
 	var where: String = hub.base["name"]
 	fx.fade = 1.0

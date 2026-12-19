@@ -1915,6 +1915,29 @@ func _run() -> void:
 		print("[route] MECHFIT done: PASS")
 		get_tree().quit()
 		return
+	if _flag("HL_SFX2"):   # v13.534: the second ElevenLabs batch is loaded and wired
+		var names: Array = Sfx.HL2
+		var ok := 0
+		var miss: Array = []
+		for n in names:
+			if Sfx.streams.get("hl2_" + n) != null: ok += 1
+			else: miss.append(n)
+		_check("v13.534: all %d new sounds load (every take)" % names.size(), ok == names.size(), "missing %s" % [miss])
+		_check("v13.534: the saber combo has 3 swing sounds and hits have takes", (Sfx.variants.get("hl2_transform", []) as Array).size() == 4 and Sfx.streams.get("hl2_saber_swing_finisher") != null, "")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var sp = main.space
+		Sfx.bed_log.clear()
+		sp.request_warp()
+		await _until(func(): return sp.warp_state == "on", 10.0)
+		await _wait(2.5)
+		_check("v13.534: at warp the tunnel roar loops", Sfx.bed_log.has("hl2_warp_tunnel"), "%s" % [Sfx.bed_log])
+		sp.drop_warp("test")
+		await _wait(1.0)
+		print("[route] RESULT sfx2")
+		get_tree().quit()
+		return
 	if _flag("HL_BOOSTER"):   # v13.533 (owner): the warp booster flame on the back of the ship
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

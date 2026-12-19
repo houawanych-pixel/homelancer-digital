@@ -5900,6 +5900,11 @@ func damage_asteroid(ast, dmg: float, at: Vector3, weapon: String) -> void:
 
 var asteroid_splits := 0      # (tests)
 var asteroid_destroyed := 0   # (tests)
+## v13.534: a rock breaking up, louder the closer it is (quiet past ~1.5 km)
+func _rock_sound(ast: Node3D, n: String) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(ast): return
+	var d := ast.global_position.distance_to(player.global_position)
+	if d < 1500.0: Sfx.play(n, -4.0 - d / 120.0, _rng.randf_range(0.92, 1.06))
 func split_asteroid(ast, weapon: String) -> Array:
 	var at: Vector3 = ast.global_position
 	var tier: int = int(ast.tier)
@@ -5918,10 +5923,12 @@ func split_asteroid(ast, weapon: String) -> Array:
 					loot[q]["vel"] = ast.vel + Vector3(_rng.randfn(0, 1), _rng.randfn(0, 1), _rng.randfn(0, 1)).normalized() * 4.0
 				gems += 1
 		asteroid_destroyed += 1
+		_rock_sound(ast, "hl2_asteroid_shockwave")   # v13.534 (owner: "when you shoot them and they blow up ... a little sound wave")
 		_remove_asteroid(ast)
 		return []
 	var out: Array = []
 	var holder: Node = ast.get_parent()
+	_rock_sound(ast, "hl2_asteroid_shatter")   # v13.534: cracking apart into chunks
 	for grp in ast.split_groups(int(Data.ASTEROID_SPLIT[tier])):
 		var child = BlockAsteroid.new()
 		child.name = "AsteroidPiece"
@@ -9321,7 +9328,10 @@ func _update_player(dt: float) -> void:
 	var rate := 1.8
 	if warp_state == "charging":
 		# the drive spools while you keep flying (escape run): energy builds behind the ship, weapons stay locked
+		var wt0 := warp_t
 		warp_t += dt
+		# v13.534 (owner: "I need a better warping sound"): the new spool-and-jump starts so its whoom lands on the jump
+		if wt0 < Data.WARP_CHARGE - Data.WARP_WHOOM_AT and warp_t >= Data.WARP_CHARGE - Data.WARP_WHOOM_AT: Sfx.play_take("hl2_warp_jump", 0, -3.0)
 		_booster_particles(dt, clampf(warp_t / Data.WARP_CHARGE, 0.0, 1.0))
 		_warp_bulge(clampf(warp_t / Data.WARP_CHARGE, 0.0, 1.0))
 		if warp_t >= Data.WARP_CHARGE:
@@ -9331,7 +9341,7 @@ func _update_player(dt: float) -> void:
 			_warp_bulge(-1.0)
 			vel = fwd * base_speed * Data.WARP_MULT   # the ship shoots forward
 			_spark(player.global_position - fwd * 4.0, Color(0.8, 0.85, 1.0), 26.0, 0.4)
-			Sfx.play("warp_go", -2.0)
+			if Sfx.streams.get("hl2_warp_jump") == null: Sfx.play("warp_go", -2.0)
 			message.emit("Warp! Weapons locked until you drop out.")
 	if ground_mode and surface_mode and warp_state == "off":   # v1.8r: gravity, walking / landed
 		_ground_move(dt, thrust, base_speed)
@@ -10047,9 +10057,9 @@ func _fire_guns() -> void:
 	if _laser_sfx_cd <= 0.0 and not sounds.is_empty():
 		var k := 0
 		for snd in sounds:   # v1.9u: each blaster colour has its own sound
-			Sfx.play(snd if Sfx.streams.get(snd) != null else "laser", -9.0 - 3.0 * k)
+			Sfx.play(snd if Sfx.streams.get(snd) != null else "laser", -9.0 - 2.0 * k)
 			k += 1
-			if k >= 2: break
+			if k >= Data.GUN_SOUNDS_AT_ONCE: break   # v13.534 (owner: "multiple weapons fire at the same time ... different sounds combine")
 		_laser_sfx_cd = 0.07
 
 ## v10.6 (owner: "why aren't all my weapons shooting, like Freelancer?"): every gun did fire, but its bolt is gone into
@@ -12490,7 +12500,9 @@ func _sword_slash_fx(dir: Vector3, reach: float) -> void:
 	for k in 7:   # an arc of light across the front
 		var a := (k / 6.0 - 0.5) * PI * 0.9
 		_spark(p + (dir * cos(a) + side * sin(a)) * reach * 0.8, Color(0.5, 0.9, 1.0), 4.0, 0.18)
-	Sfx.play("saber_swing", -5.0, randf_range(0.92, 1.12))
+	# v13.534 (owner: "light saber sounds ... swing 3 combos"): the combo's three swings each have their own sound
+	var swing: String = ["hl2_saber_swing", "hl2_saber_swing_backhand", "hl2_saber_swing_finisher"][clampi(_combo_i, 0, 2)] if sword_kind == "combo" else "hl2_saber_swing"
+	Sfx.play(swing if Sfx.streams.get(swing) != null else "saber_swing", -5.0, randf_range(0.97, 1.05))
 	lamp_flash = maxf(lamp_flash, 1.0)   # v12.32 (owner): the blade throws light as it swings
 	if boarding and life != null:   # v12.48: the blade cuts the wall in front and smashes what's in reach
 		var wh := board_wall_hit(p, p + dir * reach * 1.1)
@@ -19046,16 +19058,17 @@ func _update_fleet_visitors(dt: float) -> void:
 ## weather ("world"), a second layer like engines, traffic or vents ("room"), an alarm ("alarm") and a lit blade
 ## ("blade"). main feeds this to Sfx.bed() every frame; a "" fades that channel out.
 const BIOME_BEDS := {
-	"ocean": ["wind_breeze", -20.0], "coast": ["wind_breeze", -20.0], "forest": ["wind_breeze", -20.0],
-	"barren": ["wind_breeze", -18.0], "crystal": ["wind_breeze", -18.0], "canyon": ["wind_gusts", -18.0],
+	"ocean": ["hl2_ocean_waves", -16.0], "coast": ["hl2_ocean_waves", -17.0], "forest": ["wind_breeze", -20.0],
+	"barren": ["hl2_open_wind", -18.0], "crystal": ["wind_breeze", -18.0], "canyon": ["wind_gusts", -18.0],
 	"mountains": ["wind_gusts", -16.0], "wasteland": ["wind_gusts", -18.0], "industrial": ["wind_gusts", -20.0],
-	"desert": ["wind_sandstorm", -18.0], "ice": ["snow_blizzard", -16.0], "jungle": ["rain_light", -16.0],
+	"desert": ["hl2_sandstorm", -16.0], "ice": ["snow_blizzard", -16.0], "jungle": ["rain_light", -16.0],
 	"toxic": ["rain_light", -18.0], "volcanic": ["volcanic_rumble", -14.0], "clouds": ["thunder_lightning", -16.0],
 	"machine": ["generator_room", -20.0], "sun": ["star_heat_roar", -12.0], "city": ["city_traffic", -18.0],
 }
 ## the second layer a biome adds on the ground
 const BIOME_ROOM := {"ice": ["ice_cracking", -20.0], "volcanic": ["volcanic_lava", -18.0], "ocean": ["rain_heavy_metal", -30.0]}
 
+var _ab_was := false   # v13.534: was the boost lit last frame (for the afterburner kick)
 func ambience() -> Dictionary:
 	var out := {"world": ["", 0.0], "room": ["", 0.0], "alarm": ["", 0.0], "blade": ["", 0.0]}
 	if not is_instance_valid(player): return out
@@ -19069,7 +19082,8 @@ func ambience() -> Dictionary:
 		var ph := str(board.get("phase", ""))
 		if ph == "escape" and float(board.get("escape", -1.0)) > 0.0 and float(board.get("escape", -1.0)) < INF:
 			out["alarm"] = ["alarm_self_destruct", -14.0]   # the clock is running: the ship is going up
-		elif stealth == "alert" or bool(board.get("alerted", false)): out["alarm"] = ["alarm_intruder", -16.0]   # they know you're aboard
+		elif stealth == "alert" or bool(board.get("alerted", false)):   # they know you're aboard
+			out["alarm"] = ["hl2_lockdown_siren", -15.0] if bool(Boarding.INFO.get("station", false)) and Sfx.streams.get("hl2_lockdown_siren") != null else ["alarm_intruder", -16.0]   # v13.534: a station's lockdown siren
 		elif ph == "escape": out["alarm"] = ["alarm_red_alert", -16.0]
 	elif surface_mode:
 		var kind := ""
@@ -19094,9 +19108,12 @@ func ambience() -> Dictionary:
 			var wk := clampf(warp_t / maxf(0.01, Data.WARP_CHARGE), 0.0, 1.0)
 			out["room"] = ["engine_hum", lerpf(-14.0, -5.0, wk), lerpf(1.0, 1.35, wk)]
 		elif warp_state == "on":
-			out["room"] = ["engine_hum", -5.0, 1.3]
+			out["room"] = ["hl2_warp_tunnel", -7.0] if Sfx.streams.get("hl2_warp_tunnel") != null else ["engine_hum", -5.0, 1.3]   # v13.534: the warp tunnel's roar
 		elif boosting:
-			out["room"] = ["engine_hum", -9.0, 1.18]
+			out["room"] = ["hl2_thruster_roar", -9.0] if Sfx.streams.get("hl2_thruster_roar") != null else ["engine_hum", -9.0, 1.18]   # v13.534 (owner: "does that thrust really sound like a thrust?")
+	# v13.534: the afterburner kick the moment the boost lights
+	if boosting and not _ab_was and not boarding and warp_state == "off": Sfx.play("hl2_afterburner", -6.0)
+	_ab_was = boosting
 	if GS.form == "mech" and not on_foot and not escape_pilot and ground_mode and grounded and Vector2(vel.x, vel.z).length() > 6.0:
 		out["room"] = ["mech_footsteps", -10.0]   # the mech walking
 	if not boarding and GS.hull < GS.max_hull() * 0.25 and GS.hull > 0.0 and not on_foot: out["alarm"] = ["alarm_hull_breach", -16.0]
