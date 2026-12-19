@@ -250,9 +250,13 @@ static func assemble(model: Node3D, arms_src: Node3D, legs_src: Node3D) -> Dicti
 const NECK_CUT := 0.3
 ## v13.529: a swapped head takes only a column round the neck (a share of the mech's height) instead of a flat cut
 ## across the whole body; the new head's column is wider and starts lower down its neck so it overlaps the collar.
-const HEAD_COL_BODY := 0.09
-const HEAD_COL_NEW := 0.13
+const HEAD_COL_BODY := 0.105
+const HEAD_COL_NEW := 0.11
 const NECK_CUT_NEW := -0.6
+const NECK_CUT_BODY := -0.6    # v13.531: the body loses its old head from the neck joint up (some heads sit low in the collar)
+const NECK_PLUG_DEPTH := 0.09
+const COLLAR_DEPTH := 0.12     # the body's collar block reaches this far down (share of height)  # a new head's neck reaches this far down into the collar (share of height)
+const HEAD_COL_DEEP := 0.2   # v13.531: the head's oval reaches this far front and back (back fins, chin, visor)
 static var _head_cache := {}
 static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array:
 	var key := "%d_%d" % [mi.mesh.get_instance_id(), mode]
@@ -265,7 +269,7 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array
 		names.append(nm)
 	var neck := _joint(skin, names, "Neck", Vector3(0, 1e9, 0))
 	var headj := _joint(skin, names, "Head", neck + Vector3.UP)
-	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT_NEW if mode == 2 else NECK_CUT)
+	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT_NEW if mode == 2 else (NECK_CUT_BODY if mode == 1 else NECK_CUT))
 	var outs := [ArrayMesh.new(), ArrayMesh.new()]
 	var used := [false, false]
 	var src: Mesh = mi.mesh
@@ -288,15 +292,17 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array
 		var pl := Plane(Vector3.UP, cut_y)
 		# v13.529 (owner: "the mech objects cut opening like under the head"): mode 1 (the body) loses only a column round
 		# its neck, mode 2 (the new head) brings a column cut lower down its own neck, so it reaches into the collar.
-		var rad: float = 1e9
-		if mode == 1: rad = HEAD_COL_BODY * maxf(headj.y, _top_y(verts))
-		elif mode == 2: rad = HEAD_COL_NEW * maxf(headj.y, _top_y(verts))
+		var hh: float = maxf(headj.y, _top_y(verts))
+		var rx: float = 1e9
+		if mode == 1: rx = HEAD_COL_BODY * hh
+		elif mode == 2: rx = HEAD_COL_NEW * hh
+		var rz: float = HEAD_COL_DEEP * hh if mode > 0 else 1e9
 		var nxz := Vector2(neck.x, neck.z)
 		if mode > 0:
 			for t in idx.size() / 3:
 				var tri := [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]
 				var cen: Vector3 = (verts[tri[0]] + verts[tri[1]] + verts[tri[2]]) / 3.0
-				if Vector2(cen.x, cen.z).distance_to(nxz) > rad:
+				if pow((cen.x - nxz.x) / rx, 2) + pow((cen.z - nxz.y) / rz, 2) > 1.0:   # (an oval: narrow side to side, deep front to back)
 					lists[0].append_array(tri)
 					continue
 				var up := 0
@@ -340,7 +346,8 @@ static func split_head(mi: MeshInstance3D, skel: Skeleton3D, mode := 0) -> Array
 ## Every cut a swapped part leaves is SEALED (a flat plate over the cut's outline) and the borrowed part also gets a
 ## short PLUG: its outline shrunk a little, pushed a short way into the body, so it nests in like a joint.
 const PLUG_SHRINK := 0.82     # the plug's outline, as a share of the cut's outline
-const PLUG_DEPTH := 0.035     # how far the plug reaches into the body, as a share of the mech's height
+const PLUG_DEPTH := 0.035
+const NECK_PLUG_W := 0.8      # a new head's neck plug: its cut outline drawn in to 80%
 static var _plug_mat: StandardMaterial3D
 
 static func _plug_material() -> StandardMaterial3D:
@@ -453,9 +460,26 @@ static func _cut_loops(m: Mesh, pl: Plane, eps: float, keep: Callable) -> Array:
 
 ## Seals over each cut loop (the loop's own shape, filled), and (plug) a short plug: the loop drawn in toward its
 ## middle and pushed `depth` along `into`. In the part's own mesh space, on one bone (bind index).
-static func _seal_mesh(loops: Array, into: Vector3, bone: int, depth: float, plug: bool) -> ArrayMesh:
+static func _seal_mesh(loops: Array, into: Vector3, bone: int, depth: float, plug: bool, one_neck := false) -> ArrayMesh:
 	if loops.is_empty() or bone < 0: return null
 	into = into.normalized()
+	if one_neck:   # (a head: all its cut edges become one neck: their outline, drawn in to a neck's width)
+		var u0 := into.cross(Vector3.RIGHT).normalized()
+		var w0 := into.cross(u0).normalized()
+		var o0: Vector3 = loops[0][0]
+		var all2 := PackedVector2Array()
+		for lp in loops:
+			for p in lp: all2.append(Vector2((p - o0).dot(u0), (p - o0).dot(w0)))
+		var hull0 := Geometry2D.convex_hull(all2)
+		var ring := PackedVector3Array()
+		var c0 := Vector3.ZERO
+		for i in hull0.size() - 1:
+			var q: Vector2 = hull0[i]
+			ring.append(o0 + u0 * q.x + w0 * q.y)
+			c0 += ring[i]
+		c0 /= maxf(1.0, ring.size())
+		for i in ring.size(): ring[i] = c0 + (ring[i] - c0) * NECK_PLUG_W
+		loops = [ring] if ring.size() >= 3 else loops
 	var u := into.cross(Vector3.UP if absf(into.y) < 0.9 else Vector3.RIGHT).normalized()
 	var w := into.cross(u).normalized()
 	var V := PackedVector3Array()
@@ -511,7 +535,7 @@ static func _seal_mesh(loops: Array, into: Vector3, bone: int, depth: float, plu
 ## Put a seal (and plug) node on the skeleton for one cut of one part mesh.
 static func _add_seal(skel: Skeleton3D, m: Mesh, skin: Skin, src_skel: Skeleton3D, k: float, pl: Plane, eps: float, keep: Callable, into: Vector3, depth: float, plug: bool, nm: String) -> bool:
 	var r := _cut_loops(m, pl, eps, keep)
-	var sm := _seal_mesh(r[0], into, r[1], depth, plug)
+	var sm := _seal_mesh(r[0], into, r[1], depth, plug, nm == "Seal_head_plug")
 	if sm == null: return false
 	var n := MeshInstance3D.new()
 	n.name = nm
@@ -576,7 +600,7 @@ static func _neck_cap(mi: MeshInstance3D, skel: Skeleton3D) -> MeshInstance3D:
 	if nb_i < 0: return null
 	var neck := _joint(skin, names, "Neck", Vector3.ZERO)
 	var headj := _joint(skin, names, "Head", neck + Vector3.UP)
-	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT)
+	var cut_y: float = lerpf(neck.y, headj.y, NECK_CUT_BODY)
 	var pts := PackedVector2Array()
 	var top := 0.0
 	for si in mi.mesh.get_surface_count():
@@ -587,7 +611,7 @@ static func _neck_cap(mi: MeshInstance3D, skel: Skeleton3D) -> MeshInstance3D:
 	for si in mi.mesh.get_surface_count():
 		var vv: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
 		for p in vv:
-			if absf(p.y - cut_y) < band and Vector2(p.x - neck.x, p.z - neck.z).length() < rad: pts.append(Vector2(p.x, p.z))
+			if absf(p.y - cut_y) < band and pow((p.x - neck.x) / rad, 2) + pow((p.z - neck.z) / (HEAD_COL_DEEP * maxf(headj.y, top)), 2) < 1.0: pts.append(Vector2(p.x, p.z))
 	if pts.size() < 3: return null
 	var hull := Geometry2D.convex_hull(pts)
 	if hull.size() < 4: return null
@@ -705,7 +729,7 @@ static func swap_head(model: Node3D, head_src: Node3D) -> bool:
 		var htop := _mesh_top(omi.mesh)
 		var hrad: float = HEAD_COL_NEW * maxf(hj.y, htop)
 		_add_seal(skel, hc[1], omi.skin, src_skel, k * hk, Plane(Vector3.UP, hy), 0.004 * maxf(htop, 1.0),
-			func(q): return Vector2(q.x - nj.x, q.z - nj.z).length() <= hrad, Vector3.DOWN, PLUG_DEPTH * maxf(htop, 1.0), true, "Seal_head_plug")
+			func(q): return pow((q.x - nj.x) / hrad, 2) + pow((q.z - nj.z) / (HEAD_COL_DEEP * maxf(hj.y, htop)), 2) <= 1.0, Vector3.DOWN, NECK_PLUG_DEPTH * maxf(htop, 1.0), true, "Seal_head_plug")
 	return n_on > 0
 
 ## The pre-cut part nodes of one part in a mech model.
