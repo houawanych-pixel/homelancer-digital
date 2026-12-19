@@ -3599,10 +3599,10 @@ func _run() -> void:
 		if not pick.is_empty(): hb._map3d_tap(pick["at"])
 		await _wait(0.5)
 		var route: Array = s.fleet_route()
-		var set_ok: bool = not pick.is_empty() and str(fl.get("pick", {}).get("key", "")) == str(pick["key"]) and not route.is_empty() and (str(route[0]["label"]) == str(pick["label"]) or route[0].has("deck")) and bool(fl.get("wp_on", false))
+		var set_ok: bool = not pick.is_empty() and str(fl.get("pick", {}).get("key", "")) == str(pick["key"]) and not route.is_empty() and (str(route[0]["label"]) == str(pick["label"]) or str(pick["label"]) == "MAP DATA" or route[0].has("deck")) and bool(fl.get("wp_on", false))
 		await _capture("shipmap_tap")
 		_check("v13.380 ship map: the rooms' names are written on the 3D map (%d), tapping a room makes it your waypoint (gold marker, route first step)" % spots.size(),
-			spots.size() >= 4 and set_ok, "spots %d pick %s route0 %s msg '%s'" % [spots.size(), str(pick.get("label", "")), str(route[0]["label"]) if not route.is_empty() else "-", got])
+			spots.size() >= (2 if Data.SHIP_MAP_FOG else 4) and set_ok, "spots %d pick %s route0 %s msg '%s'" % [spots.size(), str(pick.get("label", "")), str(route[0]["label"]) if not route.is_empty() else "-", got])
 		# walk in: arriving clears it
 		if not pick.is_empty():
 			var R: Dictionary = Boarding.ROOMS[str(pick["key"])]
@@ -3633,6 +3633,32 @@ func _run() -> void:
 		main._on_hud("pmap_tilt")
 		await _wait(0.4)
 		await _capture("shipmap_overhead")
+		if Data.SHIP_MAP_FOG and hb.fmap_decks().size() > 1:   # v13.536 (owner: floors to choose from, fog of war, Metroid map rooms)
+			hb.close_comms()
+			main._on_hud("pmap_tilt")
+			await _wait(0.3)
+			var you_dk := Boarding.deck_name(Boarding.deck_y(s.player.global_position))
+			var reps0 := ShipMap3D.room_reps(Boarding.ROOMS)
+			var fd: Array = hb.fmap_decks()
+			var other := 0 if str(fd[0][1]) != you_dk else 1
+			var odk := str(fd[other][1])
+			var all_n: int = reps0.keys().filter(func(b): return Boarding.deck_name(float(Boarding.ROOMS[reps0[b]]["y"][0])) == odk).size()
+			main._on_hud("pmap_floor%d" % other)
+			await _wait(0.6)
+			var viewing_ok: bool = hb.fmap_view == odk and hb.buttons.has("pmap_floor%d" % (fd.size() - 1))
+			var fogged: int = hb._fmap_rooms().size()
+			await _capture("shipmap_other_floor")
+			_check("v13.536 ship map: %d floor tabs; picking %s shows it under fog (%d of %d rooms: its MAP DATA room)" % [fd.size(), odk, fogged, all_n],
+				viewing_ok and fogged >= 1 and fogged < all_n, "view %s fog %d/%d" % [hb.fmap_view, fogged, all_n])
+			var mrk := str((fl.get("map_rooms", {}) as Dictionary).get(odk, ""))
+			if mrk != "":
+				var R2: Dictionary = Boarding.ROOMS[mrk]
+				s.player.global_position = Vector3((float(R2["r"][0]) + float(R2["r"][1])) * 0.5, float(R2["y"][0]) + 6.0, (float(R2["r"][2]) + float(R2["r"][3])) * 0.5)
+				await _wait(1.2)
+			var after: int = hb._fmap_rooms().size()
+			await _capture("shipmap_mapped")
+			_check("v13.536 ship map: walking into the deck's MAP DATA room downloads the whole deck (%d -> %d rooms)" % [fogged, after],
+				mrk != "" and (fl.get("mapped", {}) as Dictionary).has(odk) and after == all_n, "room %s mapped %s after %d all %d" % [mrk, str(fl.get("mapped", {})), after, all_n])
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return

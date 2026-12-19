@@ -1170,8 +1170,15 @@ func _on_hud(id: String) -> void:
 		"pmap_close":
 			hud.planet_map = false
 			hud.map_deck = ""
+			hud.fmap_view = ""
 		"pmap_deck0", "pmap_deck1", "pmap_deck2": hud.map_deck = str(hud.deck_list()[int(id.right(1))])   # v12.19
 		"pmap_view": hud.pmap_3d = not hud.pmap_3d
+		"pmap_floor0", "pmap_floor1", "pmap_floor2", "pmap_floor3", "pmap_floor4", "pmap_floor5":   # v13.536: pick a floor
+			var fd: Array = hud.fmap_decks()
+			var fi := int(id.right(1))
+			if fi < fd.size():
+				hud.fmap_view = str(fd[fi][1])
+				if hud.map3d != null: hud.map3d.pan = Vector3.ZERO
 		"pmap_call":   # v13.382 (owner: "the comms right there where you can call Evee, because she's the one that tells you where to go")
 			if hud.on_call_evee(): hud.close_comms()
 			else: call_character("assistant")

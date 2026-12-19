@@ -27,6 +27,8 @@ var lit := {}            # v13.138: the rooms Evee lights up (yellow) on the way
 var _state := ""
 var plan_mi: MeshInstance3D
 var _plan_shown := ""
+var mapped := {}         # v13.536: deck name -> true once its map room was reached (the whole deck shows)
+var map_rooms := {}      # v13.536: deck name -> its map room's key (always shown, green)
 var _piece_box := {}     # v13.535: room key -> the box round all its pieces
 var plan_decks := {}     # deck name -> its plan picture (the next deck's plan when you go up or down)
 var _route_t := 0.0
@@ -102,6 +104,7 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		world_root.add_child(mi)
 		slabs[k] = mi
 		mi.set_meta("label", str(R.get("label", k)))   # v13.380: the room's name, written on the map
+		mi.set_meta("deck", Boarding.deck_name(fy))   # v13.536
 		mi.set_meta("flow", bool(R.get("flow", false)) or bool(R.get("conn", false)))
 		mi.set_meta("mid", Vector3((float(r[0]) + float(r[1])) * 0.5, fy, (float(r[2]) + float(r[3])) * 0.5))
 		var kd := str(R.get("kind", "mech"))
@@ -296,11 +299,12 @@ func pan_by(d: Vector2, side: float, yaw: float, zoom: float) -> void:
 
 func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal_at, yaw: float, pitch: float, zoom: float, on_foot := false) -> void:
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var st := "%d|%s|%d" % [seen.size(), str(on_foot), lit.hash()]
+	var st := "%d|%s|%d|%d" % [seen.size(), str(on_foot), lit.hash(), mapped.size()]
 	if st != _state:
 		_state = st
 		for k in slabs:
 			var mi: MeshInstance3D = slabs[k]
+			mi.set_meta("known", known(k, seen))
 			var col: Color = mi.get_meta("col")
 			var mine: bool = (col == COL["pilot"]) == on_foot or col == COL["lift"]   # (on foot: the pilot rooms; in the mech: the mech's)
 			var a: float
@@ -328,9 +332,9 @@ func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal
 		if tx is String: tx = load(str(tx)) if ResourceLoader.exists(str(tx)) else null
 		if tx != null: (plan_mi.material_override as StandardMaterial3D).albedo_texture = tx
 	if plan_mi != null: plan_mi.position.y = deck_y - SLAB * 2.0
-	for k in slabs:   # only this deck (the others would hide it)
+	for k in slabs:   # only this deck (the others would hide it); v13.536: and only what you know of it (fog of war)
 		var mi: MeshInstance3D = slabs[k]
-		mi.visible = absf(mi.position.y - deck_y) < 60.0
+		mi.visible = absf(mi.position.y - deck_y) < 60.0 and bool(mi.get_meta("known", true))
 	you.position = ppos + Vector3(0, 60, 0)
 	var f := Vector2(pfwd.x, pfwd.z)
 	you.rotation = Vector3(-PI / 2, 0, 0)
@@ -476,6 +480,16 @@ static func is_piece(k: String, reps: Dictionary) -> bool:
 	var b := room_base(k)
 	return reps.has(b) and str(reps[b]) != k
 
+## v13.536: is this room on your map: fog off, you were in it, its deck's map was downloaded, or it is a map room
+func known(k: String, seen: Dictionary) -> bool:
+	if not Data.SHIP_MAP_FOG: return true
+	if seen.has(k) or seen.has(room_base(k)): return true
+	var mi: MeshInstance3D = slabs.get(k)
+	if mi == null: return true
+	var dn := str(mi.get_meta("deck", ""))
+	if mapped.has(dn): return true
+	return map_rooms.has(dn) and room_base(str(map_rooms[dn])) == room_base(k)
+
 func room_spots(seen: Dictionary) -> Array:
 	var out: Array = []
 	if cam == null: return out
@@ -484,7 +498,8 @@ func room_spots(seen: Dictionary) -> Array:
 		if not mi.visible or bool(mi.get_meta("flow", false)) or bool(mi.get_meta("piece", false)): continue
 		var top: Vector3 = (mi.get_meta("mid", mi.position) as Vector3) + Vector3(0, 6, 0)
 		if cam.is_position_behind(top): continue
-		out.append({"key": k, "label": str(mi.get_meta("label", k)), "at": cam.unproject_position(top), "seen": seen.has(k)})
+		var is_map := map_rooms.has(str(mi.get_meta("deck", ""))) and room_base(str(map_rooms[str(mi.get_meta("deck", ""))])) == room_base(k)
+		out.append({"key": k, "label": "MAP DATA" if is_map and not mapped.has(str(mi.get_meta("deck", ""))) else str(mi.get_meta("label", k)), "at": cam.unproject_position(top), "seen": seen.has(k) or seen.has(room_base(k)), "map": is_map})
 	return out
 
 ## The room nearest a point on the map picture (within `reach` px), or "".

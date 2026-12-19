@@ -3525,7 +3525,9 @@ func _fleet_map3d(inner: Rect2) -> void:
 	var bc = fl.get("beacon")
 	if bc != null and is_instance_valid(bc): goal = (bc as Node3D).global_position - Vector3(0, 15, 0)
 	map3d.fit_r = map3d.grid_square().size.x * 0.56 if fmap_full() else 0.0
-	map3d.refresh(fl.get("seen", {}), Boarding.deck_y(pp), pp, -space.player.global_basis.z, goal, pmap_yaw, pmap_pitch, pmap_zoom, space.escape_pilot)
+	map3d.mapped = fl.get("mapped", {})   # v13.536: fog of war / map rooms
+	map3d.map_rooms = fl.get("map_rooms", {})
+	map3d.refresh(fl.get("seen", {}), fmap_view_y() if fmap_full() else Boarding.deck_y(pp), pp, -space.player.global_basis.z, goal, pmap_yaw, pmap_pitch, pmap_zoom, space.escape_pilot)
 	var steps: Array = space.fleet_route() if bool(fl.get("wp_on", false)) else []   # v13.130: only Evee's next step
 	if not steps.is_empty(): steps = [steps[0]]
 	map3d.set_route(pp, steps)
@@ -3552,7 +3554,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 		if hit: continue
 		taken.append(box)
 		var is_pick: bool = str(pick.get("key", "")) == str(sp["key"])
-		var col := Color(1.0, 0.82, 0.25) if is_pick else (Color(WHITE, 0.9) if bool(sp["seen"]) else Color(CYAN_HI, 0.55))
+		var col := Color(1.0, 0.82, 0.25) if is_pick else (Data.SHIP_MAP_ROOM_COL if bool(sp.get("map", false)) else (Color(WHITE, 0.9) if bool(sp["seen"]) else Color(CYAN_HI, 0.55)))
 		_text(at + Vector2(-60, 0), str(sp["label"]), 10 if not is_pick else 12, col, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if fmap_full():   # v13.382: the full-screen map has its own legend, list and bars
 		_text(Vector2(inner.position.x, inner.end.y - 6.0), "tap a room: go there  ·  drag: move  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: move  ·  wheel: zoom", 11, Color(CYAN_HI, 0.6), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
@@ -3872,16 +3874,34 @@ func _fmap_geo(mr: Rect2) -> Dictionary:
 	b["pmap_zin"] = Rect2(b["pmap_fit"].position.x - 8 - 46, by, 46, 46)
 	b["pmap_zout"] = Rect2(b["pmap_zin"].position.x - 8 - 46, by, 46, 46)
 	var area := Rect2(lst.end.x + 10, head.position.y, mr.end.x - 10 - lst.end.x - 10, by - 8 - head.position.y)
+	var nd := fmap_decks().size() if is_instance_valid(space) else 0
+	if nd > 1:   # v13.536: the floor tabs, a column at the right
+		var tw2 := 118.0
+		for i in nd: b["pmap_floor%d" % i] = Rect2(area.end.x - tw2, area.position.y + i * 50.0, tw2, 44)
+		area.size.x -= tw2 + 8.0
 	var pic := area
 	var fs := Rect2(b["pmap_call"].position.x - 10 - 176, top + 3, 176, 44)   # the FULL SCREEN button's place (fs_button.gd)
-	return {"fs": fs, "btn": b, "head": head, "list": lst, "pic": pic, "rows": maxi(0, int((lst.size.y - 64 - 90) / 42.0))}
+	return {"fs": fs, "btn": b, "head": head, "list": lst, "pic": pic, "rows": maxi(0, int((lst.size.y - 64 - 110) / 42.0))}
 
 ## The rooms of the deck you are on (not the halls), nearest first: [key, label, cell, metres].
 var _fmap_reps := {}
 var _fmap_reps_n := -1
+var fmap_view := ""   # v13.536: the floor the map shows ("" = the one you are on)
+## v13.536: [y, name] of each floor, top first
+func fmap_decks() -> Array:
+	var dl: Array = (Boarding.INFO.get("deck_names", []) as Array).duplicate()
+	dl.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+	return dl
+func fmap_view_y() -> float:
+	var you_y := Boarding.deck_y(space.player.global_position)
+	if fmap_view == "": return you_y
+	for d in fmap_decks():
+		if str(d[1]) == fmap_view: return float(d[0])
+	return you_y
 func _fmap_rooms() -> Array:
 	var pp: Vector3 = space.player.global_position
-	var dk := Boarding.deck_name(Boarding.deck_y(pp))
+	var dk := Boarding.deck_name(fmap_view_y())
+	var fl0: Dictionary = space.board.get("fleet", {})
 	var out: Array = []
 	if _fmap_reps_n != Boarding.ROOMS.size():   # v13.535: worked out once per ship
 		_fmap_reps = ShipMap3D.room_reps(Boarding.ROOMS)
@@ -3891,13 +3911,16 @@ func _fmap_rooms() -> Array:
 		var R: Dictionary = Boarding.ROOMS[k]
 		if bool(R.get("hex", false)) or bool(R.get("flow", false)) or bool(R.get("conn", false)): continue
 		if Boarding.deck_name(float(R["y"][0])) != dk: continue
-		if ShipMap3D.is_piece(str(k), reps): continue   # v13.535: a room's box pieces are not rooms of their own
+		if ShipMap3D.is_piece(str(k), reps): continue
+		if map3d != null and map3d.slabs.has(k) and not map3d.known(str(k), fl0.get("seen", {})): continue   # v13.536: fog of war   # v13.535: a room's box pieces are not rooms of their own
 		var r: Array = R["r"]
 		var c := Vector3((float(r[0]) + float(r[1])) * 0.5, pp.y, (float(r[2]) + float(r[3])) * 0.5)
 		if map3d != null and map3d.slabs.has(k): c = (map3d.slabs[k] as Node).get_meta("mid", c) as Vector3
 		c.y = pp.y
 		var lab := str(k)
 		if map3d != null and map3d.slabs.has(k): lab = str((map3d.slabs[k] as Node).get_meta("label", k))
+		var mrk0 := str((fl0.get("map_rooms", {}) as Dictionary).get(dk, ""))
+		if mrk0 != "" and ShipMap3D.room_base(mrk0) == ShipMap3D.room_base(str(k)) and not (fl0.get("mapped", {}) as Dictionary).has(dk): lab = "MAP DATA"   # v13.536
 		out.append([str(k), lab, map3d.grid_cell(c) if map3d != null else "", c.distance_to(pp)])
 	out.sort_custom(func(a, b): return float(a[3]) < float(b[3]))
 	_fmap_list = out.map(func(o): return o[0])
@@ -3915,7 +3938,8 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	if map3d == null: return
 	# the lettered grid on the deck
 	var sq: Rect2 = map3d.grid_square()
-	var dy := Boarding.deck_y(pp)
+	var dy := fmap_view_y()   # v13.536: the floor you picked
+	var on_deck := absf(dy - Boarding.deck_y(pp)) < 1.0
 	var n: int = ShipMap3D.GRID_N
 	var w := sq.size.x / n
 	var to := func(x: float, z: float):
@@ -3939,12 +3963,12 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	# your square lit, and a ring where you stand
 	var yc := int(floor((pp.x - sq.position.x) / w))
 	var yr := int(floor((pp.z - sq.position.y) / w))
-	if yc >= 0 and yr >= 0 and yc < n and yr < n:
+	if on_deck and yc >= 0 and yr >= 0 and yc < n and yr < n:
 		var q: Array = [to.call(sq.position.x + yc * w, sq.position.y + yr * w), to.call(sq.position.x + (yc + 1) * w, sq.position.y + yr * w), to.call(sq.position.x + (yc + 1) * w, sq.position.y + (yr + 1) * w), to.call(sq.position.x + yc * w, sq.position.y + (yr + 1) * w)]
 		if not q.has(null):
 			draw_colored_polygon(PackedVector2Array(q), Color(CYAN_HI, 0.22))
 			draw_polyline(PackedVector2Array(q + [q[0]]), Color(WHITE, 0.9), 2.0)
-	var yo = to.call(pp.x, pp.z)
+	var yo = to.call(pp.x, pp.z) if on_deck else null
 	if yo != null:
 		draw_arc(yo, 11.0 + 2.0 * sin(t * 5.0), 0, TAU, 24, Color(WHITE, 0.95), 2.5)
 		_text((yo as Vector2) + Vector2(-30, -16), "YOU", 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60)
@@ -3960,7 +3984,10 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	var cell: String = map3d.grid_cell(pp)
 	var tw: float = g["fs"].position.x - mr.position.x - 28.0
 	_text(mr.position + Vector2(18, 32), str(space.board.get("ship", "SHIP")).to_upper(), 19, WHITE, HORIZONTAL_ALIGNMENT_LEFT, tw)
-	_text(mr.position + Vector2(18, 56), deck + (("  ·  YOU ARE IN " + cell) if cell != "" else ""), 15, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_LEFT, tw)
+	var vdeck := Boarding.deck_name(dy)
+	var mtag := "" if not Data.SHIP_MAP_FOG else ("  ·  MAPPED" if (fl.get("mapped", {}) as Dictionary).has(vdeck) else "  ·  FIND THE MAP ROOM")
+	_text(mr.position + Vector2(18, 56), vdeck + ((("  ·  YOU ARE IN " + cell) if cell != "" else "") if on_deck else "  ·  VIEWING") + mtag, 15, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_LEFT, tw)
+	_fmap_floor_tabs(g, fl)
 	_pill("pmap_call", "COMMS · CALL EVEE", on_call_evee(), Color(1.0, 0.82, 0.25), "she tells you where to go")
 	_pill("pmap_view", "PLAN", false, CYAN)
 	_pill("pmap_close", "CLOSE", false, CYAN)
@@ -3984,11 +4011,11 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 		if rr.size.x <= 0.0: continue
 		var on: bool = str(pick.get("key", "")) == str(rows[i][0])
 		draw_rect(rr, Color(1.0, 0.82, 0.25, 0.3) if on else Color(CYAN, 0.08 if not held.has("pmap_room%d" % i) else 0.3))
-		_text(rr.position + Vector2(8, 17), str(rows[i][1]).to_upper(), 13, Color(1.0, 0.85, 0.3) if on else WHITE, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70)
+		_text(rr.position + Vector2(8, 17), str(rows[i][1]).to_upper(), 13, Color(1.0, 0.85, 0.3) if on else (Data.SHIP_MAP_ROOM_COL if str(rows[i][1]) == "MAP DATA" else WHITE), HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70)
 		_text(rr.position + Vector2(8, 33), "%d m" % int(rows[i][3]), 11, Color(CYAN_HI, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 100)
 		_text(rr.position + Vector2(rr.size.x - 60, 25), str(rows[i][2]), 16, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_RIGHT, 52)
-	var ly := lst.end.y - 84.0   # the legend, at the foot of the list
-	for row in [[ShipMap3D.COL["mech"], "MECH"], [ShipMap3D.COL["pilot"], "PILOT"], [ShipMap3D.COL["lift"], "LIFT"], [Color(ShipMap3D.FOG, 0.5), "NOT SEEN"]]:
+	var ly := lst.end.y - 103.0   # the legend, at the foot of the list
+	for row in [[ShipMap3D.COL["mech"], "MECH"], [ShipMap3D.COL["pilot"], "PILOT"], [ShipMap3D.COL["lift"], "LIFT"], [Color(ShipMap3D.FOG, 0.5), "NOT SEEN"], [Data.SHIP_MAP_ROOM_COL, "MAP DATA ROOM"]]:
 		draw_rect(Rect2(lst.position.x + 10, ly, 14, 11), row[0])
 		_text(Vector2(lst.position.x + 30, ly + 10), row[1], 11, Color(WHITE, 0.85))
 		ly += 19.0
@@ -4002,6 +4029,26 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9 if has else 0.15))
 		draw_rect(cr, Color(ShipInterior.KEY_COL[k], 0.9), false, 1.5)
 		_text(cr.position + Vector2(0, 16), ShipInterior.KEY_NAME[k], 10, Color(0.05, 0.05, 0.05) if has else Color(ShipInterior.KEY_COL[k], 0.8), HORIZONTAL_ALIGNMENT_CENTER, 60)
+
+## v13.536 (owner: "the map should have different floor levels to choose from"): a lift-panel column of floors at the
+## map's right edge, top floor first; yours is marked YOU, mapped floors MAPPED
+func _fmap_floor_tabs(g: Dictionary, fl: Dictionary) -> void:
+	var dl := fmap_decks()
+	var you := Boarding.deck_name(Boarding.deck_y(space.player.global_position))
+	var view := Boarding.deck_name(fmap_view_y())
+	for i in dl.size():
+		var id := "pmap_floor%d" % i
+		if not (g["btn"] as Dictionary).has(id): continue
+		var r: Rect2 = g["btn"][id]
+		var dn := str(dl[i][1])
+		var short := dn.get_slice(" - ", 0)
+		var on := dn == view
+		var col := CYAN if dn != you else Color(1.0, 0.82, 0.25)
+		_box(r, Color(col, 0.35) if on else PANEL, Color(col, 0.95 if on else 0.6), 8, 2)
+		_text(r.position + Vector2(0, 19), short, 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var sub := "YOU" if dn == you else ("MAPPED" if (fl.get("mapped", {}) as Dictionary).has(dn) else ("" if not Data.SHIP_MAP_FOG else "?"))
+		if dn == you and (fl.get("mapped", {}) as Dictionary).has(dn): sub = "YOU · MAPPED"
+		_text(r.position + Vector2(0, 35), sub, 10, Color(col.lightened(0.2), 0.95), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 func on_call_evee() -> bool:
 	return str(slots["r"].get("from", "")).begins_with(str(Data.CHARACTERS["assistant"]["name"]))

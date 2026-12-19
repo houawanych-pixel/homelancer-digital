@@ -263,6 +263,40 @@ static func interior_packs(id: String) -> Array:
 	if id.begins_with("imperium_capital"): out = ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"] + out
 	return out
 
+## v13.536 (owner: "you can get the map data like Metroid: you go to a certain room and download the map"): one MAP
+## ROOM per deck: an open (no card) mech room near the middle of the deck's lifts. {deck name: room key}
+static func map_rooms() -> Dictionary:
+	var out := {}
+	var reps := ShipMap3D.room_reps(ROOMS)
+	var by_deck := {}
+	var lifts := {}
+	for b in reps:
+		var k := str(reps[b])
+		var R: Dictionary = ROOMS[k]
+		var dn := deck_name(float(R["y"][0]))
+		var r: Array = R["r"]
+		var c := Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+		if str(R.get("kind", "")) == "lift":
+			if not lifts.has(dn): lifts[dn] = []
+			lifts[dn].append(c)
+			continue
+		if bool(R.get("pilot", false)) or int(R.get("key", 0)) > 0 or str(R.get("kind", "mech")) not in ["mech", ""]: continue
+		if not by_deck.has(dn): by_deck[dn] = []
+		by_deck[dn].append([k, c])
+	for dn in by_deck:
+		var aim := Vector2.ZERO
+		for c in lifts.get(dn, []): aim += c
+		if not (lifts.get(dn, []) as Array).is_empty(): aim /= float((lifts[dn] as Array).size())
+		var best := ""
+		var bd := INF
+		for e in by_deck[dn]:
+			var d: float = (e[1] as Vector2).distance_to(aim)
+			if d < bd:
+				bd = d
+				best = str(e[0])
+		if best != "": out[dn] = best
+	return out
+
 static func _same_v2(door_to: String, other: Dictionary) -> bool:
 	return other.has("v2") and ROOMS.has(door_to) and str((ROOMS[door_to] as Dictionary).get("v2", "")) == str(other["v2"])
 

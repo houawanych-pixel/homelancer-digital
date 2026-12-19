@@ -3201,8 +3201,50 @@ func _fleet_tick(dt: float) -> void:
 	if here_k != "":
 		if not fl.has("seen"): fl["seen"] = {}
 		fl["seen"][here_k] = true
+		fl["seen"][ShipMap3D.room_base(here_k)] = true   # v13.536: stepping into any piece of a room maps the whole room
+	_map_room_tick(fl, here_k)
 	var bc = fl.get("beacon")
 	if bc != null and is_instance_valid(bc): (bc as Node3D).scale = Vector3.ONE * (1.0 + 0.15 * sin(Time.get_ticks_msec() * 0.006))
+
+## v13.536 (owner: "fog of war ... or you can get the map data like Metroid"): each deck has a MAP ROOM (a green
+## holo marker in the room); walk in and that deck's whole map downloads. Until then the map shows only where you've been.
+func _map_room_tick(fl: Dictionary, here_k: String) -> void:
+	if not Data.SHIP_MAP_FOG: return
+	if not fl.has("map_rooms"):
+		fl["map_rooms"] = Boarding.map_rooms()
+		fl["mapped"] = {}
+		for dn in fl["map_rooms"]:
+			var R: Dictionary = Boarding.ROOMS[fl["map_rooms"][dn]]
+			var r: Array = R["r"]
+			var at := Vector3((float(r[0]) + float(r[1])) * 0.5, minf(float(R["y"][0]), float(R["y"][1])), (float(r[2]) + float(r[3])) * 0.5)
+			var mk := Node3D.new()
+			mk.name = "MapRoom"
+			var lb := Label3D.new()
+			lb.text = "MAP DATA"
+			lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lb.font_size = 72
+			lb.outline_size = 14
+			lb.pixel_size = 0.06
+			lb.modulate = Data.SHIP_MAP_ROOM_COL
+			lb.position = Vector3(0, 26, 0)
+			mk.add_child(lb)
+			var li := OmniLight3D.new()
+			li.light_color = Data.SHIP_MAP_ROOM_COL
+			li.light_energy = 3.0
+			li.omni_range = 40.0
+			li.position = Vector3(0, 12, 0)
+			mk.add_child(li)
+			if is_instance_valid(_board_root): _board_root.add_child(mk)
+			else: add_child(mk)
+			mk.global_position = at
+	if here_k == "": return
+	var dn := Boarding.deck_name(Boarding.deck_y(player.global_position))
+	var mr := str((fl["map_rooms"] as Dictionary).get(dn, ""))
+	if mr == "" or (fl["mapped"] as Dictionary).has(dn): return
+	if ShipMap3D.room_base(here_k) == ShipMap3D.room_base(mr):
+		fl["mapped"][dn] = true
+		Sfx.play("button", -2.0, 0.6)
+		message.emit("MAP DATA DOWNLOADED: %s. The whole deck is on your map now." % dn)
 
 ## v13.129 (owner: "plot the movement: get to A, then B, then C, then D ... to the objective"): the steps of this job,
 ## in order: each card you still need (the guard who carries it), then the job's target, then the way out.
