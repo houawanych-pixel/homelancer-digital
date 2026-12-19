@@ -2941,6 +2941,7 @@ func _run() -> void:
 		await _until(func(): return main.state == "hub", 15.0)
 		await _wait(0.5)
 		var btn_ok: bool = main.hub.walk_btn.visible
+		print("[mem] hub: static %.0f MB, video %.0f MB, nodes %d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 		main.hub.walk_btn.pressed.emit()
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding, 90.0)
 		await _wait(1.5)
@@ -2948,6 +2949,15 @@ func _run() -> void:
 		var b: Dictionary = s.board
 		var lf: StationLife = s.life
 		var guards: Array = s.enemies.filter(func(e): return bool(e.get("soldier", false)))
+		print("[mem] walk: static %.0f MB, video %.0f MB, nodes %d, objects %d, draw calls %d, primitives %d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		if OS.get_environment("HL_MEMDUMP") != "":
+			var cnt := {}
+			var bi: Node = main.space.get_node_or_null("BattleshipInside")
+			for c in (bi.get_children() if bi != null else main.space.get_children()):
+				cnt[str(c.name).rstrip("0123456789@ ")] = int(cnt.get(str(c.name).rstrip("0123456789@ "), 0)) + 1 + c.find_children("*", "", true, false).size()
+			var ks: Array = cnt.keys()
+			ks.sort_custom(func(a, b): return cnt[a] > cnt[b])
+			print("[mem] top: ", ks.slice(0, 12).map(func(k): return "%s %d" % [k, cnt[k]]))
 		await _capture("walk_calm")
 		_check("v13.165: WALK THE STATION: its deck, CALM: %d service signs, %d crew living, %d guards on their rounds" % [s.station_spots.size(), lf.civs.size(), guards.size()], btn_ok and (str(b.get("phase", "")) == "calm" or s.stealth == "neutral") and s.station_spots.size() >= 5 and lf.fleet and lf.civs.size() >= 6 and guards.size() > 0, "btn %s phase %s spots %d civs %d guards %d" % [btn_ok, b.get("phase"), s.station_spots.size(), lf.civs.size(), guards.size()])
 		# walk past a guard: he leaves you be

@@ -2282,6 +2282,7 @@ func setup_boarding(info: Dictionary) -> void:
 			board["phase"] = "calm"
 			board["calm_deck"] = true
 			_station_spots(root)
+			_thin_guards(Data.STATION_VISIT_GUARDS)
 			message.emit("Welcome aboard %s. Walk up to a sign for the BAR, the shops or the MISSION BOARD. Your ship waits in the HANGAR (east)." % str(info["name"]))
 		elif Boarding.INFO.has("fleet"):
 			var _tf := Time.get_ticks_msec()
@@ -2749,6 +2750,7 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 	if kind == "visit":
 		if bool(Boarding.INFO.get("station", false)) and not bool(info.get("alarm", false)):   # v13.527 (owner: "I got in ... there was a failure"; "building these stations"): the station's services are signs on the deck you dock on
 			_station_spots(root)
+			_thin_guards(Data.STATION_VISIT_GUARDS)
 			message.emit("Welcome aboard %s. Walk up to a sign for the BAR, the shops or the MISSION BOARD. Your ship waits in the %s." % [str(info["name"]), str(Boarding.ROOMS["sbay"]["label"])])
 			return
 		message.emit("Aboard the %s as a guest. The crew is calm (NEUTRAL). Card doors: talk to the card carriers for the codes, or punch them in at the floor pads." % str(info["name"]))
@@ -4425,6 +4427,18 @@ func board_wall_hit(from: Vector3, to: Vector3) -> Array:
 # opens that page of the station: the bar, the shops, the mission board); security walks its rounds and leaves you be.
 # Hit one of them or the crew and the SAME deck flips to the alarm: the crew run for cover, the hangar seals, the guards
 # come, red lights, the services shut. Nothing new is loaded.
+## v13.528 (owner: a black screen with a sad face walking the station: the phone ran out of memory with 83 guards on
+## five decks): a visit keeps the `n` guards nearest where you come aboard (and every card carrier); the rest go.
+func _thin_guards(n: int) -> void:
+	var soldiers: Array = enemies.filter(func(e): return bool(e.get("soldier", false)) and not e.has("card") and is_instance_valid(e["node"]))
+	if soldiers.size() <= n: return
+	var at := Boarding.START_AT
+	soldiers.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_squared_to(at) < (b["node"] as Node3D).global_position.distance_squared_to(at))
+	for e in soldiers.slice(n):
+		enemies.erase(e)
+		for rk in (board.get("guards", {}) as Dictionary): ((board["guards"] as Dictionary)[rk] as Array).erase(e)
+		(e["node"] as Node3D).queue_free()
+
 const STATION_SPOTS := [["lounge", "BAR"], ["missions", "MISSION BOARD"], ["equipment", "EQUIPMENT"], ["ships", "SHIP DEALER"], ["repair", "MEDICAL BAY"], ["command", "COMMAND"], ["supplies", "SUPPLIES"], ["mechs", "MECH DEALER"]]
 const SPOT_R := 34.0
 var station_spots: Array = []   # {screen, label, pos, node}

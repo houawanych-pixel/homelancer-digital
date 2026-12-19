@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.527"
+const VERSION := "v13.528"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
@@ -2449,6 +2449,7 @@ const ESCORTS := {
 	"faction": {"name": "%s GUARDS", "n": 3, "hull_k": 1.4, "dmg_k": 1.3, "price": 900, "backup": 0,
 		"say": "This station's own guards. Their enemies become yours."},
 }
+const STATION_VISIT_GUARDS := 24  # v13.528: a station visit keeps the guards nearest you (cards carriers always): all five decks' worth (83) ran phones out of memory
 const ESCORT_RIVAL_REP := -6.0     # v13.526: your standing with the guards' rival when you hire them
 const ESCORT_PITY_DEATHS := 3      # v13.526: go down this many times in a row and the station's guards fly with you for free
 const ALLY_FRIGATE := {"hull": 7000.0, "speed": 8.0, "damage": 10.0, "rate": 2.5, "range": 1300.0, "hit_r": 60.0}

@@ -1899,6 +1899,7 @@ func board_station(kind: String, job := {}, opts := {}) -> void:
 		Packs.request("mechs")
 		await Packs.wait("mechs", 60.0)
 	var _bt1 := Time.get_ticks_msec()
+	hub.release_room()   # v13.528: the hub's 360 picture and loop let go while you walk the deck (phone memory)
 	Boarding.use(L)
 	if OS.get_environment("HL_BTIME") != "": print("BTIME use %d" % (Time.get_ticks_msec() - _bt1))
 	Boarding.INFO["name"] = nm

@@ -1820,6 +1820,19 @@ func _show_room(s: String) -> void:
 	crowd.room_changed(room_file(key) if not hostile_room else "")
 	_update_room(0.0)
 
+## v13.528 (owner: walking the station gave a black screen with a sad face: the phone's browser ran out of memory): the
+## room's 360 picture and its moving loop let go while you walk the deck (they load again when you come back).
+func release_room() -> void:
+	if room_vid != null:
+		room_vid.stop()
+		room_vid.stream = null
+	room_vid_on = false
+	room_takes = []
+	for ap in room_snd: (ap as AudioStreamPlayer).queue_free()
+	room_snd = []
+	if room_view != null and room_view.material is ShaderMaterial: (room_view.material as ShaderMaterial).set_shader_parameter("strip", null)
+	room_key = ""
+
 ## v5.9 (owner): an animated room. The still shows at once; the moving loop takes over once its first frame is in.
 var room_vid: VideoStreamPlayer
 var room_vid_on := false
