@@ -86,6 +86,12 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 	n.name = "Room_" + key
 	n.set_meta("room", key)
 	_dress(n)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):   # v13.541 (owner: "wall panels no good. Use this panels")
+		var nm := str(mi.name).to_lower()
+		if nm.begins_with("walls"): (mi as MeshInstance3D).material_override = Boarding.sheet_mat()
+		elif nm.begins_with("ceiling"):
+			if bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # (the people-height ceiling replaces it)
+			else: (mi as MeshInstance3D).material_override = Boarding.sheet_mat(true)
 	root.add_child(n)
 	placed += 1
 

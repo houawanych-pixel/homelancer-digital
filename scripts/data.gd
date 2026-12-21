@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.540"
+const VERSION := "v13.541"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3988,3 +3988,11 @@ const RETRO_LOOKS := {
 
 ## v13.538: the Imperium Capital's room models loaded in the background while you fly to it (this many at once)
 const IMP2_WARM_AT_ONCE := 2
+
+## v13.541 (owner: "wall panels no good. Use this panels" + his grey/yellow panel sheet): every ship and station wall
+## is laid with this sheet (world-space, one copy per WALL_SHEET_SIZE units, about three pilots tall)
+const WALL_SHEET := "res://assets/holodeck/panels/hl_wall_panels_01.jpg"
+const WALL_SHEET_SIZE := 42.0
+## v13.541 (owner: "the pilot rooms are tall narrow areas, that's bad ship design"): a pilot room's ceiling comes down to
+## people height (the Imperium Capital's were 30-42 u = 8-11 pilots tall)
+const PILOT_CEIL_H := 12.0

@@ -6825,6 +6825,13 @@ func _ship_clear_r(n: Node3D) -> float:   # how far a ship reaches (its hull box
 var ship_fog_k := 1.0   # the cloud's fog x this (thinner while a big ship is near you)
 
 func _update_nebulae(dt: float) -> void:
+	if boarding:   # v13.541 (owner: "there was black area when I walk through generator"): the nebula's fog and cloud dome
+		# were still on inside the ship, swallowing the big rooms' walls; no space weather indoors
+		if _neb_fog_on and is_instance_valid(env):
+			env.environment.fog_enabled = false
+			_neb_fog_on = false
+			_cloud_dome(0.0, Color.BLACK)
+		return
 	if nebulae.is_empty() or surface_mode: return
 	var pp: Vector3 = player.global_position
 	nebula_flash = 0.0

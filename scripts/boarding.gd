@@ -100,6 +100,11 @@ static var classic := false   # v12.18: the route test's hand-made battleship (i
 static func use(L: Dictionary) -> void:
 	ROOMS = L["rooms"]
 	doors_dirty()
+	for k in ROOMS:   # v13.541 (owner: "the pilot rooms are tall narrow areas"): people-height ceilings in the v2 kit's pilot rooms
+		var R: Dictionary = ROOMS[k]
+		if R.has("v2") and bool(R.get("pilot", false)) and float(R.get("h", 0.0)) > Data.PILOT_CEIL_H:
+			R["h"] = Data.PILOT_CEIL_H
+			R["low_ceil"] = true
 	LIFT_Y = {}
 	for k in ROOMS: if ROOMS[k].has("lift"): LIFT_Y[k] = minf(float(ROOMS[k]["y"][0]), float(ROOMS[k]["y"][1]))
 	START_AT = L["start"]
@@ -1184,8 +1189,25 @@ const PANEL_STYLE := {
 	"Solarion": ["chevron", Color(0.6, 0.55, 0.45), Color(0.95, 0.8, 0.35)],
 	"Kaijurai": ["scales", Color(0.4, 0.3, 0.3), Color(0.8, 0.25, 0.2)],
 }
+static var _sheet_mats := {}
+## v13.541: the owner's panel sheet, laid on in world space from every side (ceilings a shade darker)
+static func sheet_mat(ceiling := false) -> StandardMaterial3D:
+	if _sheet_mats.has(ceiling): return _sheet_mats[ceiling]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(Data.WALL_SHEET)
+	m.albedo_color = Color(0.62, 0.62, 0.64) if ceiling else Color(0.95, 0.95, 0.95)
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / Data.WALL_SHEET_SIZE
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.62
+	m.metallic = 0.3
+	_sheet_mats[ceiling] = m
+	return m
+
 static var _panel_tex := {}
 static func panel_mat(fac: String, floor_: bool) -> StandardMaterial3D:
+	if not floor_ and Data.WALL_SHEET != "" and ResourceLoader.exists(Data.WALL_SHEET): return sheet_mat()   # v13.541
 	var st: Array = PANEL_STYLE.get(fac, ["plates", Color(0.5, 0.5, 0.52), Color(0.4, 0.75, 1.0)])
 	var key := "%s|%s" % [st[0], floor_]
 	key = "%s|%s" % [fac, floor_]
@@ -1281,7 +1303,7 @@ static var KIT := false   # v13.398: this deck is dressed with the Kenney statio
 static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 	var boxes: Array = []
 	_segs_out = []
-	var wall_m := grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)
+	var wall_m := (grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)) if not ResourceLoader.exists(Data.WALL_SHEET) else sheet_mat()   # v13.541: the owner's panels everywhere
 	var deck_m := grey(Color(0.36, 0.37, 0.4)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, true)
 	var roof_m := grey(Color(0.22, 0.23, 0.26))
 	var trim := ShipFactory.mat(tint.lerp(Color(0.3, 0.8, 1.0), 0.5) * 0.55, true)   # (a dim coloured glow: pure white strips glared)
@@ -1338,6 +1360,16 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			for ci in range(c0, root.get_child_count()):
 				var ch := root.get_child(ci)
 				if ch is MeshInstance3D: ch.queue_free()
+			if bool(R.get("low_ceil", false)):   # v13.541: a pilot room's ceiling at people height (this piece's part of it)
+				var cm := MeshInstance3D.new()
+				var pm := BoxMesh.new()
+				pm.size = Vector3(x1 - x0, 1.0, z1 - z0)
+				cm.mesh = pm
+				cm.material_override = sheet_mat(true)
+				cm.position = Vector3((x0 + x1) * 0.5, ylo + h + 0.5, (z0 + z1) * 0.5)
+				cm.name = "LowCeiling"
+				cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root.add_child(cm)
 			if R.has("glb"): Imp2Rooms.place(root, k, R)
 			for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
 			continue

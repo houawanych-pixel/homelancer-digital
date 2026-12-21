@@ -3588,6 +3588,52 @@ func _run() -> void:
 		var rooms_vis := rooms_all.filter(func(n): return (n as Node3D).is_visible_in_tree())
 		var mine = s.find_child("Room_" + rep, true, false)
 		print("GFX props %d crew %d" % [s.life.props.size() if is_instance_valid(s.life) and "props" in s.life else -1, s.life.civs.size() if is_instance_valid(s.life) else -1])
+		if OS.get_environment("HL_LOOKROOM") != "":   # v13.541: stand in a room and look round it (4 turns)
+			var lk := OS.get_environment("HL_LOOKROOM")
+			var RL: Dictionary = Boarding.ROOMS[lk]
+			if bool(RL.get("pilot", false)):
+				main._on_hud("eject")
+				await _wait(2.5)
+			var rl: Array = RL["r"]
+			s.player.global_position = Vector3((float(rl[0]) + float(rl[1])) * 0.5 + float(OS.get_environment("HL_LOOKDX") if OS.get_environment("HL_LOOKDX") != "" else "0"), float(RL["y"][0]) + 4.0, (float(rl[2]) + float(rl[3])) * 0.5)
+			s._fleet_show_deck()
+			await _wait(1.5)
+			s._stream_update(0.0, true)
+			var rn = s.find_child("Room_" + lk, true, false)
+			print("LOOKROOM model %s: %s" % [lk, "missing" if rn == null else ("visible %s at %s scale %s, player at %s" % [str((rn as Node3D).is_visible_in_tree()), str((rn as Node3D).global_position.round()), str((rn as Node3D).scale.round()), str(s.player.global_position.round())])])
+			if rn != null:
+				var ab := AABB()
+				var first := true
+				for mi in (rn as Node).find_children("*", "MeshInstance3D", true, false):
+					var a2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+					ab = a2 if first else ab.merge(a2)
+					first = false
+					var m4 := mi as MeshInstance3D
+					var mat4 = m4.get_surface_override_material(0) if m4.get_surface_override_material(0) != null else m4.mesh.surface_get_material(0)
+					print("LOOKROOM   part %s visible %s vis_end %.0f layers %d cam_mask %d tr %s alpha %s cull %s gbox %s" % [mi.name, str((mi as Node3D).is_visible_in_tree()), m4.visibility_range_end, m4.layers, s.cam.cull_mask, str(mat4.transparency if mat4 is BaseMaterial3D else "?"), str((mat4 as BaseMaterial3D).albedo_color.a if mat4 is BaseMaterial3D else "?"), str((mat4 as BaseMaterial3D).cull_mode if mat4 is BaseMaterial3D else "?"), str(a2)])
+				print("LOOKROOM model box %s" % str(ab))
+			if rn != null and OS.get_environment("HL_LOOKCAM") != "":
+				main.hud.visible = false
+				var tc := Camera3D.new()
+				s.add_child(tc)
+				tc.far = 3000.0
+				tc.global_position = s.player.global_position + Vector3(0, float(OS.get_environment("HL_LOOKH")) if OS.get_environment("HL_LOOKH") != "" else 40.0, 0)
+				tc.look_at(tc.global_position + (Vector3(1, -0.15, 0.3) if OS.get_environment("HL_LOOKDX") == "" else Vector3(-1, -0.1, 0.25)))
+				tc.current = true
+				await _wait(0.5)
+				await _capture("lookcam_walls_on")
+				for mi in (rn as Node).find_children("walls*", "MeshInstance3D", true, false): (mi as Node3D).visible = false
+				await _wait(0.3)
+				await _capture("lookcam_walls_off")
+				get_tree().quit()
+				return
+			for t in 4:
+				s.player.rotation.y = t * PI / 2.0
+				await _wait(0.6)
+				print("LOOKROOM %s turn %d: pieces drawn %d, room models %d, here %s" % [lk, t, s.stream_shown, s.find_children("Room_*", "Node3D", true, false).filter(func(n): return (n as Node3D).is_visible_in_tree()).size(), Boarding.room_at(s.player.global_position)])
+				await _capture("look_%d" % t)
+			get_tree().quit()
+			return
 		if OS.get_environment("HL_GUARDLOOK") != "":   # v13.540: the guard mechs and the named crew are real 3D, walking
 			var gm: Array = s.enemies.filter(func(e): return e.has("standee_mech"))
 			var gc: Array = s.enemies.filter(func(e): return e.has("crew"))
