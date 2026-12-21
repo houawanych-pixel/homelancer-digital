@@ -3488,6 +3488,10 @@ static func crew_of(fac: String, card: int, ship_id := "") -> Dictionary:
 func _standify(e: Dictionary, fac: String, crew: Dictionary) -> void:
 	_soldierify(e, fac)
 	var n: Node3D = e["node"]
+	if not Data.STANDEES:   # v13.540: a real 3D soldier who walks on real clips; his face still shows when he talks / calls
+		e["crew"] = crew
+		n.name = str(crew["name"])
+		return
 	var old := n.get_node_or_null("Soldier")
 	if old != null: old.queue_free()
 	var tex: Texture2D = load("res://assets/crew_standees/%s_%s.png" % [fac.to_lower(), str(crew["id"])])
@@ -4205,6 +4209,18 @@ func _mech_standee(e: Dictionary, fac: String, lv: int) -> void:
 		if bb.size.y > 0.1: h = bb.size.y * model.scale.y
 		model.visible = false
 	h *= float(Data.MECH_STANDEE_K[clampi(lv, 1, 3) - 1])   # v13.153 (owner: "level 2s a little bigger, level 3s bigger")
+	if not Data.STANDEES and model != null and is_instance_valid(model):
+		# v13.540 (owner: "they weren't walking, they were just sliding"): the real 3D mech, walking on its real clips
+		# (Sections.walk_mech), sized by level; no picture board
+		var kk := float(Data.MECH_STANDEE_K[clampi(lv, 1, 3) - 1])
+		model.visible = true
+		model.scale *= kk
+		e["stand_k"] = kk
+		n.global_position.y += Data.WALKER_STAND * (kk - 1.0)
+		e["home"] = n.global_position
+		e["standee_mech"] = lv
+		n.name = "%s Mech L%d" % [fac, lv]
+		return
 	var tex: Texture2D = load("res://assets/crew_standees/mech_%s_l%d.png" % [fac.to_lower(), lv])
 	var sp := Sprite3D.new()
 	sp.name = "Standee"

@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.539"
+const VERSION := "v13.540"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3740,6 +3740,9 @@ const FLEET_MECH_GUARDS := {   # v13.154 (owner: "the higher the fleet vessel, t
 	"Scout": [1], "Bomber": [1], "Escort": [1, 1], "Frigate": [1, 1, 2], "TroopTransport": [1, 1, 2, 2], "Resupply": [1, 1, 2],
 	"Destroyer": [1, 2, 2, 3], "Cruiser": [2, 2, 2, 3, 3], "Capital": [2, 2, 3, 3, 3, 3]}
 const MECH_LEVEL_HP := [1.0, 1.6, 2.4]   # a mech guard's health by level (L1 = the regular mech)
+## v13.540 (owner: the mechs and crew "weren't walking, they were just sliding"): false = real 3D mechs and soldiers
+## walking on real clips instead of the v13.148/151 picture standees
+const STANDEES := false
 const MECH_STANDEE_K := [1.0, 1.15, 1.35]   # v13.153: a mech standee's height by level (L1 the regular mech)
 # v13.155 (owner: "write them a script for when you get the passwords"): what each crew member says when you TALK to him
 # for his door code. {door} = the door colour, {code} = this run's code. One line is picked at random.

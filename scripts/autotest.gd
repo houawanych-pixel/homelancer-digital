@@ -3261,14 +3261,14 @@ func _run() -> void:
 			_check("v13.150: every ship its own 3 keyholders and captain (capital: the High Lord)", sc1.size() == 4 and sc1 != sc2 and str(sc0[3]) == "highlord", "%s / %s / %s" % [sc0, sc1, sc2])
 			var mechs: Array = s.enemies.filter(func(e): return e.has("standee_mech"))
 			_check("v13.154: the bigger the ship the more and higher-level mechs (scout all L1, capital mostly L3)", (Data.FLEET_MECH_GUARDS["Scout"] as Array).max() == 1 and (Data.FLEET_MECH_GUARDS["Capital"] as Array).size() > (Data.FLEET_MECH_GUARDS["Frigate"] as Array).size() and mechs.size() == (Data.FLEET_MECH_GUARDS["Cruiser"] as Array).size(), "%d aboard the cruiser" % mechs.size())
-			_check("v13.151: the faction's mechs stand guard in the mech rooms (standees on their hit box)", mechs.size() >= 2 and mechs.all(func(e): return (e["node"] as Node3D).find_child("Standee", false, false) != null), "%d" % mechs.size())
+			_check("v13.151: the faction's mechs stand guard in the mech rooms (standees on their hit box)", mechs.size() >= 2 and mechs.all(func(e): return (e["node"] as Node3D).find_child("Standee", false, false) != null if Data.STANDEES else (is_instance_valid(e.get("model")) and (e["model"] as Node3D).visible)), "%d" % mechs.size())
 			if not mechs.is_empty():
 				var mn: Node3D = mechs[0]["node"]
 				s.player.global_position = mn.global_position - mn.global_basis.z * 160.0 + Vector3(0, 6, 0)
 				s._face(mn.global_position - s.player.global_position)
 				await _wait(0.6)
 				await _capture("visit_mech_standee")
-			_check("v13.148: the faction's named crew walk the ship as standees (card carriers too)", crew.size() >= 3 and crew.all(func(e): return (e["node"] as Node3D).find_child("Standee", true, false) != null), "%d" % crew.size())
+			_check("v13.148: the faction's named crew walk the ship as standees (card carriers too)", crew.size() >= 3 and crew.all(func(e): return (e["node"] as Node3D).find_child("Standee", true, false) != null if Data.STANDEES else (e["node"] as Node3D).find_child("Standee", true, false) == null), "%d" % crew.size())
 			if not crew.is_empty():
 				var cn: Node3D = crew[0]["node"]
 				s.player.global_position = cn.global_position - cn.global_basis.z * 70.0 + Vector3(0, 6, 0)
@@ -3588,6 +3588,108 @@ func _run() -> void:
 		var rooms_vis := rooms_all.filter(func(n): return (n as Node3D).is_visible_in_tree())
 		var mine = s.find_child("Room_" + rep, true, false)
 		print("GFX props %d crew %d" % [s.life.props.size() if is_instance_valid(s.life) and "props" in s.life else -1, s.life.civs.size() if is_instance_valid(s.life) else -1])
+		if OS.get_environment("HL_GUARDLOOK") != "":   # v13.540: the guard mechs and the named crew are real 3D, walking
+			var gm: Array = s.enemies.filter(func(e): return e.has("standee_mech"))
+			var gc: Array = s.enemies.filter(func(e): return e.has("crew"))
+			print("GUARDLOOK mechs %d (cutouts %d) crew %d (cutouts %d)" % [gm.size(), gm.filter(func(e): return (e["node"] as Node3D).find_child("Standee", true, false) != null).size(), gc.size(), gc.filter(func(e): return (e["node"] as Node3D).find_child("Standee", true, false) != null).size()])
+			for e in gm:
+				var v: Dictionary = e.get("vis", {})
+				var sk0 = v.get("skel")
+				var pose0 := Quaternion()
+				var hip := -1
+				if sk0 != null and is_instance_valid(sk0):
+					hip = (sk0 as Skeleton3D).find_bone("Hips") if (sk0 as Skeleton3D).find_bone("Hips") >= 0 else 1
+					pose0 = (sk0 as Skeleton3D).get_bone_pose_rotation(hip)
+				e["vel"] = (e["node"] as Node3D).global_basis.z * -60.0   # (walking for the check)
+				for _f in 20:
+					Sections.walk_mech(v, 1.0 / 30.0, 60.0)
+				var pose1 := (sk0 as Skeleton3D).get_bone_pose_rotation(hip) if hip >= 0 else Quaternion()
+				print("GUARDLOOK %s: mech rig %s, bones %d, walk clip running %s, legs moved %s" % [(e["node"] as Node3D).name, str(v.get("mech", false)), (sk0 as Skeleton3D).get_bone_count() if sk0 != null and is_instance_valid(sk0) else 0, str(v.get("walk_drv") is RefCounted), str(not pose0.is_equal_approx(pose1))])
+			var bigs: Array = []
+			for e in gm:
+				var gk0 := ShipMap3D.room_base(Boarding.room_at((e["node"] as Node3D).global_position))
+				var bx := Rect2()
+				for rk in Boarding.ROOMS:
+					if ShipMap3D.room_base(str(rk)) != gk0: continue
+					var rr0: Array = Boarding.ROOMS[rk]["r"]
+					var rc := Rect2(float(rr0[0]), float(rr0[2]), float(rr0[1]) - float(rr0[0]), float(rr0[3]) - float(rr0[2]))
+					bx = rc if bx.size == Vector2.ZERO else bx.merge(rc)
+				bigs.append([bx.get_area(), e, bx])
+			bigs.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+			for bi in mini(2, bigs.size()):
+				var e: Dictionary = bigs[bi][1]
+				var bx: Rect2 = bigs[bi][2]
+				var en: Node3D = e["node"]
+				var gp := en.global_position
+				var c2 := bx.get_center()
+				var dir := (Vector2(gp.x, gp.z) - c2)
+				if dir.length() < 40.0: dir = Vector2(1, 0) * 0.0 + (bx.end - c2) * 0.0 + Vector2(bx.size.x * 0.35, 0)
+				var stand := Vector2(gp.x, gp.z) - dir.normalized() * minf(150.0, maxf(dir.length(), 110.0))
+				s.player.global_position = Vector3(stand.x, gp.y + 4.0, stand.y)
+				s._fleet_show_deck()
+				s._stream_update(0.0, true)
+				s._face(gp - s.player.global_position)
+				e["aggro"] = false
+				await _wait(1.2)
+				await _capture("guard_big_%d" % bi)
+				print("GUARDLOOK big %d: room %.0fx%.0f, me %s / him %s" % [bi, bx.size.x, bx.size.y, Boarding.room_at(s.player.global_position), Boarding.room_at(gp)])
+			get_tree().quit()
+			return
+			var shots := 0
+			for e in gm.slice(0, 2) + gc.slice(0, 1):
+				var en: Node3D = e["node"]
+				var gp := en.global_position
+				var away := Vector3(1, 0, 0.4).normalized() * (190.0 if e.has("standee_mech") else 70.0)
+				for t in [away, -away, Vector3(away.z, 0, -away.x), Vector3(-away.z, 0, away.x)]:
+					if Boarding.room_at(gp + t) != "":
+						away = t
+						break
+				s.player.global_position = Vector3(gp.x + away.x, gp.y + 4.0, gp.z + away.z)
+				s._face(gp - s.player.global_position)
+				s._fleet_show_deck()
+				await _wait(1.0)
+				s._stream_update(0.0, true)
+				e["aggro"] = false
+				var p0 := en.global_position
+				# a test camera of its own, in the guard's room, looking at him
+				s.player.global_position = Vector3(gp.x, gp.y + 4.0, gp.z)
+				s._fleet_show_deck()
+				s._stream_update(0.0, true)
+				var gk := Boarding.room_at(gp)
+				var bb2 := Rect2()
+				for rk in Boarding.ROOMS:
+					if ShipMap3D.room_base(str(rk)) != ShipMap3D.room_base(gk): continue
+					var rr0: Array = Boarding.ROOMS[rk]["r"]
+					var rc := Rect2(float(rr0[0]), float(rr0[2]), float(rr0[1]) - float(rr0[0]), float(rr0[3]) - float(rr0[2]))
+					bb2 = rc if bb2.size == Vector2.ZERO else bb2.merge(rc)
+				var far := Vector2(gp.x, gp.z)
+				var best := -1.0
+				for ci in 4:
+					var cpt := [bb2.position + Vector2(8, 8), bb2.position + Vector2(bb2.size.x - 8, 8), bb2.position + Vector2(8, bb2.size.y - 8), bb2.end - Vector2(8, 8)][ci] as Vector2
+					var dd: float = cpt.distance_to(Vector2(gp.x, gp.z))
+					if dd > best and dd < 260.0 and Boarding.room_at(Vector3(cpt.x, gp.y + 2, cpt.y)) != "":
+						best = dd
+						far = cpt
+				var tc := Camera3D.new()
+				s.add_child(tc)
+				tc.global_position = Vector3(far.x, gp.y + 30.0, far.y)
+				tc.far = 4000.0
+				tc.look_at(gp + Vector3(0, 15, 0))
+				tc.current = true
+				s.player.visible = false
+				await _wait(1.5)
+				await _capture("guard_%d_%s" % [shots, str(en.name).replace(" ", "_")])
+				tc.queue_free()
+				s.player.visible = true
+				var chain := ""
+				var q: Node = e.get("model") if is_instance_valid(e.get("model")) else en
+				while q != null and q != s:
+					if q is Node3D and not (q as Node3D).visible: chain += "[hidden " + str(q.name) + "]"
+					q = q.get_parent()
+				print("GUARDLOOK %s moved %.0f, model visible %s %s dist %.0f rooms %s / %s" % [en.name, p0.distance_to(en.global_position), str(is_instance_valid(e.get("model")) and (e["model"] as Node3D).is_visible_in_tree()), chain, s.player.global_position.distance_to(en.global_position), Boarding.room_at(en.global_position), Boarding.room_at(s.player.global_position)])
+				shots += 1
+			get_tree().quit()
+			return
 		if OS.get_environment("HL_STREAMWALK") != "":   # v13.539 (owner: the screen went empty / "the floor kept loading" while walking)
 			var reps := ShipMap3D.room_reps(Boarding.ROOMS)
 			var bad: Array = []
