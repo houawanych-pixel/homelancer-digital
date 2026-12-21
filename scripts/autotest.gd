@@ -3562,7 +3562,10 @@ func _run() -> void:
 		_check("on foot you walk through every door from the hallway into its room (%d)" % tried, blocked.is_empty(), str(blocked))
 		_finish_group()
 		return
-	if _flag("HL_GFXPROBE"):   # v13.537 (owner: "tone down the graphics ... Metal Gear Solid style"; "floor by floor"; "whatever you see is what renders")
+	if _flag("HL_GFXPROBE"):
+		var hb_decks := func() -> Array:
+			var dl: Array = (Boarding.INFO.get("deck_names", []) as Array).duplicate()
+			return dl   # v13.537 (owner: "tone down the graphics ... Metal Gear Solid style"; "floor by floor"; "whatever you see is what renders")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -3584,6 +3587,126 @@ func _run() -> void:
 		var rooms_all := s.find_children("Room_*", "Node3D", true, false)
 		var rooms_vis := rooms_all.filter(func(n): return (n as Node3D).is_visible_in_tree())
 		var mine = s.find_child("Room_" + rep, true, false)
+		print("GFX props %d crew %d" % [s.life.props.size() if is_instance_valid(s.life) and "props" in s.life else -1, s.life.civs.size() if is_instance_valid(s.life) else -1])
+		if OS.get_environment("HL_STREAMWALK") != "":   # v13.539 (owner: the screen went empty / "the floor kept loading" while walking)
+			var reps := ShipMap3D.room_reps(Boarding.ROOMS)
+			var bad: Array = []
+			var empty := 0
+			var tried := 0
+			var dk0 := Boarding.deck_name(Boarding.deck_y(s.player.global_position))
+			for b in reps:
+				var k := str(reps[b])
+				var R: Dictionary = Boarding.ROOMS[k]
+				if Boarding.deck_name(float(R["y"][0])) != dk0: continue
+				var r: Array = R["r"]
+				s.player.global_position = Vector3((float(r[0]) + float(r[1])) * 0.5, float(R["y"][0]) + 3.0, (float(r[2]) + float(r[3])) * 0.5)
+				s._stream_update(0.0, true)
+				tried += 1
+				var vis := 0
+				var own := false
+				for n0 in s._stream_nodes:
+					if is_instance_valid(n0) and (n0 as Node3D).visible:
+						vis += 1
+						if n0.has_meta("room") and ShipMap3D.room_base(str(n0.get_meta("room"))) == b: own = true
+				if vis == 0: empty += 1
+				if not own: bad.append("%s(%s) here=%s vis=%d" % [b, str(R.get("label", "")), Boarding.room_at(s.player.global_position), vis])
+			print("STREAMWALK tried %d rooms, empty %d, own-room-hidden %d" % [tried, empty, bad.size()])
+			var cam_bad := 0
+			var cam_n := 0
+			for b in reps:   # v13.539: the camera never ends up in a room that isn't drawn (the empty screen)
+				var R5: Dictionary = Boarding.ROOMS[reps[b]]
+				if Boarding.deck_name(float(R5["y"][0])) != dk0: continue
+				var r5: Array = R5["r"]
+				for f5 in [Vector2(0.15, 0.5), Vector2(0.85, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.85)]:
+					var at5 := Vector3(lerpf(float(r5[0]), float(r5[1]), f5.x), float(R5["y"][0]) + 4.0, lerpf(float(r5[2]), float(r5[3]), f5.y))
+					if Boarding.room_at(at5) == "": continue
+					s.player.global_position = at5
+					s._stream_update(0.0, true)
+					for yi in 8:
+						s.player.rotation.y = yi * TAU / 8.0
+						s._update_camera(1.0, true)
+						cam_n += 1
+						var ck := Boarding.room_at(s.cam.global_position, 2.0)
+						if ck == "" or not s._stream_near.has(ck): cam_bad += 1
+			print("STREAMWALK camera in an undrawn room %d of %d" % [cam_bad, cam_n])
+			var fell: Array = []   # drop the mech in each room's middle and at its four quarters: does the floor hold it?
+			for b in reps:
+				var k := str(reps[b])
+				var R: Dictionary = Boarding.ROOMS[k]
+				if Boarding.deck_name(float(R["y"][0])) != dk0: continue
+				var r: Array = R["r"]
+				for f in [Vector2(0.5, 0.5), Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:
+					var at := Vector3(lerpf(float(r[0]), float(r[1]), f.x), float(R["y"][0]) + 4.0, lerpf(float(r[2]), float(r[3]), f.y))
+					if Boarding.room_at(at) == "": continue
+					s.player.global_position = at
+					if "vel" in s: s.vel = Vector3.ZERO
+					s._stream_update(0.0, true)
+					for _i in 30: await get_tree().physics_frame
+					if s.player.global_position.y < float(R["y"][0]) - 6.0: fell.append("%s(%s) at %s -> y %.0f" % [b, str(R.get("label", "")), str(Vector2(at.x, at.z).round()), s.player.global_position.y])
+			print("STREAMWALK fell through %d spots" % fell.size())
+			# v13.539 (owner: "mechs and a person ... they weren't walking, they were just sliding"): who moves without moving their legs?
+			var skels: Array = []
+			for sk in s.find_children("*", "Skeleton3D", true, false):
+				var sk3 := sk as Skeleton3D
+				if sk3.get_bone_count() < 5: continue
+				var top: Node = sk3
+				while top.get_parent() != null and top.get_parent() != s and not str(top.get_parent().name) in ["StationLife", "Guards", "Enemies"] and top.get_parent().get_parent() != s: top = top.get_parent()
+				skels.append([sk3, top])
+			var snap := func() -> Array:
+				var out: Array = []
+				for e in skels:
+					var sk3: Skeleton3D = e[0]
+					if not is_instance_valid(sk3): out.append(null); continue
+					var pose := PackedFloat32Array()
+					for bi in mini(sk3.get_bone_count(), 40): pose.append_array([sk3.get_bone_pose_rotation(bi).x, sk3.get_bone_pose_rotation(bi).y, sk3.get_bone_pose_rotation(bi).z])
+					out.append([sk3.global_position, pose])
+				return out
+			var tally2 := {}
+			for round_i in 4:
+				# go to a few rooms with life, watch 1 s
+				var a0: Array = snap.call()
+				await _wait(1.0)
+				var a1: Array = snap.call()
+				for i in skels.size():
+					if a0[i] == null or a1[i] == null: continue
+					var moved: float = (a0[i][0] as Vector3).distance_to(a1[i][0])
+					var dp := 0.0
+					var p0: PackedFloat32Array = a0[i][1]
+					var p1: PackedFloat32Array = a1[i][1]
+					for j in p0.size(): dp += absf(p0[j] - p1[j])
+					if moved > 3.0:
+						var nm := str((skels[i][1] as Node).name)
+						var key := nm.left(18) + (" SLIDE" if dp < 0.05 else " anim")
+						tally2[key] = int(tally2.get(key, 0)) + 1
+				var pk2: Array = reps.keys()
+				var rr2: Dictionary = Boarding.ROOMS[reps[pk2[(round_i * 7) % pk2.size()]]]
+				s.player.global_position = Vector3((float(rr2["r"][0]) + float(rr2["r"][1])) * 0.5, float(rr2["y"][0]) + 4.0, (float(rr2["r"][2]) + float(rr2["r"][3])) * 0.5)
+			print("STREAMWALK movers: ", tally2)
+			for d in hb_decks.call():
+				var dy := float(d[0])
+				var pick := ""
+				for b in reps:
+					var R3: Dictionary = Boarding.ROOMS[reps[b]]
+					if absf(float(R3["y"][0]) - dy) < 1.0 and not bool(R3.get("hex", false)) and str(R3.get("kind", "")) != "lift":
+						pick = str(reps[b])
+						break
+				if pick == "": continue
+				var R4: Dictionary = Boarding.ROOMS[pick]
+				var t0 := Time.get_ticks_msec()
+				s.player.global_position = Vector3((float(R4["r"][0]) + float(R4["r"][1])) * 0.5, dy + 4.0, (float(R4["r"][2]) + float(R4["r"][3])) * 0.5)
+				s._fleet_show_deck()
+				s._stream_update(0.0, true)
+				var t1 := Time.get_ticks_msec()
+				await _wait(2.0)
+				var vis := 0
+				for n0 in s._stream_nodes: if is_instance_valid(n0) and (n0 as Node3D).is_visible_in_tree(): vis += 1
+				var imp := s.find_children("Room_*", "Node3D", true, false).filter(func(n): return (n as Node3D).is_visible_in_tree()).size()
+				print("STREAMWALK deck %s: switch %d ms, pieces drawn %d, room models drawn %d, imp2 pending %d" % [str(d[1]), t1 - t0, vis, imp, Imp2Rooms._pending.size() if "_pending" in Imp2Rooms else -1])
+				await _capture("deck_" + str(d[1]).get_slice(" - ", 0).replace(" ", "_"))
+			for x in fell.slice(0, 20): print("STREAMWALK fell ", x)
+			for x in bad.slice(0, 15): print("STREAMWALK bad ", x)
+			get_tree().quit()
+			return
 		for look in ["now", "ps2", "ps1", "mgs"]:
 			if look != "now": s.set_retro(look)
 			await _wait(1.0)

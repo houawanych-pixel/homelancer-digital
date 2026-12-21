@@ -72,13 +72,19 @@ var _st_fast := false   # v13.227: a station (thousands of pieces): props only i
 var _room_props := {}
 func _fill(body: Color) -> void:
 	_st_fast = bool(Boarding.INFO.get("station", false))
+	# v13.539 (owner: "there was a lot of tables and desks everywhere, I didn't think it needed all that"): a room cut into
+	# box pieces gets its props once (on its name piece), and a room built from a furnished kit model gets none
+	var reps := ShipMap3D.room_reps(Boarding.ROOMS)
+	var kitted := {}
+	for k in Boarding.ROOMS: if (Boarding.ROOMS[k] as Dictionary).has("glb"): kitted[ShipMap3D.room_base(str(k))] = true
 	for k in Boarding.ROOMS:
 		var R: Dictionary = Boarding.ROOMS[k]
 		if str(R.get("label", "")) == "CORRIDOR" or bool(R.get("hex", false)): continue
+		if ShipMap3D.is_piece(str(k), reps) or kitted.has(ShipMap3D.room_base(str(k))): continue
 		if _st_fast and (bool(R.get("conn", false)) or bool(R.get("flow", false))): continue
 		var r: Array = R["r"]
 		var area := (float(r[1]) - float(r[0])) * (float(r[3]) - float(r[2]))
-		var n := clampi(int(area / 9000.0), 3, 8)
+		var n := clampi(int(area / 9000.0), 3, 8) if not ShipMap3D.room_base(str(k)) != str(k) else clampi(int(area / 9000.0), 1, 3)   # (v13.539: a cut room: 1-3)
 		if str(k) == "reactor" and Boarding.KIND != "hub": n = 0   # (a battleship's reactor hall stays clear)
 		for i in n:
 			var p := _free_spot(str(k), 40.0)

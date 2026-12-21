@@ -28,10 +28,10 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.538"
+const VERSION := "v13.539"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
-const STREAM_DOOR_STEPS := 1   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
+const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
 const STATION_STREAM_R := 450.0   # v13.233: a station draws the rooms joined to yours out to this far (m); the rest is hidden
 const STATION_DOOR_SPEED := 0.7   # v13.233: station doors open in ~1.4 s (ships 0.6 s), time for the next rooms to show
 const STATION_SHIP_DECK := {"st3d_veranthos_customs": "res://assets/holodeck/station_liberty_v2.json", "HL_Station_Imperium_Capital_retopo": "res://assets/holodeck/station_malachar.json", "HL_Station_Covenant_Capital_retopo": "res://assets/holodeck/station_sepheron.json", "HL_Station_Liberator_Capital_retopo": "res://assets/holodeck/station_vantara.json", "HL_Station_Savagers_Capital_retopo": "res://assets/holodeck/station_raptian_major.json", "HL_Station_Solarion_Capital_retopo": "res://assets/holodeck/station_synthari_capital.json", "st3d_veranthos_senate": "res://assets/holodeck/station_veranthos.json", "st3d_aurelion_citadel": "res://assets/holodeck/station_aurelion.json", "st3d_veranthos_summit": "res://assets/holodeck/station_dreadholm.json"}

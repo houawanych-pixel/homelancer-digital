@@ -2948,6 +2948,7 @@ static func _box_dist(r: Array, p: Vector3) -> float:
 	var dz := maxf(0.0, maxf(float(r[2]) - p.z, p.z - float(r[3])))
 	return sqrt(dx * dx + dz * dz)
 
+var _stream_near := {}   # v13.539: the rooms drawn right now (the camera never goes into one that isn't)
 func _stream_update(dt: float, now := false) -> void:
 	if _stream_nodes.is_empty() or not is_instance_valid(player): return
 	_stream_t -= dt
@@ -3010,6 +3011,7 @@ func _stream_update(dt: float, now := false) -> void:
 		if on: shown += 1
 	stream_shown = shown
 	stream_rooms = near.size()
+	_stream_near = near
 
 func _fleet_show_deck(both := false) -> void:
 	var here := Boarding.deck_name(Boarding.deck_y(player.global_position))
@@ -14154,7 +14156,10 @@ func _cam_clip(rel: Vector3) -> Vector3:
 		for i in range(1, nb + 1):
 			var kb := float(i) / float(nb)
 			var pb := pivot + seg * kb
-			if not Boarding.inside(pb, 2.0) or pb.y > Boarding.roof_at(pb) - 2.0 or pb.y < Boarding.floor_at(pb) + 1.0:
+			# v13.539 (owner: the screen went empty, only the buttons): the camera slid through a wall into a room that
+			# isn't drawn. It now stops before any room that isn't drawn, the same as at the hull.
+			var kr := Boarding.room_at(pb, 2.0)
+			if kr == "" or (not _stream_near.is_empty() and not _stream_near.has(kr)) or pb.y > Boarding.roof_at(pb) - 2.0 or pb.y < Boarding.floor_at(pb) + 1.0:
 				f = minf(f, maxf(0.0, kb - 1.0 / float(nb)))
 				break
 	elif in_belt_region(c) or in_belt_region(pivot):
