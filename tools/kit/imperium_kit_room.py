@@ -32,6 +32,7 @@ TRIM = os.path.join(HERE, "imperium_trim")
 CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
 MECH_BAYS = False    # v13.557 (owner: the black frames with red lights "look like doors when they're not ... not necessary")
+FLOOR_CLUTTER = False   # v13.559 (owner: "little boxes with the red things all over the ground ... not necessary"): no parking pads, crates or wall consoles in the mech halls
 LIGHT_EVERY = 3      # v13.556 (owner: "too many lights on top"): a light panel in every third bay between the beams
 FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
@@ -581,7 +582,7 @@ def build(room, doors_all, deck):
                 for j in range(n):
                     k = a0 + (a1 - a0) * (j + 0.5) / n
                     if MECH_BAYS and (abs(k - (a0 + a1) / 2) > 9 or n == 1): mech_bay(M, k, H)
-        if big:   # parking pads down the middle: hazard-edged squares with a lit number plate
+        if big and FLOOR_CLUTTER:   # parking pads down the middle: hazard-edged squares with a lit number plate
             core = poly.buffer(-16.0, join_style=2)
             gx = mnx + 14.0
             while gx < mxx - 14.0:
@@ -593,7 +594,7 @@ def build(room, doors_all, deck):
                         box(Matrix.Translation((gx, gy - 5.0, 0)), -1.0, 1.0, -0.2, 0.2, 0.0, 0.03, M_RED, 0.0, "floor")
                     gy += 22.0
                 gx += 22.0
-        for M, a0, a1 in long_edges[4:10]:
+        for M, a0, a1 in (long_edges[4:10] if FLOOR_CLUTTER else []):
             crates(M, a0 + 0.8, 2, 0.6, 1.8)
             if a1 - a0 > 7: console(M, a1 - 3.0, a1 - 1.0)
     elif kind == "core":
