@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.541"
+const VERSION := "v13.542"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3996,3 +3996,13 @@ const WALL_SHEET_SIZE := 42.0
 ## v13.541 (owner: "the pilot rooms are tall narrow areas, that's bad ship design"): a pilot room's ceiling comes down to
 ## people height (the Imperium Capital's were 30-42 u = 8-11 pilots tall)
 const PILOT_CEIL_H := 12.0
+
+## v13.542 (owner: "the whole wall should just be this small section"; "the floor continually disappears"): pieces cut
+## from the owner's sheet, each laid where it belongs (assets/holodeck/panels/hl_panel.gdshader)
+const PANEL_WALL := "res://assets/holodeck/panels/hl_wall_panel_A.jpg"     # his crop: one wall panel, yellow kick strip
+const PANEL_FLOOR := "res://assets/holodeck/panels/hl_floor_plate_G.jpg"   # the hatch plate: deck plating
+const PANEL_CEIL := "res://assets/holodeck/panels/hl_ceiling_truss_C.jpg"  # the truss strip
+const PANEL_BAND_MECH := 34.0    # one wall band in mech rooms (5 bands to a 170 u deck)
+const PANEL_BAND_PILOT := 12.0   # pilot rooms: one band, floor to the people-height ceiling
+const PANEL_FLOOR_TILE := 22.0
+const PANEL_CEIL_TILE := 30.0

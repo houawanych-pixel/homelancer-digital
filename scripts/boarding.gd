@@ -1189,6 +1189,23 @@ const PANEL_STYLE := {
 	"Solarion": ["chevron", Color(0.6, 0.55, 0.45), Color(0.95, 0.8, 0.35)],
 	"Kaijurai": ["scales", Color(0.4, 0.3, 0.3), Color(0.8, 0.25, 0.2)],
 }
+static var _piece_mats := {}
+## v13.542: "wall" / "wall_pilot" / "floor" / "ceiling", from the pieces cut out of the owner's sheet
+static func piece_mat(kind: String) -> ShaderMaterial:
+	if _piece_mats.has(kind): return _piece_mats[kind]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/holodeck/panels/hl_panel.gdshader")
+	var path: String = {"wall": Data.PANEL_WALL, "wall_pilot": Data.PANEL_WALL, "floor": Data.PANEL_FLOOR, "ceiling": Data.PANEL_CEIL}[kind]
+	var t: Texture2D = load(path)
+	m.set_shader_parameter("tex", t)
+	m.set_shader_parameter("aspect", float(t.get_width()) / float(t.get_height()))
+	m.set_shader_parameter("mode", 0 if kind.begins_with("wall") else (1 if kind == "floor" else 2))
+	m.set_shader_parameter("band_h", Data.PANEL_BAND_PILOT if kind == "wall_pilot" else Data.PANEL_BAND_MECH)
+	m.set_shader_parameter("tile", Data.PANEL_FLOOR_TILE if kind == "floor" else Data.PANEL_CEIL_TILE)
+	m.set_shader_parameter("tint", Color(0.55, 0.56, 0.6) if kind == "floor" else (Color(0.6, 0.6, 0.63) if kind == "ceiling" else Color(0.95, 0.95, 0.95)))
+	_piece_mats[kind] = m
+	return m
+
 static var _sheet_mats := {}
 ## v13.541: the owner's panel sheet, laid on in world space from every side (ceilings a shade darker)
 static func sheet_mat(ceiling := false) -> StandardMaterial3D:
@@ -1207,7 +1224,7 @@ static func sheet_mat(ceiling := false) -> StandardMaterial3D:
 
 static var _panel_tex := {}
 static func panel_mat(fac: String, floor_: bool) -> StandardMaterial3D:
-	if not floor_ and Data.WALL_SHEET != "" and ResourceLoader.exists(Data.WALL_SHEET): return sheet_mat()   # v13.541
+	if not floor_ and Data.WALL_SHEET != "" and ResourceLoader.exists(Data.WALL_SHEET): return sheet_mat()   # v13.541 (v13.542: build's walls use piece_mat)
 	var st: Array = PANEL_STYLE.get(fac, ["plates", Color(0.5, 0.5, 0.52), Color(0.4, 0.75, 1.0)])
 	var key := "%s|%s" % [st[0], floor_]
 	key = "%s|%s" % [fac, floor_]
@@ -1303,7 +1320,7 @@ static var KIT := false   # v13.398: this deck is dressed with the Kenney statio
 static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 	var boxes: Array = []
 	_segs_out = []
-	var wall_m := (grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)) if not ResourceLoader.exists(Data.WALL_SHEET) else sheet_mat()   # v13.541: the owner's panels everywhere
+	var wall_m: Material = (grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)) if not ResourceLoader.exists(Data.WALL_SHEET) else piece_mat("wall")   # v13.541/542: the owner's wall panel everywhere
 	var deck_m := grey(Color(0.36, 0.37, 0.4)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, true)
 	var roof_m := grey(Color(0.22, 0.23, 0.26))
 	var trim := ShipFactory.mat(tint.lerp(Color(0.3, 0.8, 1.0), 0.5) * 0.55, true)   # (a dim coloured glow: pure white strips glared)
@@ -1365,7 +1382,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				var pm := BoxMesh.new()
 				pm.size = Vector3(x1 - x0, 1.0, z1 - z0)
 				cm.mesh = pm
-				cm.material_override = sheet_mat(true)
+				cm.material_override = piece_mat("ceiling")
 				cm.position = Vector3((x0 + x1) * 0.5, ylo + h + 0.5, (z0 + z1) * 0.5)
 				cm.name = "LowCeiling"
 				cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -88,10 +88,11 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 	_dress(n)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):   # v13.541 (owner: "wall panels no good. Use this panels")
 		var nm := str(mi.name).to_lower()
-		if nm.begins_with("walls"): (mi as MeshInstance3D).material_override = Boarding.sheet_mat()
+		if nm.begins_with("walls"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("wall_pilot" if bool(R.get("pilot", false)) else "wall")   # v13.542: his panel piece
+		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif nm.begins_with("ceiling"):
 			if bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # (the people-height ceiling replaces it)
-			else: (mi as MeshInstance3D).material_override = Boarding.sheet_mat(true)
+			else: (mi as MeshInstance3D).material_override = Boarding.piece_mat("ceiling")
 	root.add_child(n)
 	placed += 1
 
