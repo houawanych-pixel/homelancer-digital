@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.546"
+const VERSION := "v13.547"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -4014,4 +4014,5 @@ const PANEL_DOOR := "res://assets/holodeck/panels/hl_door_hatch.jpg"   # the dou
 ## v13.544: the loading icon's picture (the owner may draw one; "" = the built-in cyan spinner)
 const LOADING_ICON := ""
 ## v13.546: the owner's manga sheets shown behind the loading line (one at random per load)
-const LOADING_ART := ["res://assets/ui/loading/manga_01.jpg", "res://assets/ui/loading/manga_02.jpg", "res://assets/ui/loading/manga_03.jpg"]
+const LOADING_ART := ["res://assets/ui/loading/manga_01.jpg", "res://assets/ui/loading/manga_02.jpg", "res://assets/ui/loading/manga_03.jpg", "res://assets/ui/loading/manga_04.jpg", "res://assets/ui/loading/manga_05.jpg", "res://assets/ui/loading/manga_06.jpg", "res://assets/ui/loading/manga_07.jpg", "res://assets/ui/loading/manga_08.jpg", "res://assets/ui/loading/manga_09.jpg", "res://assets/ui/loading/manga_10.jpg", "res://assets/ui/loading/manga_11.jpg", "res://assets/ui/loading/manga_12.jpg"]
+const LOADING_ART_SECS := 15.0   # v13.547 (owner: "randomly shuffle through the images ... maybe fifteen seconds")

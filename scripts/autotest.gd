@@ -3581,7 +3581,7 @@ func _run() -> void:
 			await _until(func(): return str(main.fx.sub) != "", 30.0)
 			await _wait(0.4)
 			await _capture("loading_a")
-			await _wait(0.35)
+			await _wait(15.6)
 			await _capture("loading_b")
 			print("LOADSHOT sub: ", main.fx.sub)
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)

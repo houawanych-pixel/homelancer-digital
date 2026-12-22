@@ -10,6 +10,9 @@ var caption := ""
 var sub := ""
 var _load_caption := ""
 var _load_tex: Texture2D
+var _load_prev: Texture2D
+var _load_since := -100.0
+var _load_bag: Array = []
 var t := 0.0
 var font: Font = ThemeDB.fallback_font
 var streaks: Array = []
@@ -531,18 +534,29 @@ func _draw() -> void:
 	if caption != "" and sub != "" and Data.LOADING_ART.size() > 0:
 		# v13.546 (owner: "instead of looking at a black screen ... a couple of random manga pictures ... suspense of
 		# what can happen"): one of his manga sheets behind the loading line, a new one each load
-		if _load_caption != caption:
+		# v13.547: shuffled, a new sheet every LOADING_ART_SECS with a 1 s cross-fade, no repeat until all were shown
+		if _load_caption != caption or (t - _load_since) >= Data.LOADING_ART_SECS:
 			_load_caption = caption
-			_load_tex = load(Data.LOADING_ART[randi() % Data.LOADING_ART.size()])
-		if _load_tex != null:
-			var ts := _load_tex.get_size()
+			_load_prev = _load_tex
+			if _load_bag.is_empty():
+				_load_bag = Data.LOADING_ART.duplicate()
+				_load_bag.shuffle()
+			_load_tex = load(_load_bag.pop_back())
+			_load_since = t
+		var aa := clampf(maxf(fade, clouds) * 1.5, 0.0, 1.0)
+		var mix := clampf((t - _load_since) / 1.0, 0.0, 1.0)
+		for pair in [[_load_prev, aa * (1.0 - mix)], [_load_tex, aa * (mix if _load_prev != null else 1.0)]]:
+			var tx: Texture2D = pair[0]
+			if tx == null or float(pair[1]) <= 0.0: continue
+			var ts := tx.get_size()
 			var k := maxf(S.x / ts.x, S.y / ts.y)
 			var sz := ts * k
-			var aa := clampf(maxf(fade, clouds) * 1.5, 0.0, 1.0)
-			draw_texture_rect(_load_tex, Rect2((S - sz) * 0.5, sz), false, Color(1, 1, 1, aa))
+			draw_texture_rect(tx, Rect2((S - sz) * 0.5, sz), false, Color(1, 1, 1, float(pair[1])))
+		if _load_tex != null:
 			draw_rect(Rect2(Vector2(0, c.y - 60), Vector2(S.x, 160)), Color(0, 0, 0, 0.62 * aa))   # a dark band so the words and the spinner read
 	elif sub == "":
 		_load_caption = ""
+		_load_prev = null
 	if caption != "":
 		var a2 := clampf(maxf(maxf(fade, warp), maxf(clouds, heat)) * 1.5, 0.0, 1.0)
 		draw_string_outline(font, Vector2(0, c.y - 6), caption, HORIZONTAL_ALIGNMENT_CENTER, S.x, 38, 6, Color(0, 0, 0, a2 * 0.8))
