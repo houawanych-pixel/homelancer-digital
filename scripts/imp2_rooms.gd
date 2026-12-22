@@ -93,7 +93,7 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 		if nm.begins_with("walls"):   # v13.542: his panel piece; v13.543: one panel floor to ceiling
 			var wb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb() if (mi as Node3D).is_inside_tree() else n.transform * (mi as MeshInstance3D).get_aabb()
 			var wh := Data.PILOT_CEIL_H if bool(R.get("low_ceil", false)) else wb.size.y
-			(mi as MeshInstance3D).material_override = Boarding.piece_mat("wall", maxf(wh, 6.0))
+			(mi as MeshInstance3D).material_override = Boarding.piece_mat("wall" if bool(R.get("low_ceil", false)) else "wall_uv", maxf(wh, 6.0))
 		elif nm.begins_with("doors"):   # v13.543 (owner: "don't we have door images?"): the hatch, one per door height
 			var db: AABB = n.transform * (mi as MeshInstance3D).get_aabb()
 			(mi as MeshInstance3D).material_override = Boarding.piece_mat("door", maxf(db.size.y, 6.0))

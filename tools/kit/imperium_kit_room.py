@@ -29,6 +29,8 @@ RENDER = "--render" in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
+CEILING_BEAMS = False
+FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
 
 # ---------------------------------------------------------------- materials (as the lobby)
@@ -110,6 +112,16 @@ def uv_box(ob, M, a0, a1, z0, z1, rect, tile=None):
             uvl.data[li].uv = uv(rect, fu, fv) if front else uv(TR_DARK, 0.5, 0.5)
 
 
+def uv_arc(ob, M, s0, H):
+    """v13.548: UV = (distance along the whole outline, height) / room height, so the panel art runs on round a curve
+    without a jump at each piece (the game's panel shader reads it on the room models)"""
+    me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
+    for f in me.polygons:
+        for li in f.loop_indices:
+            co = Mi @ me.vertices[me.loops[li].vertex_index].co
+            uvl.data[li].uv = ((s0 + co.x) / H, co.z / H)
+
+
 # ---------------------------------------------------------------- geometry helpers (as the lobby)
 COLL = {}
 def coll(name):
@@ -177,6 +189,8 @@ def slab(poly, z0, z1, m, cname):
         ext = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
         bmesh.ops.translate(bm, vec=Vector((0, 0, z0 - z1)), verts=[e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    elif z1 < z0:   # v13.548: a ceiling (z1 under z0) is one sheet that faces DOWN into the room (it faced up: unseen, a black sky)
+        for f in bm.faces: f.normal_flip()
     return finish(bm, "slab", m, 0.0, cname)
 
 
@@ -391,20 +405,43 @@ def build(room, doors_all, deck):
              (12.75 * zs, 13.2 * zs, M_TRIM, 0.16), (13.25 * zs, H - 0.6, M_PANEL, 0.10), (H - 0.55, H, M_TRIM, 0.16)]
     pitch = max(4.5, H * 0.32)
     long_edges = []
+    # v13.548 (owner: "tons of little ridges or ripples in the wall ... when they come so close together it should just
+    # be either flat or rounded"): a pillar only stands at a real corner (the wall turns > 25 deg) or at the pitch along
+    # a long straight run; at a gentle bend (a curve's pieces) nothing stands and the panels run on without a gap
+    def _turn(v):
+        a, b, c = OUT_[v - 1], OUT_[v], OUT_[(v + 1) % len(OUT_)]
+        u1 = (b[0] - a[0], b[1] - a[1]); u2 = (c[0] - b[0], c[1] - b[1])
+        n1 = math.hypot(*u1) or 1.0; n2 = math.hypot(*u2) or 1.0
+        return math.degrees(math.acos(max(-1.0, min(1.0, (u1[0] * u2[0] + u1[1] * u2[1]) / (n1 * n2)))))
+    sharp = [_turn(v) > 25.0 for v in range(len(OUT_))]
+    arc = 0.0
+    WT = 0.01 if FLAT_WALLS else 0.3   # v13.548: a skin, so no end caps stick out between the pieces of a curve (the game's collision is its own)
     for i, (p0, p1) in enumerate(edges):
         M = frame(p0, p1); L = math.dist(p0, p1); op = ops[i]
+        sh0, sh1 = sharp[i], sharp[(i + 1) % len(OUT_)]
         # wall body (0.3 m: the neighbour owns the other half), open at the doors
         cuts = [0.0]
         for c, w, h, kd in sorted(op):
-            box(M, c - w / 2, c + w / 2, -0.3, 0.0, h, H, M_METAL, 0.0, "walls")
+            ob = box(M, c - w / 2, c + w / 2, -WT, 0.0, h, H, M_METAL, 0.0, "walls")
+            if FLAT_WALLS: uv_arc(ob, M, arc, H)
             cuts += [c - w / 2, c + w / 2]
         cuts.append(L)
         for a0, a1 in zip(cuts[0::2], cuts[1::2]):
-            if a1 - a0 > 0.01: box(M, a0, a1, -0.3, 0.0, 0, H, M_METAL, 0.0, "walls")
+            if a1 - a0 > 0.01:
+                ob = box(M, a0, a1, -WT, 0.0, 0, H, M_METAL, 0.0, "walls")
+                if FLAT_WALLS: uv_arc(ob, M, arc, H)
+        arc += L
+        if FLAT_WALLS:
+            for c, w, h, kd in op: door_frame(M, c, w, h, kd)
+            for f0, f1 in zip(([0.0] + sorted(x for c, w, h, kd in op for x in (c - w / 2 - 1.0, c + w / 2 + 1.0)))[0::2],
+                              (sorted(x for c, w, h, kd in op for x in (c - w / 2 - 1.0, c + w / 2 + 1.0)) + [L])[0::2]):
+                if f1 - f0 > 3.0: long_edges.append((M, f0 + 0.8, f1 - 0.8))
+            continue
         stations = [0.0, L]
         n = max(1, round(L / pitch))
         for k in range(1, n): stations.append(L * k / n)
         stations = [s for s in stations if all(abs(s - c) > w / 2 + 1.5 for c, w, h, kd in op) or s in (0.0, L)]
+        if L < pitch * 0.8: stations = [st for st in stations if st in (0.0, L)]   # (a short piece: no pillars along it)
         dspan = [(max(0.0, c - w / 2 - 1.0), min(L, c + w / 2 + 1.0)) for c, w, h, kd in op]
         for da0, da1 in dspan: stations += [da0, da1]
         stations = sorted(set(round(s, 3) for s in stations if -0.01 <= s <= L + 0.01))
@@ -418,8 +455,10 @@ def build(room, doors_all, deck):
                 if z1 <= top: continue
                 zz0 = max(z0, top)
                 rect = TR_VENT if z1 <= 0.75 else (TR_PANEL[int(abs(a0) * 3 + zz0) % 3] if mm is M_PANEL else TR_CLAMP)
-                ob = box(M, a0 + 0.45, a1 - 0.45, 0.0, dd, zz0, z1, M_SHEET, 0.0, "walls")
-                uv_box(ob, M, a0 + 0.45, a1 - 0.45, zz0, z1, rect)
+                m0 = 0.0 if (abs(a0) < 0.02 and not sh0) else 0.45   # (no gap where a bend just carries on)
+                m1 = 0.0 if (abs(a1 - L) < 0.02 and not sh1) else 0.45
+                ob = box(M, a0 + m0, a1 - m1, 0.0, dd, zz0, z1, M_SHEET, 0.0, "walls")
+                uv_box(ob, M, a0 + m0, a1 - m1, zz0, z1, rect)
             if not door and a1 - a0 > 2.0:
                 box(M, (a0 + a1) / 2 - 0.5, (a0 + a1) / 2 + 0.5, 0.0, 0.3, 9.6 * zs, 9.9 * zs, M_WARM, 0.02, "walls")
         free = [0.0]
@@ -428,6 +467,8 @@ def build(room, doors_all, deck):
         for f0, f1 in zip(free[0::2], free[1::2]):
             if f1 - f0 > 3.0: long_edges.append((M, f0 + 0.8, f1 - 0.8))
         for s in stations:
+            if (abs(s) < 0.02 and not sh0) or (abs(s - L) < 0.02 and not sh1): continue   # v13.548: no pillar at a gentle bend
+            if abs(s - L) < 0.02 and sh1: continue   # (a corner's pillar is placed once, by the edge that starts there)
             prism([(-0.55, 0), (0.55, 0), (0.55, H), (-0.55, H)], 0.0, 0.42, M_METAL, 0.12, "walls", M @ Matrix.Translation((s, 0, 0)), "az")
             box(M, s - 0.09, s + 0.09, 0.42, 0.5, 3.0 * zs, 9.0 * zs, M_RED, 0.0, "walls")
             box(M, s - 0.09, s + 0.09, 0.42, 0.5, 14.5 * zs, 18.5 * zs, M_RED, 0.0, "walls")
@@ -437,6 +478,7 @@ def build(room, doors_all, deck):
     step = max(4.0, H * 0.25)
     t = (mny if across_x else mnx) + step / 2
     stop = mxy if across_x else mxx
+    if not CEILING_BEAMS: t = stop   # v13.548 (owner: "the ceiling has so many beams ... a complete waste of memory; the artwork should stand for itself on the ceilings")
     while t < stop:
         cut = LineString([(mnx - 1, t), (mxx + 1, t)] if across_x else [(t, mny - 1), (t, mxy + 1)]).intersection(poly)
         for g in (getattr(cut, "geoms", None) or [cut]):
@@ -458,10 +500,12 @@ def build(room, doors_all, deck):
     if kind == "mech":
         cz = 0.66 * H
         door_keep = unary_union([Point(e[0] @ Vector((c, 0, 0)) if False else (0, 0)).buffer(0) for e in []] or [Polygon()])
-        ring = poly.difference(poly.buffer(-3.0, join_style=2))
+        # v13.548 (owner: "pointless to have a red stairway running across the top ... no building or facility in the
+        # world is doing that"): no catwalk / red rail round the walls any more
+        ring = Polygon() if True else poly.difference(poly.buffer(-3.0, join_style=2))
         for g in (getattr(ring, "geoms", None) or [ring]):
             if g.area > 1: slab(g, cz - 0.45, cz, M_TRIM, "catwalk")
-        rail = poly.buffer(-3.0, join_style=2)
+        rail = Polygon() if True else poly.buffer(-3.0, join_style=2)
         for g in (getattr(rail, "geoms", None) or [rail]):
             if g.is_empty: continue
             pts = list(g.exterior.coords)

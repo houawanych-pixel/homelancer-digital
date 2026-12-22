@@ -13255,6 +13255,7 @@ func _merge_static(root: Node3D, built: Dictionary) -> int:
 		if not (c is MeshInstance3D) or keep.has(c) or c == path or c.get_child_count() > 0: continue
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or not mi.visible or mi.material_override == null: continue
+		if mi.is_queued_for_deletion(): continue   # v13.548: a piece the build already dropped (the v2 rooms' bare walls: their stair-stepped slabs came back merged, the owner's "ripples")
 		var key = mi.material_override
 		if Boarding.STACKED:   # v13.188: one merged mesh per material PER DECK (a ship / station with floors draws only your deck)
 			key = [mi.material_override, Boarding.deck_of_piece((mi.global_transform * mi.get_aabb()).get_center().y if mi.is_inside_tree() else mi.position.y)]

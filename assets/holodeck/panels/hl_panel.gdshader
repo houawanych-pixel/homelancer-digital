@@ -11,6 +11,7 @@ uniform sampler2D alt3 : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform int alts = 0;            // how many alt panels are set
 uniform float alt_chance = 0.3;  // share of panels that are an alt
 uniform int mode = 0;            // 0 wall, 1 floor, 2 ceiling
+uniform bool use_uv = false;     // v13.548: wall reads the model's own UV (distance along the wall, height) / wall height
 uniform float band_h = 34.0;     // wall: height of one panel band (world units)
 uniform float aspect = 1.95;     // the piece's width / height
 uniform float tile = 24.0;       // floor / ceiling: one piece's width in world units
@@ -28,16 +29,21 @@ void vertex() {
 void fragment() {
 	vec2 uv;
 	if (mode == 0) {
-		float along = abs(wnrm.x) > abs(wnrm.z) ? wpos.z : wpos.x;
+		// v13.548: along the wall's own direction at any angle (an angled or curved wall no longer flips axis and streaks)
+		vec3 fn = normalize(cross(dFdx(wpos), dFdy(wpos)));   // the face's true normal (some built walls carry smoothed ones)
+		vec2 nxz = fn.xz;
+		float along = length(nxz) > 0.2 ? dot(wpos.xz, normalize(vec2(-nxz.y, nxz.x))) : wpos.x;
 		float above = wpos.y - floor((wpos.y + 2.0) / deck_step) * deck_step;
 		uv = vec2(along / (band_h * aspect), 1.0 - fract(above / band_h));
+		if (use_uv) uv = vec2(UV.x / aspect, clamp(UV.y, 0.002, 0.998));
 	} else {
 		uv = vec2(wpos.x / (tile * aspect), wpos.z / tile);
 	}
 	vec3 c = texture(tex, uv).rgb;
 	if (mode == 0 && alts > 0) {
 		float col = floor(uv.x);
-		float face = abs(wnrm.x) > abs(wnrm.z) ? floor(wpos.x / 7.0) : floor(wpos.z / 7.0);
+		vec3 fn2 = normalize(cross(dFdx(wpos), dFdy(wpos)));
+		float face = use_uv ? 0.0 : floor(dot(wpos.xz, normalize(fn2.xz + vec2(0.0001))) / 7.0);
 		float r = fract(sin(col * 12.9898 + face * 78.233 + floor(wpos.y / deck_step) * 37.719) * 43758.5453);
 		if (r < alt_chance) {
 			int pick = int(floor(r / alt_chance * float(alts)));

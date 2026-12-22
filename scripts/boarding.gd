@@ -1199,7 +1199,7 @@ static func piece_mat(kind: String, band := 0.0) -> ShaderMaterial:
 	if _piece_mats.has(ck): return _piece_mats[ck]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/holodeck/panels/hl_panel.gdshader")
-	var path: String = {"wall": Data.PANEL_WALL, "wall_pilot": Data.PANEL_WALL, "floor": Data.PANEL_FLOOR, "ceiling": Data.PANEL_CEIL, "door": Data.PANEL_DOOR}[kind]
+	var path: String = {"wall": Data.PANEL_WALL, "wall_uv": Data.PANEL_WALL, "wall_pilot": Data.PANEL_WALL, "floor": Data.PANEL_FLOOR, "ceiling": Data.PANEL_CEIL, "door": Data.PANEL_DOOR}[kind]
 	var t: Texture2D = load(path)
 	m.set_shader_parameter("tex", t)
 	m.set_shader_parameter("aspect", float(t.get_width()) / float(t.get_height()))
@@ -1216,6 +1216,7 @@ static func piece_mat(kind: String, band := 0.0) -> ShaderMaterial:
 	m.set_shader_parameter("tile", Data.PANEL_FLOOR_TILE if kind == "floor" else Data.PANEL_CEIL_TILE)
 	m.set_shader_parameter("tint", Color(0.72, 0.73, 0.76) if kind == "floor" else (Color(0.6, 0.6, 0.63) if kind == "ceiling" else Color(0.95, 0.95, 0.95)))
 	if band > 0.0: m.set_shader_parameter("band_h", band)
+	m.set_shader_parameter("use_uv", kind == "wall_uv")   # v13.548: room models carry the run of the wall in their UV
 	_piece_mats[ck] = m
 	return m
 

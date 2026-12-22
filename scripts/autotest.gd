@@ -3647,13 +3647,37 @@ func _run() -> void:
 				s.add_child(tc)
 				tc.far = 3000.0
 				tc.global_position = s.player.global_position + Vector3(0, float(OS.get_environment("HL_LOOKH")) if OS.get_environment("HL_LOOKH") != "" else 40.0, 0)
-				tc.look_at(tc.global_position + (Vector3(1, -0.15, 0.3) if OS.get_environment("HL_LOOKDX") == "" else Vector3(-1, -0.1, 0.25)))
+				tc.look_at(tc.global_position + (Vector3(1, -0.15, 0.3) if OS.get_environment("HL_LOOKDX") == "" else Vector3(-1, -0.1, 0.25)) + Vector3(0, float(OS.get_environment("HL_LOOKUP")) if OS.get_environment("HL_LOOKUP") != "" else 0.0, 0))
 				tc.current = true
 				await _wait(0.5)
 				await _capture("lookcam_walls_on")
+				if OS.get_environment("HL_LOOKWHO") != "":   # v13.548: which pieces own the walls round the camera
+					var who := {}
+					for mi in s.find_children("*", "MeshInstance3D", true, false):
+						if not (mi as Node3D).is_visible_in_tree() or not ((mi as MeshInstance3D).material_override is ShaderMaterial): continue
+						var gb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+						if gb.get_center().distance_to(tc.global_position) > 160.0: continue
+						var nd: Node = mi
+						while nd != null and not nd.has_meta("room"): nd = nd.get_parent()
+						var rk: String = str(nd.get_meta("room")) if nd != null else "?"
+						var RR: Dictionary = Boarding.ROOMS.get(rk, {})
+						var tag := "%s v2=%s %s mode %s size %s" % [rk, str(RR.has("v2")), str(mi.name).left(12), str(((mi as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("mode")), str(gb.size.round())]
+						who[tag] = int(who.get(tag, 0)) + 1
+					for t2 in who: print("LOOKWHO ", t2, " x", who[t2])
+					for mi in s.find_children("*", "MeshInstance3D", true, false):
+						if not (mi as Node3D).is_visible_in_tree(): continue
+						var gb2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+						if not gb2.grow(40.0).has_point(tc.global_position): continue
+						var mo2 = (mi as MeshInstance3D).material_override
+						print("LOOKAROUND %s parent %s mat %s size %s" % [str(mi.get_path()).right(70), str(mi.get_parent().name), str(mo2.resource_path if mo2 != null and mo2.resource_path != "" else (mo2.get_class() if mo2 != null else "none")), str(gb2.size.round())])
+						if gb2.size.y > 100.0 and gb2.size.z < 10.0: print("LOOKSLAB room %s v2 %s metas %s mode %s band %s mesh %s" % [str(mi.get_meta("room", "")), str((Boarding.ROOMS.get(str(mi.get_meta("room", "")), {}) as Dictionary).has("v2")), str(mi.get_meta_list()), str((mo2 as ShaderMaterial).get_shader_parameter("mode")) if mo2 is ShaderMaterial else "-", str((mo2 as ShaderMaterial).get_shader_parameter("band_h")) if mo2 is ShaderMaterial else "-", (mi as MeshInstance3D).mesh.get_class()])
 				for mi in (rn as Node).find_children("walls*", "MeshInstance3D", true, false): (mi as Node3D).visible = false
 				await _wait(0.3)
 				await _capture("lookcam_walls_off")
+				for mi in (rn as Node).find_children("*", "MeshInstance3D", true, false):
+					if not str(mi.name).begins_with("floor"): (mi as Node3D).visible = false
+				await _wait(0.3)
+				await _capture("lookcam_model_off")   # v13.548: only the floor left: what else stands there
 				get_tree().quit()
 				return
 			for t in 4:
