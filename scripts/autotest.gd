@@ -3597,6 +3597,15 @@ func _run() -> void:
 		print("GFX props %d crew %d" % [s.life.props.size() if is_instance_valid(s.life) and "props" in s.life else -1, s.life.civs.size() if is_instance_valid(s.life) else -1])
 		if OS.get_environment("HL_LOOKROOM") != "":   # v13.541: stand in a room and look round it (4 turns)
 			var lk := OS.get_environment("HL_LOOKROOM")
+			if lk.begins_with("deck:"):   # v13.552: the biggest open room whose model is on that deck
+				var best := -1.0
+				for k2 in Boarding.ROOMS:
+					var R2: Dictionary = Boarding.ROOMS[k2]
+					if not R2.has("glb") or bool(R2.get("pilot", false)) or not str(R2["glb"]).contains("/" + lk.substr(5) + "/"): continue
+					var rr: Array = R2.get("r", [0, 0, 0, 0])
+					var ar: float = absf((float(rr[1]) - float(rr[0])) * (float(rr[3]) - float(rr[2])))
+					if ar > best: best = ar; lk = k2
+				print("LOOKROOM deck pick ", lk)
 			var RL: Dictionary = Boarding.ROOMS[lk]
 			if bool(RL.get("pilot", false)):
 				main._on_hud("eject")
