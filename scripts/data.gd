@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.555"
+const VERSION := "v13.556"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -4014,9 +4014,9 @@ const PANEL_DOOR := "res://assets/holodeck/panels/hl_door_hatch.jpg"   # the dou
 # ceiling tiles (3 x 3); his 4 doors, one picked per door
 const CEIL_BEAM_COL := Color(0.92, 0.93, 0.95)   # v13.551: the ceiling beams' metal
 const CEIL_BEAM_TEX_K := 1.0 / 120.0  # one ceiling-sheet repeat (3 x 3 tiles) every 120 units on the beams
-const CEIL_LIGHT_GLOW := 1.1                     # the light panels between them (soft, no blown-out white)
+const CEIL_LIGHT_GLOW := 0.8                     # the light panels between them (soft, no blown-out white)
 const PANEL_WALL_ATLAS := ["res://assets/holodeck/panels/hl_wall_atlas.jpg", 4, 3]
-const PANEL_CEIL_ATLAS := ["res://assets/holodeck/panels/hl_ceil_atlas.jpg", 3, 3]
+const PANEL_CEIL_ATLAS := ["res://assets/holodeck/panels/hl_ceil_atlas.jpg", 3, 2]   # v13.556: his 6 tiles without built-in lights (owner: "too many lights on top")
 const PANEL_DOORS := ["res://assets/holodeck/panels/hl_door_v1.jpg", "res://assets/holodeck/panels/hl_door_v2.jpg", "res://assets/holodeck/panels/hl_door_v3.jpg", "res://assets/holodeck/panels/hl_door_v4.jpg"]
 
 ## v13.544: the loading icon's picture (the owner may draw one; "" = the built-in cyan spinner)

@@ -31,6 +31,7 @@ HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
 CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
+LIGHT_EVERY = 3      # v13.556 (owner: "too many lights on top"): a light panel in every third bay between the beams
 FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
 
@@ -498,11 +499,13 @@ def build(room, doors_all, deck):
     t = (mny if across_x else mnx) + step / 2
     stop = mxy if across_x else mxx
     if not CEILING_BEAMS: t = stop
+    bay = -1
     while t < stop:
         for g in span(t):
             (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
             tbeam(frame((x0, y0), (x1, y1)), 0.0, g.length, wtop, wbot, H, bd, M_METAL)
-        if t + step / 2 < stop:   # the light panel half way to the next beam
+        bay += 1
+        if t + step / 2 < stop and bay % LIGHT_EVERY == 0:   # the light panel half way to the next beam (v13.556: every LIGHT_EVERY-th bay)
             for g in span(t + step / 2):
                 (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
                 Ml = frame((x0, y0), (x1, y1)); Ll = g.length
