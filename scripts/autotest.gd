@@ -3637,6 +3637,10 @@ func _run() -> void:
 					var mat4 = m4.get_surface_override_material(0) if m4.get_surface_override_material(0) != null else m4.mesh.surface_get_material(0)
 					print("LOOKROOM   part %s visible %s vis_end %.0f layers %d cam_mask %d tr %s alpha %s cull %s gbox %s" % [mi.name, str((mi as Node3D).is_visible_in_tree()), m4.visibility_range_end, m4.layers, s.cam.cull_mask, str(mat4.transparency if mat4 is BaseMaterial3D else "?"), str((mat4 as BaseMaterial3D).albedo_color.a if mat4 is BaseMaterial3D else "?"), str((mat4 as BaseMaterial3D).cull_mode if mat4 is BaseMaterial3D else "?"), str(a2)])
 				print("LOOKROOM model box %s" % str(ab))
+			if rn != null:
+				for mi in (rn as Node).find_children("*", "MeshInstance3D", true, false):
+					var mo = (mi as MeshInstance3D).material_override
+					print("BANDCHECK %s %s band %s aabb_h %.1f gscale %s" % [lk, mi.name, str(mo.get_shader_parameter("band_h")) if mo is ShaderMaterial else str(mo), ((mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()).size.y, str((mi as Node3D).global_transform.basis.get_scale().round())])
 			if rn != null and OS.get_environment("HL_LOOKCAM") != "":
 				main.hud.visible = false
 				var tc := Camera3D.new()

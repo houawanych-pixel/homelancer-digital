@@ -1529,6 +1529,13 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			bm.position = p
 			path.add_child(bm)
 		prev = c
+	# v13.545 (owner: "you still have like four images stacked on top of each other ... the wallpaper, it's one solid
+	# image from top to bottom"): every built wall gets one panel from its foot to its top (its own height)
+	if wall_m is ShaderMaterial:
+		for mi in root.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).material_override == wall_m:
+				var hh := (mi as MeshInstance3D).get_aabb().size.y * absf((mi as Node3D).scale.y)
+				if hh > 4.0: (mi as MeshInstance3D).material_override = piece_mat("wall", hh)
 	return {"boxes": boxes, "doors": out_doors, "alarm": lamps, "path": path, "lifts": lifts, "segs": _segs_out.duplicate()}
 
 ## a lift passage: its two decks, the shaft face between them, the roof over the higher one, and the platform
