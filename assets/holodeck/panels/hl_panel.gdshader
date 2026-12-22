@@ -8,6 +8,11 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D alt1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D alt2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D alt3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// v13.550 (owner's own wall and ceiling sheets): an atlas of panels; each panel along a wall (each tile on a ceiling)
+// is one of them, picked at random, so the whole sheet shows up without a repeat pattern
+uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic;
+uniform int atlas_cols = 0;      // 0 = no atlas
+uniform int atlas_rows = 1;
 uniform int alts = 0;            // how many alt panels are set
 uniform float alt_chance = 0.3;  // share of panels that are an alt
 uniform int mode = 0;            // 0 wall, 1 floor, 2 ceiling
@@ -40,7 +45,17 @@ void fragment() {
 		uv = vec2(wpos.x / (tile * aspect), wpos.z / tile);
 	}
 	vec3 c = texture(tex, uv).rgb;
-	if (mode == 0 && alts > 0) {
+	if (atlas_cols > 0) {
+		vec2 cellid = floor(uv);
+		float n = float(atlas_cols * atlas_rows);
+		float h = fract(sin(dot(cellid, vec2(12.9898, 78.233)) + floor(wpos.y / deck_step) * 37.719) * 43758.5453);
+		float pick = floor(h * n);
+		vec2 cs = vec2(1.0 / float(atlas_cols), 1.0 / float(atlas_rows));
+		vec2 org = vec2(mod(pick, float(atlas_cols)), floor(pick / float(atlas_cols))) * cs;
+		vec2 f = clamp(fract(uv), 0.004, 0.996);
+		c = textureGrad(atlas, org + f * cs, dFdx(uv) * cs, dFdy(uv) * cs).rgb;
+	}
+	if (mode == 0 && alts > 0 && atlas_cols == 0) {
 		float col = floor(uv.x);
 		vec3 fn2 = normalize(cross(dFdx(wpos), dFdy(wpos)));
 		float face = use_uv ? 0.0 : floor(dot(wpos.xz, normalize(fn2.xz + vec2(0.0001))) / 7.0);

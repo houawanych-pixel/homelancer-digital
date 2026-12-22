@@ -903,11 +903,11 @@ static func _outlines(rooms: Dictionary, rng: RandomNumberGenerator) -> void:
 static var _hatch := {}
 ## v13.549 (owner: "we don't have a door graphics"): the door picture on a sliding panel; each of the two panels shows its
 ## half, so the shut pair reads as one door. tint: the card / locked colour washes over the picture, it never replaces it
-static func door_hatch(side: int, tint := Color(1, 1, 1, 0)) -> Material:
-	var k := "%d_%s" % [side, tint.to_html()]
+static func door_hatch(side: int, tint := Color(1, 1, 1, 0), variant := 0) -> Material:
+	var k := "%d_%s_%d" % [side, tint.to_html(), variant]
 	if not _hatch.has(k):
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load(Data.PANEL_DOOR)
+		m.albedo_texture = load(Data.PANEL_DOORS[variant % Data.PANEL_DOORS.size()] if not Data.PANEL_DOORS.is_empty() else Data.PANEL_DOOR)   # v13.550: his 4 doors
 		m.uv1_scale = Vector3(1.5, 2.0, 1.0)   # a BoxMesh lays its faces on a 3 x 2 sheet: half the picture per face
 		m.uv1_offset = Vector3(0.5 * side, 0.0, 0.0)
 		m.roughness = 0.55
@@ -1237,6 +1237,13 @@ static func piece_mat(kind: String, band := 0.0) -> ShaderMaterial:
 	m.set_shader_parameter("tint", Color(0.72, 0.73, 0.76) if kind == "floor" else (Color(0.6, 0.6, 0.63) if kind == "ceiling" else Color(0.95, 0.95, 0.95)))
 	if band > 0.0: m.set_shader_parameter("band_h", band)
 	m.set_shader_parameter("use_uv", kind == "wall_uv")   # v13.548: room models carry the run of the wall in their UV
+	var at: Array = Data.PANEL_WALL_ATLAS if kind.begins_with("wall") else (Data.PANEL_CEIL_ATLAS if kind == "ceiling" else [])
+	if not at.is_empty() and ResourceLoader.exists(str(at[0])):   # v13.550: the owner's sheet as an atlas
+		m.set_shader_parameter("atlas", load(str(at[0])))
+		m.set_shader_parameter("atlas_cols", int(at[1]))
+		m.set_shader_parameter("atlas_rows", int(at[2]))
+		m.set_shader_parameter("aspect", 1.0)   # his panels are square
+		m.set_shader_parameter("tint", Color(1, 1, 1))
 	_piece_mats[ck] = m
 	return m
 
@@ -1497,7 +1504,9 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(WALL * 0.8, h2, w * 0.5) if d["axis"] == "x" else Vector3(w * 0.5, h2, WALL * 0.8)
 			mi.mesh = bm
-			mi.material_override = door_hatch(0 if sgn < 0.0 else 1) if Data.PANEL_DOOR != "" else door_m   # v13.549: the door picture, half on each panel
+			var dv: int = absi(hash(str(d.get("rooms", "")) + str(d["at"]))) % 4
+			mi.set_meta("door_v", dv)
+			mi.material_override = door_hatch(0 if sgn < 0.0 else 1, Color(1, 1, 1, 0), dv) if Data.PANEL_DOOR != "" else door_m   # v13.549: the door picture, half on each panel
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var stripe := MeshInstance3D.new()   # green: it will open; red: locked / sealed (the space code sets it)
 			var sb := BoxMesh.new()
