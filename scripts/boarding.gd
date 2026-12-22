@@ -900,6 +900,44 @@ static func _outlines(rooms: Dictionary, rng: RandomNumberGenerator) -> void:
 		for kk in [k, mate]:
 			if kk != "" and str(rooms[kk].get("shape", "")) in ["oct", "cross", "hex", "rect"]: rooms[kk]["shape"] = "poly"
 
+static var _kit_ops: Array = []
+## v13.558: the room models' door openings (tools/kit: assets/ships/imperium_capital_v2/<deck>/openings.json) in world
+## space, and the one a door sits in: [at, lo, hi, height], or [] when none is near
+static func _kit_opening(d: Dictionary) -> Array:
+	if _kit_ops.is_empty():
+		var by_deck := {}
+		var S := Imp2Rooms.S
+		var cz := float(INFO.get("v2_cz", 0.0))
+		for k in ROOMS:
+			var R: Dictionary = ROOMS[k]
+			if not R.has("glb") or str(k).contains("_p"): continue
+			var g := str(R["glb"])
+			var dk := g.get_base_dir()
+			if not by_deck.has(dk):
+				var fp := dk + "/openings.json"
+				by_deck[dk] = JSON.parse_string(FileAccess.get_file_as_string(fp)) if FileAccess.file_exists(fp) else {}
+			var mine = (by_deck[dk] as Dictionary).get(g.get_file().get_basename(), [])
+			var y0 := minf(float(R["y"][0]), float(R["y"][1]))
+			for o in mine:
+				_kit_ops.append([float(o[0]) * S, y0, (float(o[1]) - cz) * S, float(o[2]), float(o[3]), float(o[4]) * S, float(o[5]) * S])
+		if _kit_ops.is_empty(): _kit_ops.append([INF, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
+	var ax := str(d["axis"])
+	var mid := (float(d["lo"]) + float(d["hi"])) * 0.5
+	var p := Vector2(float(d["at"]), mid) if ax == "x" else Vector2(mid, float(d["at"]))
+	var best: Array = []
+	var bd := INF
+	for o in _kit_ops:
+		if absf(float(o[1]) - float(d["base"])) > 12.0: continue
+		var along_z: bool = absf(float(o[4])) > absf(float(o[3]))   # the wall runs along z: a door plane at x
+		if along_z != (ax == "x"): continue
+		var dist := p.distance_to(Vector2(float(o[0]), float(o[2])))
+		if dist < bd and dist < maxf(24.0, float(o[5])):
+			bd = dist
+			best = o
+	if best.is_empty(): return []
+	var c: float = float(best[2]) if ax == "x" else float(best[0])
+	return [float(best[0]) if ax == "x" else float(best[2]), c - float(best[5]) * 0.5, c + float(best[5]) * 0.5, float(best[6])]
+
 static var _hatch := {}
 ## v13.549 (owner: "we don't have a door graphics"): the door picture on a sliding panel; each of the two panels shows its
 ## half, so the shut pair reads as one door. tint: the card / locked colour washes over the picture, it never replaces it
@@ -1498,6 +1536,16 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 		var w: float = float(d["hi"]) - float(d["lo"])
 		var h2: float = float(d["h"]) - 2.0
 		var mid: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+		if INFO.has("v2_cz"):   # v13.558 (owner: "the door should fit in the square cutout"): the leaves fill the room model's own opening
+			var op := _kit_opening(d)
+			if not op.is_empty():
+				d["at"] = op[0]
+				d["lo"] = op[1]
+				d["hi"] = op[2]
+				w = op[2] - op[1]
+				h2 = op[3]
+			else:
+				h2 = minf(h2, (Data.KIT_DOOR_H_MECH if w / Imp2Rooms.S >= 10.0 else Data.KIT_DOOR_H_PILOT) * Imp2Rooms.S)
 		var base: float = d["base"]
 		var panels: Array = []
 		for sgn in [-1.0, 1.0]:

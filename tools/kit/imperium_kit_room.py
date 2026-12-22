@@ -226,10 +226,14 @@ def door_frame(M, c, w, h, kind):
         for i in range(n):
             if i % 2 == 0: box(M, a0 + i * w / n, a0 + (i + 1) * w / n, 0.0, 0.6, 0.0, 0.03, M_YELLOW, 0.0, "doors")
     t = 0.7 if kind != "pilot" else 0.45
-    ch = min(w, h) * 0.22
-    pts = [(a0 - t / 2, 0), (a0 - t / 2, h - ch), (a0 + ch - t / 2, h + t / 2), (a1 - ch + t / 2, h + t / 2), (a1 + t / 2, h - ch), (a1 + t / 2, 0)]
-    for P, Q in zip(pts[:-1], pts[1:]): bar(M, P, Q, t, -0.3, 0.55, M_METAL, 0.08, "doors")
-    for P, Q in zip(pts[:-1], pts[1:]): bar(M, P, Q, t * 0.35, 0.55, 0.62, M_TRIM, 0.02, "doors")
+    ch = 0.0   # v13.558 (owner: "a very nice square" opening): square frame, no cut corners
+    pts = [(a0 - t / 2, 0), (a0 - t / 2, h + t / 2), (a1 + t / 2, h + t / 2), (a1 + t / 2, 0)]
+    if ch == 0.0:   # v13.558: a square frame: two jambs and a lintel meeting cleanly, the opening exactly w x h
+        for x0, x1 in ((a0 - t, a0), (a1, a1 + t)): box(M, x0, x1, -0.3, 0.55, 0.0, h + t, M_METAL, 0.04, "doors")
+        box(M, a0 - t, a1 + t, -0.3, 0.55, h, h + t, M_METAL, 0.04, "doors")
+    else:
+        for P, Q in zip(pts[:-1], pts[1:]): bar(M, P, Q, t, -0.3, 0.55, M_METAL, 0.08, "doors")
+        for P, Q in zip(pts[:-1], pts[1:]): bar(M, P, Q, t * 0.35, 0.55, 0.62, M_TRIM, 0.02, "doors")
     box(M, c - w * 0.15, c + w * 0.15, 0.0, 0.45, h + t + 0.25, h + t + 0.5, M_RED, 0.02, "doors")
     for s in (a0 - t - 0.35, a1 + t + 0.15):
         box(M, s, s + 0.2, 0.0, 0.25, h * 0.15, h * 0.75, M_RED, 0.0, "doors")
@@ -395,6 +399,9 @@ def clean_outline(poly):
     return orient(q, 1.0)
 
 
+OPENINGS = []   # v13.558: this room's door openings, saved beside the models so the game's door leaves fill them exactly
+
+
 def build(room, doors_all, deck):
     kind = room["kind"]; H = HEIGHT[kind]; zs = H / 20.0
     # plan (x starboard, y aft) -> Blender (x, -y) so fore is +y; glTF export turns it back to z = aft
@@ -432,8 +439,12 @@ def build(room, doors_all, deck):
     sharp = [_turn(v) > 25.0 for v in range(len(OUT_))]
     arc = 0.0
     WT = 0.01 if FLAT_WALLS else 0.3   # v13.548: a skin, so no end caps stick out between the pieces of a curve (the game's collision is its own)
+    OPENINGS.clear()
     for i, (p0, p1) in enumerate(edges):
         M = frame(p0, p1); L = math.dist(p0, p1); op = ops[i]
+        for c, w, h, kd in op:   # plan coords (y = aft): centre on the wall line, the wall's direction, size in metres
+            pc = M @ Vector((c, 0, 0)); u = M.col[0]
+            OPENINGS.append([round(pc.x, 3), round(-pc.y, 3), round(u.x, 4), round(-u.y, 4), round(w, 3), round(h, 3)])
         sh0, sh1 = sharp[i], sharp[(i + 1) % len(OUT_)]
         # wall body (0.3 m: the neighbour owns the other half), open at the doors
         cuts = [0.0]
@@ -689,12 +700,16 @@ def main():
     rooms = plan["rooms"]
     ids = [r["id"] for r in rooms] if want == ["all"] else want
     os.makedirs(os.path.join(OUT, deck), exist_ok=True)
+    opath = os.path.join(OUT, deck, "openings.json")
+    ops_all = json.load(open(opath)) if os.path.exists(opath) else {}
     for rid in ids:
         i = [k for k, r in enumerate(rooms) if r["id"] == rid][0]
         bpy.ops.wm.read_factory_settings(use_empty=True); COLL.clear(); materials()
         mine = [d for d in plan["doors"] if i in d["rooms"]]
         poly, H = build(rooms[i], mine, deck)
         join_all()
+        ops_all[rid] = list(OPENINGS)
+        json.dump(ops_all, open(opath, "w"), separators=(",", ":"))
         out = os.path.join(OUT, deck, rid + ".glb")
         bpy.ops.export_scene.gltf(filepath=out, export_apply=True, export_lights=False, export_cameras=False, export_image_format="NONE")
         print("built", rid, rooms[i]["kind"], "%.0f KB" % (os.path.getsize(out) / 1024), flush=True)
