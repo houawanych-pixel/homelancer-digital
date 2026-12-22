@@ -912,6 +912,7 @@ static func door_hatch(side: int, tint := Color(1, 1, 1, 0), variant := 0) -> Ma
 		m.uv1_offset = Vector3(0.5 * side, 0.0, 0.0)
 		m.roughness = 0.55
 		m.metallic = 0.3
+		m.albedo_color = Data.DOOR_TINT   # v13.557: blue steel, so a door stands out from the warm grey walls
 		if tint.a > 0.0:
 			m.albedo_color = Color(1, 1, 1).lerp(tint, 0.55)
 			m.emission_enabled = true

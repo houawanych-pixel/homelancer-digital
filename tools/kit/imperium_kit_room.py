@@ -31,6 +31,7 @@ HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
 CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
+MECH_BAYS = False    # v13.557 (owner: the black frames with red lights "look like doors when they're not ... not necessary")
 LIGHT_EVERY = 3      # v13.556 (owner: "too many lights on top"): a light panel in every third bay between the beams
 FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
@@ -568,7 +569,7 @@ def build(room, doors_all, deck):
                 n = int((a1 - a0) // 18)
                 for j in range(n):
                     k = a0 + (a1 - a0) * (j + 0.5) / n
-                    if abs(k - (a0 + a1) / 2) > 9 or n == 1: mech_bay(M, k, H)
+                    if MECH_BAYS and (abs(k - (a0 + a1) / 2) > 9 or n == 1): mech_bay(M, k, H)
         if big:   # parking pads down the middle: hazard-edged squares with a lit number plate
             core = poly.buffer(-16.0, join_style=2)
             gx = mnx + 14.0

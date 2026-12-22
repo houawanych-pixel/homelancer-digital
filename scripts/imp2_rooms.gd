@@ -96,7 +96,7 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			(mi as MeshInstance3D).material_override = Boarding.piece_mat("wall" if bool(R.get("low_ceil", false)) else "wall_uv", maxf(wh, 6.0))
 		elif nm.begins_with("doors"):   # v13.543 (owner: "don't we have door images?"): the hatch, one per door height
 			var db: AABB = n.transform * (mi as MeshInstance3D).get_aabb()
-			(mi as MeshInstance3D).material_override = Boarding.piece_mat("door", maxf(db.size.y, 6.0))
+			(mi as MeshInstance3D).material_override = _frame_mat()   # v13.557 (owner: doors "the color of the wall"): a dark frame round every doorway
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif (nm.begins_with("beams") or nm.begins_with("lights")) and bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # v13.551: the high ceiling's beams go with it
 		elif nm.begins_with("beams"): (mi as MeshInstance3D).material_override = _beam_mat(false)   # v13.551: light grey metal, never a black bar
@@ -220,3 +220,13 @@ static func _beam_mat(light: bool) -> Material:
 			m.emission_energy_multiplier = 0.2
 		_beam_mats[light] = m
 	return _beam_mats[light]
+
+static var _fmat: Material = null
+static func _frame_mat() -> Material:
+	if _fmat == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Data.DOOR_FRAME_COL
+		m.metallic = 0.6
+		m.roughness = 0.4
+		_fmat = m
+	return _fmat
