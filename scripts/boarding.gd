@@ -900,6 +900,26 @@ static func _outlines(rooms: Dictionary, rng: RandomNumberGenerator) -> void:
 		for kk in [k, mate]:
 			if kk != "" and str(rooms[kk].get("shape", "")) in ["oct", "cross", "hex", "rect"]: rooms[kk]["shape"] = "poly"
 
+static var _hatch := {}
+## v13.549 (owner: "we don't have a door graphics"): the door picture on a sliding panel; each of the two panels shows its
+## half, so the shut pair reads as one door. tint: the card / locked colour washes over the picture, it never replaces it
+static func door_hatch(side: int, tint := Color(1, 1, 1, 0)) -> Material:
+	var k := "%d_%s" % [side, tint.to_html()]
+	if not _hatch.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(Data.PANEL_DOOR)
+		m.uv1_scale = Vector3(1.5, 2.0, 1.0)   # a BoxMesh lays its faces on a 3 x 2 sheet: half the picture per face
+		m.uv1_offset = Vector3(0.5 * side, 0.0, 0.0)
+		m.roughness = 0.55
+		m.metallic = 0.3
+		if tint.a > 0.0:
+			m.albedo_color = Color(1, 1, 1).lerp(tint, 0.55)
+			m.emission_enabled = true
+			m.emission = tint
+			m.emission_energy_multiplier = 0.18
+		_hatch[k] = m
+	return _hatch[k]
+
 static func _door_sides(rooms: Dictionary, k: String) -> Dictionary:
 	var r: Array = rooms[k]["r"]
 	var out := {}
@@ -1477,7 +1497,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(WALL * 0.8, h2, w * 0.5) if d["axis"] == "x" else Vector3(w * 0.5, h2, WALL * 0.8)
 			mi.mesh = bm
-			mi.material_override = door_m
+			mi.material_override = door_hatch(0 if sgn < 0.0 else 1) if Data.PANEL_DOOR != "" else door_m   # v13.549: the door picture, half on each panel
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var stripe := MeshInstance3D.new()   # green: it will open; red: locked / sealed (the space code sets it)
 			var sb := BoxMesh.new()

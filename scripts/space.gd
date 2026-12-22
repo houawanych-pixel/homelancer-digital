@@ -3870,7 +3870,9 @@ func _board_doors(dt: float) -> void:
 			if not mi.has_meta("pcol") or mi.get_meta("pcol") != pcol:
 				mi.set_meta("pcol", pcol)
 				if not mi.has_meta("base_mat"): mi.set_meta("base_mat", mi.material_override)
-				mi.material_override = mi.get_meta("base_mat") if pcol.a <= 0.0 else _door_tint(pcol)
+				var hside: int = int(mi.get_meta("hatch_side", -1))
+				if hside < 0 and mi.get_meta("base_mat") is StandardMaterial3D and (mi.get_meta("base_mat") as StandardMaterial3D).albedo_texture != null: hside = 0 if (mi.get_meta("base_mat") as StandardMaterial3D).uv1_offset.x < 0.25 else 1
+				mi.material_override = mi.get_meta("base_mat") if pcol.a <= 0.0 else (Boarding.door_hatch(hside, pcol) if hside >= 0 else _door_tint(pcol))   # v13.549: the colour washes over the door picture
 			var st := mi.get_node_or_null("Stripe") as MeshInstance3D
 			if st != null:
 				var want_col: Color = (ShipInterior.KEY_COL[need] if no_card and not bool(d["locked"]) and not bool(d["sealed"]) else Color(1.0, 0.2, 0.15)) if shut else Color(0.3, 1.0, 0.45)

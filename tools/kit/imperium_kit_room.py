@@ -30,6 +30,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
 CEILING_BEAMS = False
+BANNERS = False      # v13.549 (owner: "remove those flags")
 FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
 
@@ -538,7 +539,7 @@ def build(room, doors_all, deck):
                     s += 2.0
         big = poly.area > 4000
         for M, a0, a1 in long_edges[:4]:
-            if a1 - a0 > 8: banner(M, (a0 + a1) / 2, 0.62 * H, 0.22 * H)
+            if BANNERS and a1 - a0 > 8: banner(M, (a0 + a1) / 2, 0.62 * H, 0.22 * H)
             if big and a1 - a0 > 24:   # mech service bays along the long walls, clear of the banner
                 n = int((a1 - a0) // 18)
                 for j in range(n):
@@ -598,7 +599,7 @@ def build(room, doors_all, deck):
                 gy += 9.0
             gx += 10.0
         for M, a0, a1 in long_edges[:2]:
-            if a1 - a0 > 8: banner(M, (a0 + a1) / 2, 0.85 * H, 0.35 * H)
+            if BANNERS and a1 - a0 > 8: banner(M, (a0 + a1) / 2, 0.85 * H, 0.35 * H)
         for M, a0, a1 in long_edges[2:6]:
             if a1 - a0 > 6: console(M, a0 + 1.0, min(a1 - 1.0, a0 + 5.0))
         for M, a0, a1 in long_edges[6:10]:
