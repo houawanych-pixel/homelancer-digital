@@ -3577,6 +3577,13 @@ func _run() -> void:
 				await get_tree().process_frame
 		var tw1 := Time.get_ticks_msec()
 		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_capital", "capture", {})
+		if OS.get_environment("HL_LOADSHOT") != "":   # v13.544: the loading screen with its spinner
+			await _until(func(): return str(main.fx.sub) != "", 30.0)
+			await _wait(0.4)
+			await _capture("loading_a")
+			await _wait(0.35)
+			await _capture("loading_b")
+			print("LOADSHOT sub: ", main.fx.sub)
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)
 		var tw2 := Time.get_ticks_msec()
 		print("GFXTIME warmed %d in %.1f s while flying; dock to playing %.1f s" % [Imp2Rooms.warmed, (tw1 - tw0) / 1000.0, (tw2 - tw1) / 1000.0])

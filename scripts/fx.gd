@@ -532,3 +532,23 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, c.y - 6), caption, HORIZONTAL_ALIGNMENT_CENTER, S.x, 38, Color(1, 1, 1, a2))
 		if sub != "":
 			draw_string(font, Vector2(0, c.y + 30), sub, HORIZONTAL_ALIGNMENT_CENTER, S.x, 18, Color(0.6, 0.9, 1.0, a2))
+			_spinner(Vector2(c.x, c.y + 78), a2)
+
+## v13.544 (owner: "a little loading icon, so people know it's loading"): a ring of 12 cyan blades chasing round under
+## the loading line (his own drawing can replace it later: Data.LOADING_ICON)
+func _spinner(at: Vector2, a: float) -> void:
+	if Data.LOADING_ICON != "" and ResourceLoader.exists(Data.LOADING_ICON):
+		var tx: Texture2D = load(Data.LOADING_ICON)
+		draw_set_transform(at, t * TAU * 0.6, Vector2.ONE)
+		draw_texture_rect(tx, Rect2(-Vector2(28, 28), Vector2(56, 56)), false, Color(1, 1, 1, a))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var n := 12
+	var head := fmod(t * 1.4, 1.0) * n
+	for i in n:
+		var ang := TAU * float(i) / float(n) - PI * 0.5
+		var lag := fmod(head - float(i) + n, float(n)) / float(n)   # 0 at the head, fading behind it
+		var al := (1.0 - lag) * 0.9 + 0.1
+		var d := Vector2(cos(ang), sin(ang))
+		draw_line(at + d * 13.0, at + d * 24.0, Color(0.35, 0.85, 1.0, a * al), 4.0, true)
+	draw_arc(at, 31.0, 0.0, TAU, 48, Color(0.35, 0.85, 1.0, a * 0.25), 1.5, true)
