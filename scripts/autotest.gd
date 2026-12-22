@@ -3600,6 +3600,24 @@ func _run() -> void:
 			await _wait(1.5)
 			s._stream_update(0.0, true)
 			var rn = s.find_child("Room_" + lk, true, false)
+			if OS.get_environment("HL_SOLIDCHECK") != "":   # v13.543: the room's big props are solid
+				var mine2: Array = s.surf_boxes.filter(func(bx): return bx[0] == rn)
+				var big: AABB = AABB()
+				for bx in mine2: if (bx[1] as AABB).get_volume() > big.get_volume(): big = bx[1]
+				big = (rn as Node3D).global_transform * big
+				var c3 := big.get_center()
+				s.player.global_position = Vector3(big.end.x + 10.0, float(RL["y"][0]) + 6.0, c3.z)
+				for _w in 3: await get_tree().physics_frame
+				var trace := ""
+				for _st in 20:   # walk in, 3 u a frame
+					s.player.global_position.x -= 3.0
+					await get_tree().process_frame
+					await get_tree().process_frame
+					trace += "%.0f/%.0f " % [s.player.global_position.x, s.player.global_position.y]
+				print("SOLIDCHECK walk ", trace, " box x ", big.position.x, "..", big.end.x)
+				await _wait(0.3)
+				var pp3: Vector3 = s.player.global_position
+				print("SOLIDCHECK %s: %d solid props; biggest %s; dropped the mech in its middle, now at %s, inside it %s" % [lk, mine2.size(), str(big.size.round()), str(pp3.round()), str(big.grow(-1.0).has_point(Vector3(pp3.x, big.get_center().y, pp3.z)))])
 			print("LOOKROOM model %s: %s" % [lk, "missing" if rn == null else ("visible %s at %s scale %s, player at %s" % [str((rn as Node3D).is_visible_in_tree()), str((rn as Node3D).global_position.round()), str((rn as Node3D).scale.round()), str(s.player.global_position.round())])])
 			if rn != null:
 				var ab := AABB()

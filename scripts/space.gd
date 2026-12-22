@@ -2950,6 +2950,9 @@ static func _box_dist(r: Array, p: Vector3) -> float:
 
 var _stream_near := {}   # v13.539: the rooms drawn right now (the camera never goes into one that isn't)
 func _stream_update(dt: float, now := false) -> void:
+	if not Imp2Rooms.late_boxes.is_empty():   # v13.543: the room models' solid props
+		surf_boxes += Imp2Rooms.late_boxes
+		Imp2Rooms.late_boxes = []
 	if _stream_nodes.is_empty() or not is_instance_valid(player): return
 	_stream_t -= dt
 	if not now and _stream_t > 0.0: return

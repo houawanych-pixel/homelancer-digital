@@ -3,6 +3,13 @@
 // Floors / ceilings: the plate repeats across, seen from above / below.
 shader_type spatial;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// v13.543 (owner: "a variety, but not a checkerboard"): other panels from his sheet now and then, picked at random
+// per panel along the wall; the main panel stays on most of it
+uniform sampler2D alt1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D alt2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D alt3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform int alts = 0;            // how many alt panels are set
+uniform float alt_chance = 0.3;  // share of panels that are an alt
 uniform int mode = 0;            // 0 wall, 1 floor, 2 ceiling
 uniform float band_h = 34.0;     // wall: height of one panel band (world units)
 uniform float aspect = 1.95;     // the piece's width / height
@@ -11,6 +18,7 @@ uniform float deck_step = 170.0; // decks sit on multiples of this
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float rough = 0.6;
 uniform float metal = 0.3;
+uniform float self_lit = 0.14;   // v13.543 (owner: "the floor that's black ... in the dark sometimes"): never pitch black
 varying vec3 wpos;
 varying vec3 wnrm;
 void vertex() {
@@ -26,8 +34,22 @@ void fragment() {
 	} else {
 		uv = vec2(wpos.x / (tile * aspect), wpos.z / tile);
 	}
-	vec3 c = texture(tex, uv).rgb * tint.rgb;
+	vec3 c = texture(tex, uv).rgb;
+	if (mode == 0 && alts > 0) {
+		float col = floor(uv.x);
+		float face = abs(wnrm.x) > abs(wnrm.z) ? floor(wpos.x / 7.0) : floor(wpos.z / 7.0);
+		float r = fract(sin(col * 12.9898 + face * 78.233 + floor(wpos.y / deck_step) * 37.719) * 43758.5453);
+		if (r < alt_chance) {
+			int pick = int(floor(r / alt_chance * float(alts)));
+			vec2 uv2 = vec2(fract(uv.x), uv.y);
+			if (pick == 0) c = texture(alt1, uv2).rgb;
+			else if (pick == 1) c = texture(alt2, uv2).rgb;
+			else c = texture(alt3, uv2).rgb;
+		}
+	}
+	c *= tint.rgb;
 	ALBEDO = c;
+	EMISSION = c * self_lit;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 }

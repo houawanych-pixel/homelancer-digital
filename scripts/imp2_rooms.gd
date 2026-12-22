@@ -15,6 +15,8 @@ static var _mats := {}
 static var _pending: Array = []    # [root, key, R] waiting for their deck's pack
 static var _hooked := false
 static var placed := 0             # (tests)
+static var _solid = null           # v13.543: model name -> its big props' boxes (kit units), from solid_props.json
+static var late_boxes: Array = []  # v13.543: [node, AABB] of props placed after the build (space folds them in)
 static var _warm := {}             # v13.538: path -> the room's scene, loaded in the background while you fly there
 static var _warm_q: Array = []     # paths asked for, not in yet
 static var warmed := 0             # (tests)
@@ -88,12 +90,31 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 	_dress(n)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):   # v13.541 (owner: "wall panels no good. Use this panels")
 		var nm := str(mi.name).to_lower()
-		if nm.begins_with("walls"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("wall_pilot" if bool(R.get("pilot", false)) else "wall")   # v13.542: his panel piece
+		if nm.begins_with("walls"):   # v13.542: his panel piece; v13.543: one panel floor to ceiling
+			var wb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb() if (mi as Node3D).is_inside_tree() else n.transform * (mi as MeshInstance3D).get_aabb()
+			var wh := Data.PILOT_CEIL_H if bool(R.get("low_ceil", false)) else wb.size.y
+			(mi as MeshInstance3D).material_override = Boarding.piece_mat("wall", maxf(wh, 6.0))
+		elif nm.begins_with("doors"):   # v13.543 (owner: "don't we have door images?"): the hatch, one per door height
+			var db: AABB = n.transform * (mi as MeshInstance3D).get_aabb()
+			(mi as MeshInstance3D).material_override = Boarding.piece_mat("door", maxf(db.size.y, 6.0))
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif nm.begins_with("ceiling"):
 			if bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # (the people-height ceiling replaces it)
 			else: (mi as MeshInstance3D).material_override = Boarding.piece_mat("ceiling")
 	root.add_child(n)
+	# v13.543 (owner: the reactor pillar "seems to be not an object, I'm able to walk through it"): the model's big
+	# props are solid (worked out offline by tools: assets/ships/imperium_capital_v2/solid_props.json)
+	if _solid == null:
+		_solid = {}
+		var sp := "res://assets/ships/imperium_capital_v2/solid_props.json"
+		if FileAccess.file_exists(sp):
+			var js = JSON.parse_string(FileAccess.get_file_as_string(sp))
+			if js is Dictionary: _solid = js
+	var gname := str(R["glb"]).get_file().get_basename()
+	for b in (_solid as Dictionary).get(gname, []):
+		var y0 := float(b[0][1]) - 30.0   # (run it below the deck: you're pushed out sideways, never down through the floor)
+		var ab := AABB(Vector3(float(b[0][0]), y0, float(b[0][2])), Vector3(float(b[1][0]) - float(b[0][0]), float(b[1][1]) - y0, float(b[1][2]) - float(b[0][2])))
+		late_boxes.append([n, ab])
 	placed += 1
 
 static func _on_pack(_name: String) -> void:

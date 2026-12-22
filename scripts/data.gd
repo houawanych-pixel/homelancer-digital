@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.542"
+const VERSION := "v13.543"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -4000,9 +4000,13 @@ const PILOT_CEIL_H := 12.0
 ## v13.542 (owner: "the whole wall should just be this small section"; "the floor continually disappears"): pieces cut
 ## from the owner's sheet, each laid where it belongs (assets/holodeck/panels/hl_panel.gdshader)
 const PANEL_WALL := "res://assets/holodeck/panels/hl_wall_panel_A.jpg"     # his crop: one wall panel, yellow kick strip
-const PANEL_FLOOR := "res://assets/holodeck/panels/hl_floor_plate_G.jpg"   # the hatch plate: deck plating
-const PANEL_CEIL := "res://assets/holodeck/panels/hl_ceiling_truss_C.jpg"  # the truss strip
+const PANEL_FLOOR := "res://assets/holodeck/panels/hl_floor_sq3.jpg"   # v13.543: a big square plate (owner: "bigger square tiles, not a bunch of little squares")
+const PANEL_CEIL := "res://assets/holodeck/panels/hl_ceiling_sq1.jpg"   # v13.543: a big square framed panel
 const PANEL_BAND_MECH := 34.0    # one wall band in mech rooms (5 bands to a 170 u deck)
 const PANEL_BAND_PILOT := 12.0   # pilot rooms: one band, floor to the people-height ceiling
-const PANEL_FLOOR_TILE := 22.0
-const PANEL_CEIL_TILE := 30.0
+const PANEL_FLOOR_TILE := 48.0
+const PANEL_CEIL_TILE := 48.0
+## v13.543 (owner: "a variety ... not a checkerboard"; "the doors ... don't we have door images?")
+const PANEL_WALL_ALTS := ["res://assets/holodeck/panels/hl_w1_vent_panel.jpg", "res://assets/holodeck/panels/hl_w2_plain_yellowtop.jpg", "res://assets/holodeck/panels/hl_w3_console.jpg"]
+const PANEL_ALT_CHANCE := 0.3
+const PANEL_DOOR := "res://assets/holodeck/panels/hl_door_hatch.jpg"   # the double-leaf hatch

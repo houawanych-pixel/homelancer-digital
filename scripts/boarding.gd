@@ -100,6 +100,7 @@ static var classic := false   # v12.18: the route test's hand-made battleship (i
 static func use(L: Dictionary) -> void:
 	ROOMS = L["rooms"]
 	doors_dirty()
+	Imp2Rooms.late_boxes = []   # v13.543
 	for k in ROOMS:   # v13.541 (owner: "the pilot rooms are tall narrow areas"): people-height ceilings in the v2 kit's pilot rooms
 		var R: Dictionary = ROOMS[k]
 		if R.has("v2") and bool(R.get("pilot", false)) and float(R.get("h", 0.0)) > Data.PILOT_CEIL_H:
@@ -1191,19 +1192,31 @@ const PANEL_STYLE := {
 }
 static var _piece_mats := {}
 ## v13.542: "wall" / "wall_pilot" / "floor" / "ceiling", from the pieces cut out of the owner's sheet
-static func piece_mat(kind: String) -> ShaderMaterial:
-	if _piece_mats.has(kind): return _piece_mats[kind]
+static func piece_mat(kind: String, band := 0.0) -> ShaderMaterial:
+	# v13.543 (owner: "four layers lying across, it should be just one full layer running across the wall"): band > 0
+	# = one panel from the floor to that height (a wall's full height), cached per height
+	var ck := kind + ("@%d" % int(round(band)) if band > 0.0 else "")
+	if _piece_mats.has(ck): return _piece_mats[ck]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/holodeck/panels/hl_panel.gdshader")
-	var path: String = {"wall": Data.PANEL_WALL, "wall_pilot": Data.PANEL_WALL, "floor": Data.PANEL_FLOOR, "ceiling": Data.PANEL_CEIL}[kind]
+	var path: String = {"wall": Data.PANEL_WALL, "wall_pilot": Data.PANEL_WALL, "floor": Data.PANEL_FLOOR, "ceiling": Data.PANEL_CEIL, "door": Data.PANEL_DOOR}[kind]
 	var t: Texture2D = load(path)
 	m.set_shader_parameter("tex", t)
 	m.set_shader_parameter("aspect", float(t.get_width()) / float(t.get_height()))
-	m.set_shader_parameter("mode", 0 if kind.begins_with("wall") else (1 if kind == "floor" else 2))
+	m.set_shader_parameter("mode", 0 if kind.begins_with("wall") or kind == "door" else (1 if kind == "floor" else 2))
+	if kind.begins_with("wall"):   # v13.543: the odd other panel
+		var na := 0
+		for ai in Data.PANEL_WALL_ALTS.size():
+			if ResourceLoader.exists(Data.PANEL_WALL_ALTS[ai]):
+				m.set_shader_parameter("alt%d" % (na + 1), load(Data.PANEL_WALL_ALTS[ai]))
+				na += 1
+		m.set_shader_parameter("alts", na)
+		m.set_shader_parameter("alt_chance", Data.PANEL_ALT_CHANCE)
 	m.set_shader_parameter("band_h", Data.PANEL_BAND_PILOT if kind == "wall_pilot" else Data.PANEL_BAND_MECH)
 	m.set_shader_parameter("tile", Data.PANEL_FLOOR_TILE if kind == "floor" else Data.PANEL_CEIL_TILE)
-	m.set_shader_parameter("tint", Color(0.55, 0.56, 0.6) if kind == "floor" else (Color(0.6, 0.6, 0.63) if kind == "ceiling" else Color(0.95, 0.95, 0.95)))
-	_piece_mats[kind] = m
+	m.set_shader_parameter("tint", Color(0.72, 0.73, 0.76) if kind == "floor" else (Color(0.6, 0.6, 0.63) if kind == "ceiling" else Color(0.95, 0.95, 0.95)))
+	if band > 0.0: m.set_shader_parameter("band_h", band)
+	_piece_mats[ck] = m
 	return m
 
 static var _sheet_mats := {}
@@ -1376,7 +1389,14 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 		if R.has("v2"):   # v13.524: the Imperium Capital v2 kit rooms: the room's GLB shows it; the bare panels go (their collision stays)
 			for ci in range(c0, root.get_child_count()):
 				var ch := root.get_child(ci)
-				if ch is MeshInstance3D: ch.queue_free()
+				if ch is MeshInstance3D:
+					# v13.543 (owner: "I haven't been able to get past that floor that's black"): the deck stays (the
+					# owner's floor plates, just under the model's own floor) so doorways and gaps between the
+					# models aren't a black hole
+					if (ch as MeshInstance3D).material_override == deck_m:
+						(ch as MeshInstance3D).material_override = piece_mat("floor")
+						(ch as Node3D).position.y -= 0.35
+					else: ch.queue_free()
 			if bool(R.get("low_ceil", false)):   # v13.541: a pilot room's ceiling at people height (this piece's part of it)
 				var cm := MeshInstance3D.new()
 				var pm := BoxMesh.new()
