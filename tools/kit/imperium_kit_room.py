@@ -303,9 +303,50 @@ def lathe(prof, cx, cy, m, cname, n=32):
 
 
 # ---------------------------------------------------------------- one room
+def _round_steps(pts, short=8.0, min_run=2, passes=6):
+    """v13.546 (owner: "if there's so many stair steps, it needs to come into a round part ... if there is a part that
+    does come to a corner, then it comes to a corner"): a run of >= min_run short edges (a staircase) becomes one smooth
+    curve through it; long edges and the corners between them stay as they are"""
+    n = len(pts)
+    if n < 6: return pts
+    L = [math.dist(pts[i], pts[(i + 1) % n]) for i in range(n)]
+    sh = [l < short for l in L]
+    if all(sh): return pts
+    k0 = next(i for i in range(n) if not sh[i])   # start on a long edge so runs don't wrap
+    order = [(k0 + 1 + i) % n for i in range(n)]
+    out, run = [], []
+    def flush():
+        if len(run) >= min_run:
+            seg = [pts[run[0]]] + [pts[(j + 1) % n] for j in run]
+            P = [list(q) for q in seg]
+            for _ in range(passes):   # smooth the inside points (the run's two ends stay put)
+                P = [P[0]] + [[(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4] for i in range(1, len(P) - 1)] + [P[-1]]
+            # resample the curve at ~1.5 m so it stays round
+            C = [P[0]]
+            for a, b in zip(P, P[1:]):
+                m = max(1, int(math.dist(a, b) / 1.5))
+                C += [[a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m] for t in range(1, m + 1)]
+            out.extend([tuple(c) for c in C[:-1]])
+        else:
+            out.extend([pts[j] for j in run])
+    for i in order:
+        if sh[i]:
+            run.append(i)
+        else:
+            flush(); run.clear()
+            out.append(pts[i])
+    flush()
+    return out
+
+
 def clean_outline(poly):
     """the traced outline as straight kit walls: no edge under 1.5 m, no near-straight kinks"""
-    p = poly.simplify(0.9, preserve_topology=True)
+    # v13.546: notches / bumps under ~3 m filled / cut away first (square joins: real corners stay square)
+    q0 = poly.buffer(2.8, join_style=2, mitre_limit=6).buffer(-2.8, join_style=2, mitre_limit=6)
+    q0 = q0.buffer(-2.8, join_style=2, mitre_limit=6).buffer(2.8, join_style=2, mitre_limit=6)
+    if q0.geom_type == "MultiPolygon": q0 = max(q0.geoms, key=lambda g: g.area)
+    if q0.geom_type == "Polygon" and not q0.is_empty and abs(q0.area - poly.area) < 0.08 * poly.area: poly = q0
+    p = poly.simplify(1.4, preserve_topology=True)
     p = orient(p, 1.0)
     pts = list(p.exterior.coords)[:-1]
     changed = True
@@ -317,7 +358,11 @@ def clean_outline(poly):
                 q = Polygon(pts[:i] + pts[i + 1:])
                 if q.is_valid and abs(q.area - p.area) < 0.03 * p.area:
                     pts.pop(i); changed = True; break
-    return orient(Polygon(pts), 1.0)
+    pts = _round_steps(pts)
+    q = Polygon(pts)
+    if not q.is_valid: q = q.buffer(0)
+    if q.geom_type == "MultiPolygon": q = max(q.geoms, key=lambda g: g.area)
+    return orient(q, 1.0)
 
 
 def build(room, doors_all, deck):

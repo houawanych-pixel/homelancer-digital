@@ -8,6 +8,8 @@ var warp := 0.0 # 0..1 streak intensity
 var warp_color := Color(0.4, 0.8, 1.0)
 var caption := ""
 var sub := ""
+var _load_caption := ""
+var _load_tex: Texture2D
 var t := 0.0
 var font: Font = ThemeDB.fallback_font
 var streaks: Array = []
@@ -526,6 +528,21 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, S), Color(1, 1, 1, flash * Data.JUMP_FLASH_ALPHA))
 	if fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, S), Color(fade_color, fade))
+	if caption != "" and sub != "" and Data.LOADING_ART.size() > 0:
+		# v13.546 (owner: "instead of looking at a black screen ... a couple of random manga pictures ... suspense of
+		# what can happen"): one of his manga sheets behind the loading line, a new one each load
+		if _load_caption != caption:
+			_load_caption = caption
+			_load_tex = load(Data.LOADING_ART[randi() % Data.LOADING_ART.size()])
+		if _load_tex != null:
+			var ts := _load_tex.get_size()
+			var k := maxf(S.x / ts.x, S.y / ts.y)
+			var sz := ts * k
+			var aa := clampf(maxf(fade, clouds) * 1.5, 0.0, 1.0)
+			draw_texture_rect(_load_tex, Rect2((S - sz) * 0.5, sz), false, Color(1, 1, 1, aa))
+			draw_rect(Rect2(Vector2(0, c.y - 60), Vector2(S.x, 160)), Color(0, 0, 0, 0.62 * aa))   # a dark band so the words and the spinner read
+	elif sub == "":
+		_load_caption = ""
 	if caption != "":
 		var a2 := clampf(maxf(maxf(fade, warp), maxf(clouds, heat)) * 1.5, 0.0, 1.0)
 		draw_string_outline(font, Vector2(0, c.y - 6), caption, HORIZONTAL_ALIGNMENT_CENTER, S.x, 38, 6, Color(0, 0, 0, a2 * 0.8))
