@@ -29,7 +29,7 @@ RENDER = "--render" in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
-CEILING_BEAMS = False
+CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
 FLAT_WALLS = True   # v13.548: each wall is one flat surface (no stacked bands, pillars or light boxes); the game paints the panel art on it   # v13.548: a flat ceiling with the owner's panel art
 
@@ -193,6 +193,19 @@ def slab(poly, z0, z1, m, cname):
     elif z1 < z0:   # v13.548: a ceiling (z1 under z0) is one sheet that faces DOWN into the room (it faced up: unseen, a black sky)
         for f in bm.faces: f.normal_flip()
     return finish(bm, "slab", m, 0.0, cname)
+
+
+def tbeam(M, a0, a1, wtop, wbot, z_top, depth, m, cname="beams"):
+    """v13.551 (owner's hangar picture): a ceiling beam with a tapered section, wide where it meets the ceiling and
+    narrower underneath, running a0..a1 along M's x"""
+    bm = bmesh.new(); V = []
+    for a in (a0, a1):
+        for d, z in ((-wtop / 2, z_top), (wtop / 2, z_top), (wbot / 2, z_top - depth), (-wbot / 2, z_top - depth)):
+            V.append(bm.verts.new(M @ Vector((a, d, z))))
+    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+        bm.faces.new([V[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finish(bm, "beam", m, 0.04, cname)
 
 
 def frame(p0, p1):
@@ -473,27 +486,35 @@ def build(room, doors_all, deck):
             prism([(-0.55, 0), (0.55, 0), (0.55, H), (-0.55, H)], 0.0, 0.42, M_METAL, 0.12, "walls", M @ Matrix.Translation((s, 0, 0)), "az")
             box(M, s - 0.09, s + 0.09, 0.42, 0.5, 3.0 * zs, 9.0 * zs, M_RED, 0.0, "walls")
             box(M, s - 0.09, s + 0.09, 0.42, 0.5, 14.5 * zs, 18.5 * zs, M_RED, 0.0, "walls")
-    # ceiling beams across the short side, light panels between
+    # v13.551 (owner's hangar picture: "a repeated pattern of a light panel ... a metal rectangle panel that runs across
+    # the top ... the top surface is wider"): tapered beams across the short side, a framed light panel between each pair
     mnx, mny, mxx, mxy = poly.bounds
     across_x = (mxx - mnx) < (mxy - mny)
-    step = max(4.0, H * 0.25)
+    step = min(14.0, max(6.0, H * 0.45))
+    wtop = step * 0.3; wbot = wtop * 0.55; bd = max(0.9, H * 0.055)
+    def span(tt):
+        cut = LineString([(mnx - 1, tt), (mxx + 1, tt)] if across_x else [(tt, mny - 1), (tt, mxy + 1)]).intersection(poly)
+        return [g for g in (getattr(cut, "geoms", None) or [cut]) if not g.is_empty and g.length >= 1]
     t = (mny if across_x else mnx) + step / 2
     stop = mxy if across_x else mxx
-    if not CEILING_BEAMS: t = stop   # v13.548 (owner: "the ceiling has so many beams ... a complete waste of memory; the artwork should stand for itself on the ceilings")
+    if not CEILING_BEAMS: t = stop
     while t < stop:
-        cut = LineString([(mnx - 1, t), (mxx + 1, t)] if across_x else [(t, mny - 1), (t, mxy + 1)]).intersection(poly)
-        for g in (getattr(cut, "geoms", None) or [cut]):
-            if g.is_empty or g.length < 1: continue
+        for g in span(t):
             (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
-            Mb = frame((x0, y0), (x1, y1)); Lb = g.length
-            box(Mb, 0.3, Lb - 0.3, -0.35, 0.35, H - 1.2 * max(1, zs * 0.7), H, M_METAL, 0.06, "ceiling")
-            k = step / 2
-            while k < Lb - 1.5:
-                q = Point(Mb @ Vector((k, step / 2, 0)) if False else (0, 0))
-                lp = Mb @ Vector((k, step / 2, H - 0.25))
-                if poly.buffer(-1.0).contains(Point(lp.x, lp.y)):
-                    box(Mb, k - 1.1, k + 1.1, step / 2 - 0.5, step / 2 + 0.5, H - 0.25, H - 0.1, M_WHITE, 0.0, "ceiling")
-                k += max(8.0, step * 2)
+            tbeam(frame((x0, y0), (x1, y1)), 0.0, g.length, wtop, wbot, H, bd, M_METAL)
+        if t + step / 2 < stop:   # the light panel half way to the next beam
+            for g in span(t + step / 2):
+                (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
+                Ml = frame((x0, y0), (x1, y1)); Ll = g.length
+                if Ll < 6.0: continue
+                lw = (step - wtop) * 0.4
+                box(Ml, 2.5, Ll - 2.5, -lw / 2, lw / 2, H - 0.12, H - 0.02, M_WHITE, 0.0, "lights")
+                for ed in (-lw / 2 - 0.2, lw / 2 + 0.2):   # the frame's long sides
+                    box(Ml, 2.3, Ll - 2.3, ed - 0.2, ed + 0.2, H - 0.45, H, M_METAL, 0.02, "beams")
+                k = 2.3
+                while k <= Ll - 2.2:   # cross bars every few metres, so it reads as a framed panel, not one strip
+                    box(Ml, k - 0.18, k + 0.18, -lw / 2 - 0.4, lw / 2 + 0.4, H - 0.4, H, M_METAL, 0.02, "beams")
+                    k += max(3.0, (Ll - 4.6) / max(1, round((Ll - 4.6) / 4.0)))
         t += step
     inner = poly.buffer(-3.2, join_style=2)
     # dressing by room type

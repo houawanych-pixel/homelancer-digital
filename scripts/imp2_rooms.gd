@@ -98,6 +98,9 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			var db: AABB = n.transform * (mi as MeshInstance3D).get_aabb()
 			(mi as MeshInstance3D).material_override = Boarding.piece_mat("door", maxf(db.size.y, 6.0))
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
+		elif (nm.begins_with("beams") or nm.begins_with("lights")) and bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # v13.551: the high ceiling's beams go with it
+		elif nm.begins_with("beams"): (mi as MeshInstance3D).material_override = _beam_mat(false)   # v13.551: light grey metal, never a black bar
+		elif nm.begins_with("lights"): (mi as MeshInstance3D).material_override = _beam_mat(true)
 		elif nm.begins_with("ceiling"):
 			if bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # (the people-height ceiling replaces it)
 			else: (mi as MeshInstance3D).material_override = Boarding.piece_mat("ceiling")
@@ -193,3 +196,27 @@ static func _stripes() -> ImageTexture:
 			im.set_pixel(x, y, Color(0.85, 0.55, 0.02) if ((x + y) / 16) % 2 == 0 else Color(0.02, 0.02, 0.02))
 	im.generate_mipmaps()
 	return ImageTexture.create_from_image(im)
+
+static var _beam_mats := {}
+## v13.551: the ceiling beams (pale metal that keeps a little light of its own) and the panels between (a soft glow)
+static func _beam_mat(light: bool) -> Material:
+	if not _beam_mats.has(light):
+		var m := StandardMaterial3D.new()
+		if light:
+			m.albedo_color = Color(0.86, 0.92, 1.0)
+			m.emission_enabled = true
+			m.emission = Color(0.8, 0.88, 1.0)
+			m.emission_energy_multiplier = Data.CEIL_LIGHT_GLOW
+		else:
+			m.albedo_color = Data.CEIL_BEAM_COL
+			m.albedo_texture = load(str(Data.PANEL_CEIL_ATLAS[0]))   # v13.551 (owner: "that gets paneled out"): his ceiling panels on the beams
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * Data.CEIL_BEAM_TEX_K
+			m.metallic = 0.45
+			m.roughness = 0.5
+			m.emission_enabled = true
+			m.emission = Data.CEIL_BEAM_COL * 0.6
+			m.emission_energy_multiplier = 0.2
+		_beam_mats[light] = m
+	return _beam_mats[light]
