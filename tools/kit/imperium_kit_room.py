@@ -54,7 +54,9 @@ def materials():
     global M_METAL, M_PANEL, M_TRIM, M_DOOR, M_RED, M_WHITE, M_WARM, M_CLOTH, M_EMBLEM, M_YELLOW, M_SCREEN, M_LEATHER, M_STEEL, M_FLOOR, M_HAZ, M_SHEET, M_ORANGE, M_GLASS, M_BSHELL, M_BSCREEN, M_BAMBER, M_VIEW
     M_BSHELL = mat("bridge_shell", (0.2, 0.19, 0.18), 0.6, 0.4)            # v13.560: the bridge consoles (warm grey, his picture)
     M_BSCREEN = mat("bridge_screen", (0.03, 0.12, 0.18), 0.0, 0.3, (0.15, 0.55, 0.8), 0.7)
-    M_BAMBER = mat("bridge_amber", (0.6, 0.4, 0.1), 0.0, 0.4, (1.0, 0.62, 0.2), 4.0)
+    global M_CARPET
+    M_CARPET = mat("bridge_carpet", (0.05, 0.06, 0.08), 0.0, 0.9)
+    M_BAMBER = mat("bridge_amber", (0.6, 0.4, 0.1), 0.0, 0.4, (1.0, 0.62, 0.2), 1.6)
     M_VIEW = mat("viewscreen", (0.01, 0.015, 0.03), 0.0, 0.2, (0.05, 0.08, 0.15), 0.5)
     M_METAL = mat("gunmetal", (0.085, 0.088, 0.095), 0.85, 0.36)
     M_PANEL = mat("panel", (0.05, 0.052, 0.058), 0.75, 0.45)
@@ -337,59 +339,88 @@ def bridge_chair(M, big=False):
 
 
 def bridge(poly, H):
-    """v13.560 (owner's bridge picture, captain's-deck style): rows of stations on arcs facing the viewscreen, an aisle
-    down the middle to a raised captain's dais with two chairs and a holo table, a round light well in the ceiling"""
-    mnx, mny, mxx, mxy = poly.bounds
-    F = Vector(((mnx + mxx) / 2, mny + 2.0, 0))   # the viewscreen's middle (the front is the small-y side)
-    inner = poly.buffer(-3.0, join_style=2)
-    # the viewscreen: on the front wall itself (kit y = -plan y, so the ship's front is the HIGH-y side); the front
-    # wall can be split by a doorway in its middle, so each long front edge at that depth carries a panel
-    pts = list(orient(poly).exterior.coords)[:-1]; edges_f = []
-    for i in range(len(pts)):
-        p0, p1 = Vector((*pts[i], 0)), Vector((*pts[(i + 1) % len(pts)], 0)); L = (p1 - p0).length
-        if L >= 15.0 and abs((p1 - p0).y) < 0.2 * L: edges_f.append(((p0.y + p1.y) / 2, p0, p1, L))
-    fy = max(e[0] for e in edges_f)
-    front = [e for e in edges_f if abs(e[0] - fy) < 1.5]
-    u = Vector((1, 0, 0)); n = Vector((0, -1, 0))
-    F = Vector(((mnx + mxx) / 2, fy, 0)) + n * 2.0
-    z0, z1 = 3.2, H - 0.8
-    for _, p0, p1, L in front:
-        mid = (p0 + p1) / 2; W = L - 2.4
-        Mv = Matrix(((1, 0, 0, mid.x), (0, -1, 0, mid.y), (0, 0, 1, 0), (0, 0, 0, 1)))   # x along the wall, +y into the room
-        box(Mv, -W / 2, W / 2, 0.02, 0.12, z0, z1, M_VIEW, 0.0, "viewscreen")
-        box(Mv, -W / 2 - 0.35, -W / 2, 0.0, 0.3, z0 - 0.35, z1 + 0.2, M_BSHELL, 0.03, "props")
-        box(Mv, W / 2, W / 2 + 0.35, 0.0, 0.3, z0 - 0.35, z1 + 0.2, M_BSHELL, 0.03, "props")
-        box(Mv, -W / 2 - 0.35, W / 2 + 0.35, 0.0, 0.3, z0 - 0.35, z0, M_BSHELL, 0.03, "props")
-        box(Mv, -W / 2 - 0.35, W / 2 + 0.35, 0.0, 0.3, z1, z1 + 0.2, M_BSHELL, 0.03, "props")
-        box(Mv, -W / 2, W / 2, 0.28, 0.32, z0 - 0.25, z0 - 0.18, M_BAMBER, 0.0, "props")
-    # rows of stations on arcs round F, an aisle down the middle
-    rows = [r for r in (12.0, 18.5, 25.0, 31.5) if poly.contains(Point(*(F + n * (r + 4.0)).xy))]
-    for r in rows:
-        nst = max(3, int(r * math.radians(110) / 3.4))
-        for i in range(nst):
-            ang = math.radians(-55 + 110 * (i + 0.5) / nst)
-            if abs(ang) < math.radians(9): continue   # the aisle
-            c = F + u * (r * math.sin(ang)) + n * (r * math.cos(ang))
-            if not inner.contains(Point(c.x, c.y)): continue
-            to_f = (F - c).normalized(); rot = Matrix(((to_f.y, to_f.x, 0, 0), (-to_f.x, to_f.y, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))   # +y of the station points at F
-            Mc = Matrix.Translation(c) @ rot
-            bridge_console(Mc @ Matrix.Translation((0, -1.0, 0)))
-            bridge_chair(Mc @ Matrix.Translation((0, -1.8, 0)) @ Matrix.Rotation(math.pi, 4, "Z"))
-    # the captain's dais: a raised round platform at the back of the aisle, a lit step edge, two chairs, a holo table
-    rc = (rows[1] if len(rows) > 1 else 14.0) + 4.0
-    C = F + n * rc
-    lathe([(6.5, 0.0), (6.5, 0.35), (6.2, 0.4), (0.0, 0.4)], C.x, C.y, M_BSHELL, "props", 48)
-    lathe([(6.52, 0.3), (6.52, 0.34)], C.x, C.y, M_BAMBER, "props", 48)
-    for sx in (-1.6, 1.6):
-        bridge_chair(Matrix.Translation((C.x + sx, C.y + 1.5, 0.4)) @ Matrix.Rotation(math.pi, 4, "Z"), big=True)
-    lathe([(0.9, 0.4), (0.6, 0.55), (0.45, 1.0), (1.4, 1.05), (1.4, 1.15), (0.0, 1.15)], C.x, C.y - 2.2, M_BSHELL, "props", 32)
-    lathe([(1.3, 1.16), (0.0, 1.16)], C.x, C.y - 2.2, M_BSCREEN, "props", 32)
-    # the ceiling: a round light well over the middle, rings of light round it (no straight beams in here)
-    Cc = Vector(((mnx + mxx) / 2, (mny + mxy) / 2, 0)); R0 = min(mxx - mnx, mxy - mny) * 0.22
-    lathe([(R0 + 1.2, H), (R0 + 1.2, H - 0.6), (R0, H - 0.9), (R0, H)], Cc.x, Cc.y, M_BSHELL, "beams", 64)
-    lathe([(R0 - 0.1, H - 0.05), (R0 * 0.55, H - 0.05)], Cc.x, Cc.y, M_WHITE, "lights", 64)
-    for rr in (R0 * 1.6, R0 * 2.2):
-        lathe([(rr + 0.5, H - 0.04), (rr, H - 0.04)], Cc.x, Cc.y, M_BAMBER, "lights", 64)
+    """v13.561 (owner: "the bridge image I gave you looks more round"): a ROUND bridge inside the room, after his
+    picture: a ring wall of wraparound consoles and screens with amber light lines, a big viewscreen in its front,
+    an inner ring of stations round two captain's chairs, a dark round ceiling with rings of light and a glowing well.
+    The ring wall is cut into short pieces (each its own solid box in the game) with a gap at every doorway."""
+    from shapely.ops import polylabel
+    pole = polylabel(poly, tolerance=0.5); C = Vector((pole.x, pole.y, 0))
+    R = min(poly.exterior.distance(pole) - 0.6, 24.0)
+    fwd = math.pi / 2   # the ship's front is the high-y side (kit y = -plan y)
+    # doorway directions (gaps in the ring)
+    gaps = []
+    for o in OPENINGS:
+        ox, oy = o[0], -o[1]
+        ang = math.atan2(oy - C.y, ox - C.x); half = math.asin(min(0.95, (o[4] / 2 + 0.5) / R))
+        gaps.append((ang, half))
+    def in_gap(a):
+        for g, h in gaps:
+            if abs((a - g + math.pi) % (2 * math.pi) - math.pi) < h: return True
+        return False
+    seg = 64; da = 2 * math.pi / seg
+    T = 0.5   # ring wall thickness
+    for i in range(seg):
+        a0 = i * da; a1 = a0 + da; am = a0 + da / 2
+        p0 = (C.x + R * math.cos(a0), C.y + R * math.sin(a0)); p1 = (C.x + R * math.cos(a1), C.y + R * math.sin(a1))
+        M = frame(p0, p1); L = math.dist(p0, p1)
+        if not poly.contains(Point((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)): continue
+        nrm = Vector((C.x, C.y, 0)) - Vector(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 0))
+        if (M.col[1].xyz).dot(nrm) < 0: M = frame(p1, p0)   # +y into the round room
+        if in_gap(am):   # a doorway through the ring: open below, a lintel over it (not solid: the way stays clear)
+            box(M, -0.01, L + 0.01, -T, 0.0, 4.6, H, M_BSHELL, 0.0, "trim")
+            box(M, -0.01, L + 0.01, 0.0, 0.06, 4.6, 4.72, M_BAMBER, 0.0, "trim")
+            continue
+        front = abs((am - fwd + math.pi) % (2 * math.pi) - math.pi) < math.radians(32)
+        box(M, -0.01, L + 0.01, -T, 0.0, 0.0, H, M_BSHELL, 0.0, "props")   # the ring wall piece (its own solid box)
+        if front: continue   # the viewscreen arc: no console bank, the screen goes here
+        # wraparound console bank: a sloped desk on a kick plinth, a screen strip on it, a wall screen above, amber lines
+        Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
+        prism([(0.0, 0.0), (0.9, 0.0), (0.9, 0.75), (0.55, 1.05), (0.0, 1.1)], -L + 0.02, -0.02, M_BSHELL, 0.02, "props", Mr, "az")
+        bar(Mr, (0.58, 1.02), (0.88, 0.78), 0.02, -L + 0.12, -0.12, M_BSCREEN, 0.0, "props")
+        box(M, 0.15, L - 0.15, 0.0, 0.05, 1.6, 3.0, M_BSCREEN, 0.0, "props")
+        box(M, 0.0, L, 0.0, 0.06, 3.3, 3.42, M_BAMBER, 0.0, "props")
+        box(M, 0.0, L, 0.0, 0.06, H - 0.9, H - 0.8, M_BAMBER, 0.0, "props")
+        for k in range(1, 3):   # upright amber light slots between the panels
+            box(M, L * k / 3 - 0.05, L * k / 3 + 0.05, 0.0, 0.06, 3.6, H - 1.1, M_BAMBER, 0.0, "props")
+    # the viewscreen: a curved band of panels in the front arc, high (the doorway under it stays clear)
+    k = 0
+    for i in range(seg):
+        a0 = i * da; a1 = a0 + da; am = a0 + da / 2
+        if abs((am - fwd + math.pi) % (2 * math.pi) - math.pi) >= math.radians(32): continue
+        r = R - 0.08
+        p0 = (C.x + r * math.cos(a0), C.y + r * math.sin(a0)); p1 = (C.x + r * math.cos(a1), C.y + r * math.sin(a1))
+        M = frame(p0, p1); L = math.dist(p0, p1)
+        if (M.col[1].xyz).dot(Vector((C.x - p0[0], C.y - p0[1], 0))) < 0: M = frame(p1, p0)
+        box(M, -0.01, L + 0.01, 0.0, 0.06, 4.8, H - 1.2, M_VIEW, 0.0, "viewscreen")
+        box(M, -0.01, L + 0.01, 0.0, 0.12, 4.5, 4.8, M_BSHELL, 0.0, "trim")
+        box(M, -0.01, L + 0.01, 0.0, 0.12, H - 1.2, H - 0.95, M_BSHELL, 0.0, "trim")
+    # inner ring of stations round the middle, facing in to the captain (aisle front and back)
+    ri = R * 0.55
+    nst = max(6, int(2 * math.pi * ri / 3.6))
+    for i in range(nst):
+        ang = 2 * math.pi * (i + 0.5) / nst
+        d = abs((ang - fwd + math.pi) % (2 * math.pi) - math.pi)
+        if d < math.radians(26) or d > math.radians(160) or in_gap(ang): continue
+        c = Vector((C.x + ri * math.cos(ang), C.y + ri * math.sin(ang), 0))
+        to_c = (C - c).normalized()
+        rot = Matrix(((to_c.y, to_c.x, 0, 0), (-to_c.x, to_c.y, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+        Mc = Matrix.Translation(c) @ rot
+        bridge_console(Mc)
+        bridge_chair(Mc @ Matrix.Translation((0, -0.8, 0)) @ Matrix.Rotation(math.pi, 4, "Z"))
+    lathe([(R, 0.03), (0.0, 0.03)], C.x, C.y, M_CARPET, "trim", 64)   # a dark carpet over the round floor
+    # the middle: a low round dais, two captain's chairs facing the screen, a small holo table in front
+    lathe([(4.2, 0.0), (4.2, 0.18), (4.0, 0.22), (0.0, 0.22)], C.x, C.y, M_BSHELL, "props", 48)
+    lathe([(4.22, 0.14), (4.22, 0.18)], C.x, C.y, M_BAMBER, "props", 48)
+    for sx in (-1.4, 1.4):
+        bridge_chair(Matrix.Translation((C.x + sx, C.y - 0.8, 0.22)) @ Matrix.Rotation(math.pi, 4, "Z"), big=True)
+    lathe([(0.7, 0.22), (0.45, 0.4), (0.35, 0.85), (1.1, 0.9), (1.1, 1.0), (0.0, 1.0)], C.x, C.y + 2.6, M_BSHELL, "props", 32)
+    lathe([(1.0, 1.01), (0.0, 1.01)], C.x, C.y + 2.6, M_BSCREEN, "props", 32)
+    # the ceiling: a dark round disc, rings of amber light, a glowing well in the middle (his picture)
+    lathe([(0.0, H - 0.06), (R + T, H - 0.06)], C.x, C.y, M_PANEL, "dome", 64)   # (inner to outer: faces down into the room)
+    for rr in (R * 0.92, R * 0.75, R * 0.58, R * 0.42):
+        lathe([(rr, H - 0.08), (rr + 0.35, H - 0.08)], C.x, C.y, M_BAMBER, "trim", 64)
+    lathe([(R * 0.3, H - 0.1), (R * 0.3, H - 0.7), (R * 0.22, H - 0.75)], C.x, C.y, M_BSHELL, "trim", 64)
+    lathe([(0.0, H - 0.12), (R * 0.22, H - 0.12)], C.x, C.y, M_WHITE, "lights", 64)
 
 
 def table_island(x, y):
