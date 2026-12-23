@@ -3861,6 +3861,88 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_WALKIN") != "":   # v13.568 (owner: "once I pass the door I get a blackout"): really walk (stick held forward) from the hangar through the door into the generator room
+			var p0: Vector3 = s.player.global_position
+			var best_d = null
+			var bd := INF
+			var want_w := OS.get_environment("HL_WALKIN")
+			for d in s.board_doors:
+				if absf(float(d["base"]) - Boarding.deck_y(p0)) > 8.0: continue
+				var dc: Vector3 = d["center"]
+				var labs := []
+				for rk in d["rooms"]: labs.append(str(Boarding.ROOMS[rk].get("label", rk)) if Boarding.ROOMS.has(rk) else str(rk))
+				var dist := Vector2(dc.x - p0.x, dc.z - p0.z).length()
+				if dist < 260.0: print("WALKIN near door %s %s %s w %.0f dist %.0f" % [str(d["rooms"]), str(labs), str(dc.round()), float(d["hi"]) - float(d["lo"]), dist])
+				if not (str(labs) + str(d["rooms"])).contains("REACTOR" if want_w == "1" else want_w): continue
+				if dist < bd: bd = dist; best_d = d
+			if OS.get_environment("HL_PLANDUMP") != "":
+				for rk in Boarding.ROOMS:
+					var Rr: Dictionary = Boarding.ROOMS[rk]
+					var rr2: Array = Rr["r"]
+					if absf(float(Rr["y"][0]) - Boarding.deck_y(p0)) > 8.0: continue
+					if float(rr2[1]) < -130.0 or float(rr2[0]) > 130.0 or float(rr2[3]) < 800.0 or float(rr2[2]) > 920.0: continue
+					print("PLAN %s [%.0f..%.0f x, %.0f..%.0f z] conn %s glb %s" % [rk, float(rr2[0]), float(rr2[1]), float(rr2[2]), float(rr2[3]), str(Rr.get("conn", false)), str(Rr.has("glb"))])
+				for d in s.board_doors:
+					var dc9: Vector3 = d["center"]
+					if absf(float(d["base"]) - Boarding.deck_y(p0)) > 8.0 or absf(dc9.x) > 130.0 or dc9.z < 800.0 or dc9.z > 920.0: continue
+					print("PLANDOOR %s axis %s at %.0f lo %.0f hi %.0f h %.0f" % [str(d["rooms"]), str(d["axis"]), float(d["at"]), float(d["lo"]), float(d["hi"]), float(d["h"])])
+			if best_d != null:
+				var dc2: Vector3 = best_d["center"]
+				var dirw := Vector3(1, 0, 0) if str(best_d["axis"]) == "x" else Vector3(0, 0, 1)
+				if (dc2 - p0).dot(dirw) < 0.0: dirw = -dirw
+				print("WALKIN door %s rooms %s at %s, start %s here '%s'" % [str(best_d["axis"]), str(best_d.get("rooms", "")), str(dc2.round()), str(p0.round()), Boarding.room_at(p0)])
+				var a0 := Vector3(dc2.x, p0.y, dc2.z) - dirw * 70.0
+				s.player.global_position = a0
+				s.vel = Vector3.ZERO
+				if OS.get_environment("HL_DOORWIDE") != "":   # the open door seen from the room, off to one side
+					await _wait(2.5)
+					main.hud.visible = false
+					var side_w := dirw.cross(Vector3.UP)
+					for vw in [[-150.0, 70.0, 40.0], [-110.0, -90.0, 30.0], [-40.0, 20.0, 60.0], [0.0, 0.0, 118.0]]:
+						var tcw := Camera3D.new()
+						s.add_child(tcw)
+						tcw.far = 3000.0
+						tcw.global_position = Vector3(dc2.x, p0.y, dc2.z) + dirw * float(vw[0]) + side_w * float(vw[1]) + Vector3(0, float(vw[2]), 0)
+						tcw.look_at(Vector3(dc2.x, p0.y + 20.0, dc2.z))
+						if float(vw[2]) > 100.0:
+							tcw.fov = 80.0
+							tcw.look_at(Vector3(dc2.x, p0.y, dc2.z) + dirw * 0.01 + dirw * float(vw[0]), dirw)
+						tcw.current = true
+						await _wait(0.4)
+						await _capture("door_wide")
+						tcw.queue_free()
+					s.cam.current = true
+					main.hud.visible = true
+				var dark := 0
+				var low := 9.0
+				var tw := 0.0
+				var nxt := 0.0
+				var shots := 0
+				while tw < float(OS.get_environment("HL_WALKSECS") if OS.get_environment("HL_WALKSECS") != "" else "14"):
+					s.yaw = atan2(-dirw.x, -dirw.z)
+					s.move = Vector2(0, 1)
+					await get_tree().process_frame
+					tw += get_process_delta_time()
+					if tw >= nxt:
+						nxt += 0.5
+						var imw: Image = get_viewport().get_texture().get_image()
+						imw.resize(32, 18)
+						var lw := 0.0
+						for yy in 18:
+							for xx in 32: lw += imw.get_pixel(xx, yy).get_luminance()
+						lw /= 576.0
+						low = minf(low, lw)
+						var visw := 0
+						for n0 in s._stream_nodes:
+							if is_instance_valid(n0) and (n0 as Node3D).is_visible_in_tree(): visw += 1
+						var off := (s.player.global_position - dc2).dot(dirw)
+						print("WALKIN t %.1f off %d lum %.3f here '%s' y %.1f floor %.1f stream vis %d door open %.2f cam %s" % [tw, int(off), lw, Boarding.room_at(s.player.global_position), s.player.global_position.y, Boarding.floor_at(s.player.global_position), visw, float(best_d["open"]), str(s.cam.global_position.round())])
+						if lw < 0.12: dark += 1
+						if lw < 0.12 and dark <= 3 or int(nxt * 2) % 4 == 0 and shots < 12:
+							shots += 1
+							await _capture("walkin_%02d_off%d" % [int(nxt * 2), int(off)])
+				s.move = Vector2.ZERO
+				print("WALKIN done: dark samples %d, lowest lum %.3f" % [dark, low])
 		if OS.get_environment("HL_STREAMWALK") != "":   # v13.539 (owner: the screen went empty / "the floor kept loading" while walking)
 			var reps := ShipMap3D.room_reps(Boarding.ROOMS)
 			var bad: Array = []

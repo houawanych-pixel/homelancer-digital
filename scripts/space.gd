@@ -2186,6 +2186,12 @@ func board_now() -> bool:
 
 ## Inside: the battleship's decks as a level (scripts/boarding.gd), the planet-surface code with a flat deck.
 func setup_boarding(info: Dictionary) -> void:
+	# v13.568 (owner: "I don't really think I see the loading circle moving"): with "stepped" the build hands a frame
+	# back between its big steps, so the loading spinner keeps turning (await it; the world stays paused meanwhile)
+	var stepped := bool(info.get("stepped", false))
+	if stepped:
+		set_process(false)
+		set_physics_process(false)
 	surface_mode = true
 	boarding = true
 	planet_id = ""
@@ -2223,13 +2229,16 @@ func setup_boarding(info: Dictionary) -> void:
 	if Boarding.STACKED and (bool(Boarding.INFO.get("station", false)) or many_decks):   # v13.227: a station builds the deck you start on; the others when you ride a lift to them
 		dy0 = Boarding.deck_y(Boarding.START_AT)
 		_built_decks[dy0] = true
+	if stepped: await get_tree().process_frame
 	var built: Dictionary = Boarding.build(root, tint, dy0)
+	if stepped: await get_tree().process_frame
 	if (Boarding.KIT or bool(Boarding.INFO.get("v2", false))) and env != null and env.environment != null:   # v13.399 (owner: "that purple don't look like no space station"): a clean white light aboard the kit decks, not the faction tint
 		env.environment.ambient_light_color = Data.ODY_AMBIENT
 		env.environment.ambient_light_energy = Data.ODY_AMBIENT_ENERGY
 	var _t1 := Time.get_ticks_msec()
 	merged_level = _merge_static(root, built)
 	if OS.get_environment("HL_BTIME") != "": print("BTIME build %d merge %d" % [_t1 - _t0, Time.get_ticks_msec() - _t1])   # v12.44: the web build drew nothing past ~1000 pieces: one mesh per material
+	if stepped: await get_tree().process_frame
 	var _tr := Time.get_ticks_msec()
 	_reshow(root)   # v12.34: on the web (phones) the freshly built level drew nothing until shown again
 	if OS.get_environment("HL_BTIME") != "": print("BTIME reshow %d" % (Time.get_ticks_msec() - _tr))
@@ -2305,12 +2314,14 @@ func setup_boarding(info: Dictionary) -> void:
 			_thin_guards(Data.STATION_VISIT_GUARDS)
 			message.emit("Welcome aboard %s. Walk up to a sign for the BAR, the shops or the MISSION BOARD. Your ship waits in the HANGAR (east)." % str(info["name"]))
 		elif Boarding.INFO.has("fleet"):
+			if stepped: await get_tree().process_frame
 			var _tf := Time.get_ticks_msec()
 			_fleet_setup(root, info, fac)
 			if OS.get_environment("HL_BTIME") != "": print("BTIME fleet_setup %d" % (Time.get_ticks_msec() - _tf))
 		else: message.emit("You're in %s with a price on your head. Their guards are on patrol: keep out of their sight and find your way to YOUR SHIP in the hangar (MAP: the deck plan)." % str(info["name"]))
 	else:
 		message.emit("Inside the %s. Fight through toward the back of the ship and down into the belly: the REACTOR." % board["ship"])
+	if stepped: await get_tree().process_frame
 	life = StationLife.new()   # v12.48: tables / crates / consoles to break, marks on the walls, the crew
 	life.name = "StationLife"
 	root.add_child(life)
@@ -2320,6 +2331,11 @@ func setup_boarding(info: Dictionary) -> void:
 	if Boarding.STACKED and not _deck_nodes.is_empty(): _fleet_show_deck()   # v13.188
 	_stream_collect()   # v13.233 (again, with the props and crew)
 	_update_camera(1.0, true)
+	if board.has("fleet") and stealth == "" and Data.BOARD_ARRIVAL_ALERT_R > 0.0: board["arrive_alert"] = Data.BOARD_ARRIVAL_DELAY   # v13.568
+	if stepped:
+		await get_tree().process_frame
+		set_process(true)
+		set_physics_process(true)
 
 ## v13.537 (owner: "tone down the graphics ... like Metal Gear Solid, lower graphics"): a retro look for inside ships.
 ## "ps2": the 3D drawn at a lower resolution and scaled up sharp, no glow, flat light, a little distance fog.
@@ -2386,6 +2402,19 @@ func _build_board_env(tint: Color) -> void:
 	add_child(cam)
 
 ## The reactor core: a glowing column in the middle of the hall.
+## v13.568 (owner: "these doors that open up need to be nested pretty close to the wall. They shouldn't have a big gap
+## behind the door"): an opening leaf folds away into its own door frame (it thins toward its jamb) and never slides
+## out beside the doorway, where it stood free in front of the wall.
+func _door_leaf(mi: MeshInstance3D, o: float) -> void:
+	var at: Vector3 = mi.get_meta("closed_at")
+	var off: Vector3 = mi.get_meta("open_off")
+	if not Data.DOOR_POCKET:
+		mi.position = at + off * o
+		return
+	var k := 1.0 - o * (1.0 - Data.DOOR_POCKET_SLIVER)
+	mi.position = at + off * (0.5 * (1.0 - k))
+	mi.scale = Vector3(k if absf(off.x) > 0.0 else 1.0, 1.0, k if absf(off.z) > 0.0 else 1.0)
+
 func _core_look(tint: Color) -> Node3D:
 	var root := Node3D.new()
 	var col := tint.lerp(Color(1, 1, 1), 0.3)
@@ -2408,9 +2437,26 @@ func _core_look(tint: Color) -> Node3D:
 	return root
 
 ## Inside, every frame: deck, roof, walls; their mechs kept in; the fight's steps.
+var board_arrival_alerted := -1   # (checks) guards set on you as you came aboard
 var _board_prev := Vector3.INF   # v13.329: where you were at the end of the last boarding frame (walls push you back that side)
 func _board_update(dt: float) -> void:
 	var p := player.global_position
+	# v13.568 (owner: "there's people on the floor, they're just walking around casually. They should be trying to
+	# attack me"): you docked a mech in an enemy ship's hangar: the guards near where you came aboard fight at once
+	# (a friendly visit, and the guards deeper in the ship, keep their Metal Gear rules)
+	if float(board.get("arrive_alert", -1.0)) > 0.0:
+		board["arrive_alert"] = float(board["arrive_alert"]) - dt
+		if float(board["arrive_alert"]) <= 0.0:
+			board_arrival_alerted = 0
+			for e in enemies:
+				if not bool(e.get("soldier", false)) or not is_instance_valid(e.get("node")): continue
+				var en: Node3D = e["node"]
+				if absf(en.global_position.y - p.y) < 40.0 and en.global_position.distance_to(p) < Data.BOARD_ARRIVAL_ALERT_R:
+					e["alerted"] = true
+					board_arrival_alerted += 1
+			if board_arrival_alerted > 0:
+				Sfx.play("alarm", -8.0)
+				message.emit("INTRUDER ALERT! The hangar guards are on you.")
 	if not board_lifts.is_empty(): _board_lifts(dt)   # v12.51: the lifts
 	p = player.global_position
 	var riding := Boarding.STACKED and board.has("fleet") and _fleet_elev(dt)   # v13.96: a lift car between decks
@@ -3846,7 +3892,7 @@ func _board_doors(dt: float) -> void:
 	for d in board_doors:
 		if d.has("wreck"):   # v13.73: a doorway jammed open behind wreckage: the wreck is the wall until it's cut
 			d["open"] = 1.0
-			for mi: MeshInstance3D in d["panels"]: mi.position = (mi.get_meta("closed_at") as Vector3) + (mi.get_meta("open_off") as Vector3)
+			for mi: MeshInstance3D in d["panels"]: _door_leaf(mi, 1.0)
 			var wk: Dictionary = d["wreck"]
 			if not bool(wk["cut"]): _push_out_box(self, wk["box"], "ground")
 			continue
@@ -3875,7 +3921,7 @@ func _board_doors(dt: float) -> void:
 		# card's colour (yellow / orange / red) until you can go through; a locked / sealed one is red
 		var pcol: Color = (ShipInterior.KEY_COL[need] if no_card and not bool(d["locked"]) and not bool(d["sealed"]) else Color(0.85, 0.18, 0.12)) if shut and (no_card or bool(d["locked"]) or bool(d["sealed"])) else Color(0, 0, 0, 0)
 		for mi: MeshInstance3D in d["panels"]:
-			mi.position = (mi.get_meta("closed_at") as Vector3) + (mi.get_meta("open_off") as Vector3) * float(d["open"])
+			_door_leaf(mi, float(d["open"]))
 			if not mi.has_meta("pcol") or mi.get_meta("pcol") != pcol:
 				mi.set_meta("pcol", pcol)
 				if not mi.has_meta("base_mat"): mi.set_meta("base_mat", mi.material_override)
@@ -7257,6 +7303,11 @@ static func _buoy_glow_tex() -> ImageTexture:
 var buoy_near := 0.0   # (checks) 0..1 how close the nearest buoy is
 var _buoy_t := 0.0
 func _update_buoys() -> void:
+	# v13.568 (owner: "dotted line of light ... breaks the illusion"): a cloud's buoy lights show only while you are inside
+	# that cloud (where they point the way out); from outside a cloud is just a cloud
+	if Data.BUOY_LIGHTS_INSIDE_ONLY and is_instance_valid(_buoy_holder):
+		for ch in _buoy_holder.get_children():
+			if str(ch.name).begins_with("BuoyLights"): (ch as Node3D).visible = int(str(ch.name).trim_prefix("BuoyLights")) == nebula_now
 	if buoys.is_empty() or not is_instance_valid(player) or nebula_now < 0: 
 		buoy_near = 0.0
 		return

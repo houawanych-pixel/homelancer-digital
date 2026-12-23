@@ -181,6 +181,27 @@ static func _mat(nm: String) -> Material:
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3(0.9 / S, 0.9 / S, 0.9 / S)
 			m.roughness = 0.4
+		# v13.568 (owner: "once I pass the door I get a blackout, everything's black": the generator's huge base and column
+		# were near-black shiny metal with white-hot bands; walking in, it filled the screen): the generator reads as a
+		# machine: lit steel, a glowing amber column, bands that glow without burning out
+		"gunmetal":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Data.KIT_STEEL_COL
+			m.metallic = 0.25
+			m.roughness = 0.55
+		"reactor_glass":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.75, 0.32, 0.08)
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.45, 0.1)
+			m.emission_energy_multiplier = Data.REACTOR_GLOW[0]
+			m.roughness = 0.3
+		"reactor_glow":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(1.0, 0.75, 0.4)
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.7, 0.35)
+			m.emission_energy_multiplier = Data.REACTOR_GLOW[1]
 	_mats[nm] = m
 	return m
 

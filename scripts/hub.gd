@@ -1772,6 +1772,13 @@ func room_for(s: String) -> String:
 	if role == "rival" and not (rn in Data.RIVAL_ROOMS): rn = "main_hub"
 	return "%s_%s" % [f, rn]
 
+## v13.568: the download pack that holds page `s`'s room picture here ("" = none).
+func room_pack(s: String) -> String:
+	var key := room_for(s)
+	if key == "": return ""
+	if room_file(key).begins_with("planet_"): return "room_%s_%s" % [key.get_slice("_", 0), room_file(key)]
+	return "room_" + key
+
 func _show_room(s: String) -> void:
 	var key := room_for(s)
 	if key == "":

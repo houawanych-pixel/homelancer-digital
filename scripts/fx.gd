@@ -544,7 +544,7 @@ func _draw() -> void:
 			_load_tex = load(_load_bag.pop_back())
 			_load_since = t
 		var aa := clampf(maxf(fade, clouds) * 1.5, 0.0, 1.0)
-		var mix := clampf((t - _load_since) / 1.0, 0.0, 1.0)
+		var mix := 1.0   # v13.568 (owner: "very choppy, not a clear image"): a clean cut, never two sheets blended (a freeze mid-fade left a muddy double picture)
 		for pair in [[_load_prev, aa * (1.0 - mix)], [_load_tex, aa * (mix if _load_prev != null else 1.0)]]:
 			var tx: Texture2D = pair[0]
 			if tx == null or float(pair[1]) <= 0.0: continue
@@ -553,7 +553,7 @@ func _draw() -> void:
 			var sz := ts * k
 			draw_texture_rect(tx, Rect2((S - sz) * 0.5, sz), false, Color(1, 1, 1, float(pair[1])))
 		if _load_tex != null:
-			draw_rect(Rect2(Vector2(0, c.y - 60), Vector2(S.x, 160)), Color(0, 0, 0, 0.62 * aa))   # a dark band so the words and the spinner read
+			draw_rect(Rect2(Vector2(c.x - 330, c.y - 52), Vector2(660, 172)), Color(0, 0, 0, 0.7 * aa))   # v13.568: the picture stays whole; only a small dark plate behind the words and the spinner
 	elif sub == "":
 		_load_caption = ""
 		_load_prev = null

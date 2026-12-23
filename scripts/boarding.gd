@@ -1548,10 +1548,32 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			if not (Data.SYN_SHRINK and KitDress.shrink(root, boxes, k, R, by_room.get(k, []))): pass   # v13.405: Syndrome-sized pilot rooms
 			KitDress.dress(root, boxes, k, R, by_room.get(k, []))
 		for ci in range(c0, root.get_child_count()): root.get_child(ci).set_meta("room", k)
+		# v13.568 (owner: "as I enter the door the floor is flickering ... that graphic is sitting right on top of the
+		# floor"): a doorway piece's deck lay in the same plane as the room models' floors: it sits a hair proud, like a sill
+		if INFO.has("v2_cz") and bool(R.get("conn", false)) and Data.V2_SILL_LIFT > 0.0:
+			var fy := float(R["y"][0])
+			for ci in range(c0, root.get_child_count()):
+				var sm := root.get_child(ci) as MeshInstance3D
+				if sm == null: continue
+				var sb2: AABB = sm.transform * sm.get_aabb()
+				if sb2.size.y <= WALL * 2.0 + 0.01 and absf(sb2.end.y - fy) < 0.05: sm.position.y += Data.V2_SILL_LIFT
 	# the doors: two panels meeting in the middle that slide apart into the wall
 	var out_doors: Array = []
+	# v13.568 (owner: the little door slabs standing beside the big door): a doorway piece that touches several box
+	# pieces of one room gets ONE door there, the widest; the slivers beside it are plain openings
+	var widest := {}
+	for d in dl:
+		for ri in 2:
+			if bool(ROOMS[d["rooms"][ri]].get("conn", false)):
+				var wk := "%s|%s" % [str(d["rooms"][ri]), ShipMap3D.room_base(str(d["rooms"][1 - ri]))]
+				widest[wk] = maxf(float(widest.get(wk, 0.0)), float(d["hi"]) - float(d["lo"]))
 	for d in dl:
 		if open_joint(d): continue   # (v13.89: a hallway running on, or a connector's hallway side: an opening, no door)
+		var sliver := false
+		for ri in 2:
+			if bool(ROOMS[d["rooms"][ri]].get("conn", false)) and INFO.has("v2_cz"):
+				if float(d["hi"]) - float(d["lo"]) < float(widest.get("%s|%s" % [str(d["rooms"][ri]), ShipMap3D.room_base(str(d["rooms"][1 - ri]))], 0.0)) - 0.5: sliver = true
+		if sliver: continue
 		var w: float = float(d["hi"]) - float(d["lo"])
 		var h2: float = float(d["h"]) - 2.0
 		var mid: float = (float(d["lo"]) + float(d["hi"])) * 0.5

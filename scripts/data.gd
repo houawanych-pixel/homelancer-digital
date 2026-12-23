@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.567"
+const VERSION := "v13.568"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3147,6 +3147,7 @@ const BEACON_PUFFS := 7              # lit cloud puffs round the lamp
 const BEACON_PUFF_ALPHA := 0.22
 const BEACON_HAZE_CLEAR := 0.75      # next to the lamp the nebula haze on screen thins by this share and takes the lamp's colour
 const BUOYS_PER_CLOUD := 12         # v10.4 (owner: beacons in the clouds to show direction): buoys in a line through every cloud
+const BUOY_LIGHTS_INSIDE_ONLY := true   # v13.568: buoy lights are hidden until you are inside their cloud
 const BUOY_REACH := 0.92             # the line starts / ends this share of the cloud's radius out from its middle
 const BUOY_GLOW := 380.0             # the halo of a buoy light (m); far off it never shrinks below a small dot (shader)
 const BUOY_SIZE := 45.0              # the owner's beacon model under each buoy light (m wide)
@@ -4035,4 +4036,13 @@ const PANEL_DOORS := ["res://assets/holodeck/panels/hl_door_v1.jpg", "res://asse
 const LOADING_ICON := ""
 ## v13.546: the owner's manga sheets shown behind the loading line (one at random per load)
 const LOADING_ART := ["res://assets/ui/loading/manga_01.jpg", "res://assets/ui/loading/manga_02.jpg", "res://assets/ui/loading/manga_03.jpg", "res://assets/ui/loading/manga_04.jpg", "res://assets/ui/loading/manga_05.jpg", "res://assets/ui/loading/manga_06.jpg", "res://assets/ui/loading/manga_07.jpg", "res://assets/ui/loading/manga_08.jpg", "res://assets/ui/loading/manga_09.jpg", "res://assets/ui/loading/manga_10.jpg", "res://assets/ui/loading/manga_11.jpg", "res://assets/ui/loading/manga_12.jpg"]
+const START_ROOM_WAIT := 25.0     # v13.568: longest the start waits (s) for the quarters picture before opening the room anyway
+const KIT_STEEL_COL := Color(0.3, 0.32, 0.36)   # v13.568: the room models' "gunmetal" props (was near-black: read as a hole on a phone)
+const REACTOR_GLOW := [0.9, 1.6]    # v13.568: glow of the generator's column and of its bands (was 14: burnt out to white)
+const BOARD_ARRIVAL_ALERT_R := 420.0   # v13.568: boarding an enemy ship, guards within this far of where you come aboard attack at once (0 = they patrol until they see you)
+const BOARD_ARRIVAL_DELAY := 2.5      # ... after this many seconds
+const DOOR_POCKET := true          # v13.568: an opening door leaf folds into its frame (false: slides out beside the doorway, as before)
+const DOOR_POCKET_SLIVER := 0.05   # ... down to this share of its width, left showing at the jamb
+const V2_SILL_LIFT := 0.12         # v13.568: a doorway piece's deck sits this far above the room floors (no flicker)
+const BOARD_LOAD_HOLD := 1.2      # v13.568: seconds the finished loading screen holds (spinner turning, the deck drawing behind it) before the fade in
 const LOADING_ART_SECS := 15.0   # v13.547 (owner: "randomly shuffle through the images ... maybe fifteen seconds")

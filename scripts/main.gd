@@ -174,6 +174,17 @@ func start_game() -> void:
 	var want: String = GS.system_id if back else "solara"
 	GS.restore_full()
 	if Data.START_DOCKED and back and GS.creator_done and (not autotest or OS.get_environment("HL_DOCKSTART") != ""):
+		# v13.568 (owner: "the loading of the room when you start, that should already be loaded"): the quarters' picture
+		# comes down behind the LOADING cover first, so the room is there the moment the screen opens (never a black room)
+		hub.base = Data.SYSTEMS[want]["station"] if Data.SYSTEMS.has(want) else {}
+		hub.kind = str(hub.base.get("kind", "station"))
+		var rpk: String = hub.room_pack("ship")
+		if rpk != "" and Packs.PACKS.has(rpk) and not Packs.is_ready(rpk):
+			title.visible = true
+			title.loading(true)
+			await Packs.wait(rpk, Data.START_ROOM_WAIT)
+			title.loading(false)
+			title.visible = false
 		_start_docked(want)   # v13.258 (owner): you wake up in your pilot's room; v13.390: at once, the system builds behind it
 		return
 	if not world_ready or space.sys_id != want:
@@ -3210,9 +3221,11 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	bt.call("decks used")
 	_new_space("Boarding")
 	space.escape_pilot = not (Data.FLEET_MECH and Packs.is_ready("mechs"))   # (the mech; the pilot if its pack never came)
-	space.setup_boarding({"sys": board_from["sys"], "faction": fac, "name": nm, "escape": true, "mission": kind, "ship_id": id})
+	await space.setup_boarding({"sys": board_from["sys"], "faction": fac, "name": nm, "escape": true, "mission": kind, "ship_id": id, "stepped": true})
 	bt.call("setup_boarding")
 	_connect_space()
+	fx.sub = "%s  ·  READY" % nm.to_upper()   # v13.568 (owner: "let the circle spin around ... before we enter the ship. That's how you know it's loaded")
+	await get_tree().create_timer(Data.BOARD_LOAD_HOLD).timeout
 	var tw2 := create_tween()
 	tw2.tween_property(fx, "fade", 0.0, 0.6)
 	await tw2.finished
