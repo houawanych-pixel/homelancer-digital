@@ -10,6 +10,7 @@ var shot_index := 0
 var web := OS.has_feature("web")
 
 func _ready() -> void:
+	Data.PART_SWAPPING = OS.get_environment("HL_PARTSOFF") == "" and OS.get_environment("HL_PARTS_SHELVED") == ""   # v13.570 (HL_PARTS_SHELVED=1: any test as the game ships): shelved in the game; the older part tests still run with it on
 	GS.god_mode = true
 	Missions.planet_bounties = false   # v13.261: bounties stay in space in the older checks (HL_PLANETBOUNTY tests the planet ones)
 	GS.save_enabled = false   # v1.7y: the route test never reads or writes a player's save (the save check uses its own file)
@@ -3560,6 +3561,27 @@ func _run() -> void:
 				if blocked.size() <= 3:
 					await _capture("door_blocked_%d" % blocked.size())
 		_check("on foot you walk through every door from the hallway into its room (%d)" % tried, blocked.is_empty(), str(blocked))
+		_finish_group()
+		return
+	if _flag("HL_PARTSOFF"):   # v13.570 (owner: "we're not gonna customize mechs or ship parts ... shelf that idea")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		var mo: Array = Data.MECH_ORDER
+		var other := str(mo[1]) if str(mo[0]) == GS.mech_frame() else str(mo[0])
+		GS.mech_parts = {"arms": other, "core": GS.mech_frame(), "legs": other, "head": other}   # (a save from before, with swapped parts)
+		GS.ship_parts = {"cockpit": "ranger", "body": "", "wings": "lancer", "tail": ""}
+		var mk: Dictionary = GS.mech_keys()
+		var whole: bool = mk.values().all(func(x): return x == mk["core"])
+		_check("v13.570: part swapping shelved: a save with swapped parts still gives the whole mech and the whole ship", whole and not GS.ship_swapped() and GS.ship_keys().values().all(func(x): return x == str(Data.SHIPS[GS.ship_id]["model"])), "mech %s ship swapped %s" % [str(mk), str(GS.ship_swapped())])
+		_check("v13.570: fitting a single part is refused", GS.fit_mech_part("arms", other).contains("shelved") and GS.fit_ship_part("wings", "ranger").contains("shelved"), "")
+		main.dock(_sp().station)
+		await _until(func(): return main.state == "hub", 15.0)
+		main.hub.show_screen("mechs")
+		await _wait(1.5)
+		var ml: Node = main.hub.find_child("MechList", true, false)
+		var cards: int = ml.find_children("*Card*", "", true, false).size() + ml.find_children("Part_*", "", true, false).size() + ml.find_children("Fit_*", "", true, false).size()
+		_check("v13.570: the mech page lists whole mechs only (no part cards)", cards == 0 and main.hub.find_child("Mech_" + other, true, false) != null, "part controls %d" % cards)
+		await _shot("v13570_mechs_whole", 0.3)
 		_finish_group()
 		return
 	if _flag("HL_SHIPLEN"):   # v13.569 (owner: the mission ship "expanded ... and I was stuck inside"): every boardable ship's stand-in against its real model

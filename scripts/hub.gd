@@ -5544,6 +5544,7 @@ func rows_for_parts(v: Container) -> void:
 
 ## v13.317: the ship parts (moved here from MY QUARTERS: "that should be done in the hangar").
 func _ship_parts_cards(v: Container) -> void:
+	if not Data.PART_SWAPPING: return   # v13.570: shelved
 	var sh := GS.ship()
 	if Data.SHIP_PARTS and Data.PART_CARDS:   # v13.268: the parts as picture cards (yours, and the base ships' to buy)
 		var cap0 := _label(16, CYAN)
@@ -5608,7 +5609,8 @@ func _mechs_page() -> void:
 	cap.text = "YOUR MECH  ·  Armour %d%%  ·  Gun power x%.2f  ·  Pace x%.2f" % [int(round(GS.mech_armor() * 100.0)), GS.mech_arm(), GS.mech_speed()]
 	cap.name = "MechStats"
 	list.add_child(cap)
-	if Data.PART_CARDS:   # v13.268: every frame's parts as picture cards
+	if not Data.PART_SWAPPING: pass   # v13.570: shelved: whole frames only (the list below)
+	elif Data.PART_CARDS:   # v13.268: every frame's parts as picture cards
 		_part_cards(list, "mech", ["head", "arms", "core", "legs"] if Data.MECH_HEADS else ["arms", "core", "legs"], Data.MECH_ORDER.filter(func(f): return ShipFactory.has_real_model(str(Data.MECHS[f]["model"]))), "mechs")
 	else:
 		for part in (["head", "arms", "core", "legs"] if Data.MECH_HEADS else ["arms", "core", "legs"]):   # v13.266: the head too
@@ -5636,6 +5638,7 @@ func _mechs_page() -> void:
 			list.add_child(row)
 	var cap2 := _label(16, CYAN)
 	cap2.text = "FRAMES  ·  a frame gives you its arms, core and legs. Every frame has the same stats: the look is yours, builds come from weapons and abilities."   # v12.84
+	if not Data.PART_SWAPPING: cap2.text = "MECHS  ·  pick the mech you want to wear. Every mech has the same stats: the look is yours, builds come from weapons and abilities."
 	cap2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	list.add_child(cap2)
 	for fid in Data.MECH_ORDER:
@@ -5650,9 +5653,9 @@ func _mechs_page() -> void:
 		var b := Button.new()
 		b.name = "Mech_" + fid
 		b.custom_minimum_size = Vector2(0, 52)
-		var worn: bool = GS.mech_parts.values().all(func(x): return x == fid)
+		var worn: bool = GS.mech_parts.values().all(func(x): return x == fid) if Data.PART_SWAPPING else GS.mech_frame() == fid
 		if worn: b.text = "WORN"; b.disabled = true
-		elif fid in GS.owned_mechs: b.text = "WEAR ALL"
+		elif fid in GS.owned_mechs: b.text = "WEAR ALL" if Data.PART_SWAPPING else "WEAR"
 		else: b.text = "BUY  %d cr" % int(f["price"]); b.disabled = GS.credits < int(f["price"])
 		b.pressed.connect(func():
 			status.text = GS.buy_mech(fid)

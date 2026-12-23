@@ -975,6 +975,7 @@ func unequip_part(kind: String, part: String) -> String:
 	return "Back to the %s's own %s.%s" % [Data.SHIPS[ship_id]["name"], part, note2]
 
 func fit_mech_part(part: String, id: String) -> String:
+	if not Data.PART_SWAPPING: return "Part swapping is shelved: wear the whole frame."
 	if not (part in ["arms", "core", "legs", "head"]) or not Data.MECHS.has(id): return "No such part."
 	if not owns_mech_part(id, part): return "Buy that part first."
 	if _fitted("mech", part) == id: return "Already fitted."
@@ -985,6 +986,7 @@ func fit_mech_part(part: String, id: String) -> String:
 ## v13.266 (owner: "switch out the ship's cockpit, body, wings and tail"): fit one part of your ship from another ship
 ## you own ("" = back to your own ship's). The look only: the stats stay your ship's.
 func fit_ship_part(part: String, id: String) -> String:
+	if not Data.PART_SWAPPING: return "Part swapping is shelved: fly the whole ship."
 	if not (part in ShipParts.PARTS): return "No such part."
 	if id != "" and (not Data.SHIPS.has(id) or not owns_ship_part(id, part)): return "Buy that part first."
 	if id == "": id = ship_id
@@ -997,11 +999,12 @@ func fit_ship_part(part: String, id: String) -> String:
 func ship_keys() -> Dictionary:
 	var out := {}
 	for p in ShipParts.PARTS:
-		var id := str(ship_parts.get(p, ""))
+		var id := str(ship_parts.get(p, "")) if Data.PART_SWAPPING else ""
 		out[p] = str(Data.SHIPS[id if id != "" and Data.SHIPS.has(id) else ship_id]["model"])
 	return out
 
 func ship_swapped() -> bool:
+	if not Data.PART_SWAPPING: return false   # v13.570: shelved
 	for p in ShipParts.PARTS:
 		var id := str(ship_parts.get(p, ""))
 		if id != "" and id != ship_id and Data.SHIPS.has(id): return true
@@ -1010,6 +1013,9 @@ func ship_swapped() -> bool:
 ## The model key each part comes from.
 func mech_keys() -> Dictionary:
 	var out := {}
+	if not Data.PART_SWAPPING:   # v13.570: shelved: the whole frame, its own arms, legs and head
+		var wm := str(Data.MECHS[mech_frame()]["model"])
+		return {"arms": wm, "core": wm, "legs": wm, "head": wm}
 	for p in ["arms", "core", "legs"]: out[p] = str(Data.MECHS[str(mech_parts.get(p, "blackgold"))]["model"])
 	var hid := str(mech_parts.get("head", ""))
 	if not Data.MECHS.has(hid) or not owns_mech_part(hid, "head"): hid = str(mech_parts.get("core", "blackgold"))
@@ -1017,9 +1023,13 @@ func mech_keys() -> Dictionary:
 	return out
 
 ## Mech-form stats from the fitted parts: armor from the core, gun power from the arms, pace from the legs.
+## v13.570: the frame you wear (its core)
+func mech_frame() -> String:
+	var f := str(mech_parts.get("core", "blackgold"))
+	return f if Data.MECHS.has(f) else "blackgold"
 func mech_armor() -> float: return float(Data.MECHS[str(mech_parts["core"])]["armor"])
-func mech_arm() -> float: return float(Data.MECHS[str(mech_parts["arms"])]["arm"])
-func mech_speed() -> float: return float(Data.MECHS[str(mech_parts["legs"])]["speed"])
+func mech_arm() -> float: return float(Data.MECHS[str(mech_parts["arms"]) if Data.PART_SWAPPING else mech_frame()]["arm"])
+func mech_speed() -> float: return float(Data.MECHS[str(mech_parts["legs"]) if Data.PART_SWAPPING else mech_frame()]["speed"])
 
 func buy_ship(id: String) -> String:
 	var s: Dictionary = Data.SHIPS[id]

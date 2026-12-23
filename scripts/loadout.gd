@@ -380,7 +380,12 @@ static func set_part(lo: Dictionary, slot: String, pid: String) -> String:
 	test["parts"][slot] = pid
 	if bool(totals(test)["blocked"]): return "That part would put the build over the generator."
 	lo["parts"][slot] = pid
-	if str(lo["frame"]) == "mech" and slot in ["core", "arms", "legs"]: GS.mech_parts[slot] = str(part("mech", slot, pid).get("frame", "blackgold"))
+	if str(lo["frame"]) == "mech" and slot in ["core", "arms", "legs"]:
+		var fr := str(part("mech", slot, pid).get("frame", "blackgold"))
+		if Data.PART_SWAPPING: GS.mech_parts[slot] = fr
+		else:   # v13.570: shelved: one part picks the whole mech
+			GS.mech_parts = {"arms": fr, "core": fr, "legs": fr}
+			for sl in ["core", "arms", "legs"]: lo["parts"][sl] = "%s_%s" % [sl, fr]
 	return ""
 
 # ---------------------------------------------------------------- per-weapon ammo and heat (kept across swaps)

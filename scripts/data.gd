@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.569"
+const VERSION := "v13.570"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3080,6 +3080,10 @@ const WEAPON_SIDE_PICS := true   # v13.269 (owner: "weapons from the side"): wea
 const PART_SHIPS := ["cadet", "ranger", "lancer", "elyza", "hauler"]   # v13.268: the ships whose parts are always on sale (plus any you own)        # v13.268 (owner): parts shown as picture cards (EQUIP / BUY & EQUIP / UNEQUIP)
 const WARP_OLD_BULGE := false   # v13.533: the old plain glow ball behind the ship while the warp spools (replaced by the booster flame)
 const MECH_HEADS := true        # v13.266 (owner): the mech's head is its own part (another frame's head on yours)
+## v13.570 (owner: "we're not gonna customize mechs or ship parts ... shelf that idea, shelf those codes"): part swapping
+## is SHELVED: every mech and ship is its whole self. The code stays (mech_parts.gd, ship_parts.gd, the part cards);
+## true brings it all back. (The older tests of it switch it on for themselves.)
+static var PART_SWAPPING := false
 const SHIP_PARTS := true        # v13.266 (owner): swap your ship's cockpit, body, wings and tail for those of other ships you own
 const FACTION_PANELS := true    # v13.265 (owner): each faction's ships, stations and facilities wear their own wall panels
 const MAP_ICONS := true         # v13.264 (owner): the deck plan's icons (lifts, card pads, terminals, the way out) and their key
