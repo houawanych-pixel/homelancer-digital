@@ -6226,8 +6226,11 @@ func _boarding_page() -> void:
 				board_job = (o as Dictionary).duplicate(true)
 				board_job["pt"] = randi() % 3
 				var mk := FleetCatalog.model_key(str(o.get("id", "")))
+				# v13.569 (owner: "it needs to be loading while far away ... a fully scaled ship waiting for me"): the ship
+				# you will SEE comes down first, alone at the front of the line; its rooms follow in order behind it
+				# (they all started at once, so the outside model shared the line with ~80 MB of rooms and arrived late)
 				Packs.request(ShipFactory.pack_of(mk) if ShipFactory.pack_of(mk) != "" else "faction_fleet")   # v13.236 (owner): start loading the target ship as the job is taken (v13.535: only its faction's pack)
-				for rpk in Boarding.interior_packs(str(o.get("id", ""))): Packs.request(rpk)   # v13.535 (owner: "it loaded forever"): its rooms too, while you fly there
+				Packs.queue(Boarding.interior_packs(str(o.get("id", ""))))   # v13.535 (owner: "it loaded forever"): its rooms too, while you fly there
 				if ShipFactory.has_real_model(mk): ResourceLoader.load_threaded_request(str(ShipFactory.entry(mk)[0]))
 				status.text = "Boarding job accepted: %s.%s" % [str(o["title"]), had]
 				_note_giver()

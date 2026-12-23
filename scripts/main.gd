@@ -822,9 +822,7 @@ func _board_job_spawn(j: Dictionary) -> void:
 		Packs.pack_ready.connect(swap)
 	# v13.413 (owner: "you're going to be entering that ship, [so] be preloading the inside ... when I get in there,
 	# it's a black screen and it's like frozen"): what the inside needs comes down while you fly there, not at the door
-	Packs.request(PilotRig.PACK)
-	Packs.request("crowd3d_orion" if str(e["faction"]).to_lower().begins_with("orion") else "crowd3d")
-	if Data.FLEET_MECH: Packs.request("mechs")
+	Packs.queue([PilotRig.PACK, "crowd3d_orion" if str(e["faction"]).to_lower().begins_with("orion") else "crowd3d"] + (["mechs"] if Data.FLEET_MECH else []))   # v13.569: in line behind the ship's own model
 	board_ship.name = str(e["name"]).validate_node_name()   # v13.10: its own name on the GPS (it is the mission)
 	board_ship.set_meta("kind", "board_target")
 	space.add_child(board_ship)

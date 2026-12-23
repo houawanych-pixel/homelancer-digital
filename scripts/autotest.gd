@@ -3562,6 +3562,34 @@ func _run() -> void:
 		_check("on foot you walk through every door from the hallway into its room (%d)" % tried, blocked.is_empty(), str(blocked))
 		_finish_group()
 		return
+	if _flag("HL_SHIPLEN"):   # v13.569 (owner: the mission ship "expanded ... and I was stuck inside"): every boardable ship's stand-in against its real model
+		var worst := 0.0
+		var bad_l: Array = []
+		var boxes_out := {}
+		for id in FleetCatalog.all().keys() + FleetCatalog.hostile_all().keys():
+			var e: Dictionary = FleetCatalog.get_entry(id)
+			if e.is_empty() or not FleetCatalog.model_ready(str(id)): continue
+			var real := SpaceSystem._fleet_standin(e)
+			FleetCatalog.test_unready = true
+			var flat := SpaceSystem._fleet_standin(e)
+			FleetCatalog.test_unready = false
+			var hr: Vector3 = real.get_meta("hit_half")
+			var hf: Vector3 = flat.get_meta("hit_half")
+			boxes_out[id] = [snappedf(hr.x, 0.1), snappedf(hr.y, 0.1), snappedf(hr.z, 0.1)]
+			var k := maxf(hr.z / maxf(hf.z, 0.01), maxf(hr.x / maxf(hf.x, 0.01), hr.y / maxf(hf.y, 0.01)))
+			worst = maxf(worst, k)
+			if k > 1.02: bad_l.append("%s real %s flat %s" % [id, str(hr.round()), str(hf.round())])
+			real.free()
+			flat.free()
+		if OS.get_environment("HL_SHIPLEN_WRITE") != "":   # (the builder's step: measure every model once, save the table the stand-ins use)
+			var fo := FileAccess.open("res://assets/fleet_tokens/hull_boxes.json", FileAccess.WRITE)
+			fo.store_string(JSON.stringify(boxes_out, "", true))
+			fo.close()
+			FleetCatalog._boxes = {}
+		print("SHIPLEN worst growth %.2f; %d off: %s" % [worst, bad_l.size(), str(bad_l.slice(0, 5))])
+		_check("v13.569: a ship's stand-in fills the space its real model will (no growing round you): worst growth x%.2f" % worst, bad_l.is_empty(), str(bad_l.slice(0, 6)))
+		_finish_group()
+		return
 	if _flag("HL_GFXPROBE"):
 		var hb_decks := func() -> Array:
 			var dl: Array = (Boarding.INFO.get("deck_names", []) as Array).duplicate()

@@ -164,7 +164,19 @@ static func model_key(id: String) -> String:
 	var p := id.split("_", true, 1)
 	return "%s_fleet_%s" % [p[0], p[1]] if p.size() == 2 else id
 static func has_model(id: String) -> bool: return ShipFactory.GLB.has(model_key(id)) or not ShipFactory.hostile_fleet(model_key(id)).is_empty()
-static func model_ready(id: String) -> bool: return has_model(id) and ShipFactory.has_real_model(model_key(id))
+## v13.569 (owner: the mission ship "expanded ... and I was stuck inside"): every model's hull box (half sizes: x, y, z),
+## measured once offline (HL_SHIPLEN_WRITE), so a stand-in holds the real ship's whole space before its model arrives
+static var _boxes := {}
+static func hull_box(id: String) -> Vector3:
+	if _boxes.is_empty():
+		_boxes = {"_": 0}
+		if FileAccess.file_exists("res://assets/fleet_tokens/hull_boxes.json"):
+			var js = JSON.parse_string(FileAccess.get_file_as_string("res://assets/fleet_tokens/hull_boxes.json"))
+			if js is Dictionary: _boxes = js
+	var b = _boxes.get(id)
+	return Vector3(float(b[0]), float(b[1]), float(b[2])) if b is Array and (b as Array).size() == 3 else Vector3.ZERO
+static var test_unready := false   # (tests) as if no model had arrived yet
+static func model_ready(id: String) -> bool: return not test_unready and has_model(id) and ShipFactory.has_real_model(model_key(id))
 static func of_faction(faction: String) -> Array:
 	return classes_of(faction).map(func(c): return get_entry(id_of(faction, c)))
 ## The token-sheet crop box [x0, y0, x1, y1] (sheet pixels) of a ship, from tools/fleet/crop_tokens.py.

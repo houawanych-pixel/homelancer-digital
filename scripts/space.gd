@@ -19101,6 +19101,8 @@ static func _fleet_standin(e: Dictionary) -> Node3D:
 		n.add_child(tg)
 		return n
 	n.set_meta("placeholder", true)
+	var hb := FleetCatalog.hull_box(str(e["id"]))   # v13.569: the real hull's box from the first frame (the flat picture was far thinner and narrower than the ship that then landed round you)
+	if hb != Vector3.ZERO and Data.STANDIN_REAL_BOX: n.set_meta("hit_half", Vector3(maxf(hb.x, w * 0.375), maxf(hb.y, maxf(thick * 0.5, 15.0)), maxf(hb.z, ln * 0.5)))
 	var real := FleetCatalog.map_sprite(str(e["id"]))
 	if real != "":   # v13.358 (owner brief "ALL FACTION FLEETS - MAP SPRITES", step 4): the faction's real top-down ship
 		# from its fleet sheet replaces the grey prism and old token; id, place, flight, hull box and tag stay as they were

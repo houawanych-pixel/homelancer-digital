@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.568"
+const VERSION := "v13.569"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -2676,6 +2676,7 @@ const NEW_FLEET_SPACE := {"J11": ["CorsairPirates", "home"], "K11": ["CorsairPir
 const HOSTILE_UNPLACED := []   # v13.513 (owner, 14 Dec: "that's where the 9 go ... more than one adjacent to it that it controls"): all placed, see NEW_FLEET_SPACE
 const HOSTILE_NAME := {"Arctides": "Arctides", "Celeste": "Celestine Choir", "Cybermorph": "Cybermorph", "Exile": "Exiled Fleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "Nether Court", "Nexus": "Nexus Collective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "Yezer Dominion", "Zard": "Zard Brood", "CorsairPirates": "Corsair Pirate", "Creators": "Creators", "DriftTamers": "Drift Tamer", "EnforcerSyndicate": "Enforcer Syndicate", "HeartWardens": "Heart Warden", "HollowRequiem": "Hollow Requiem", "Hollowfang": "Hollowfang", "IronHalo": "Iron Halo", "RogueDrones": "Rogue Drone"}
 const BOARD_STANDIN_CLEAR := Vector2(0.5, 0.3)   # v13.567: a mission ship's stand-in keeps you this far out (half width, half height, as shares of its half length)
+const STANDIN_REAL_BOX := true   # v13.569: a ship's stand-in is as solid as its real model will be (assets/fleet_tokens/hull_boxes.json)
 const FLEET_UNSTICK_GAP := 80.0   # v13.567: how far outside a hull a player caught inside it is set down
 const FLEET9_OWNER_FACTIONS := ["Covenant", "Savagers", "Solarion", "Liberator", "Orion", "Elyza", "Solrath",
 	"Arctides", "Celeste", "Cybermorph", "Exile", "Gadversee", "Kaijurai", "Nether", "Nexus", "Unknown", "Voidborn", "Yezer", "Zard", "CorsairPirates", "Creators", "DriftTamers", "EnforcerSyndicate", "HeartWardens", "HollowRequiem", "Hollowfang", "IronHalo", "RogueDrones"]   # v13.368: + Liberator, Orion, Elyza; v13.381: + Solrath (hostile); v13.383: + batch 2
