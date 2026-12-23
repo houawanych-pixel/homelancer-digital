@@ -340,6 +340,11 @@ def bridge_chair(M, big=False):
 
 BW_H = 4.4                 # v13.563: the bridge wall picture's height in metres (its desk then sits at about 1 m)
 BW_SCREENS = (0.37, 0.80)  # the part of that picture (bottom, top) that is just its screens
+BW_CAB = (0.02, 0.19)      # its lower cabinet panels, and BW_CAB_H their height on a plain wall
+BW_CAB_H = 1.3
+BW_VENT = (0.81, 0.98)     # its vented top panels, stacked in rows BW_VENT_H high on a plain wall
+BW_VENT_H = 1.7
+BW_STATION_HALF = math.radians(16)   # each of the two console arcs (port and starboard, toward the front)
 
 
 def art_band(M, L, s0, z0, z1, v0, v1):
@@ -395,15 +400,31 @@ def bridge(poly, H):
         if (M.col[1].xyz).dot(nrm) < 0: M = frame(p1, p0)   # +y into the round room
         if in_gap(am):   # a doorway through the ring: open below, a lintel over it (not solid: the way stays clear)
             box(M, -0.01, L + 0.01, -T, 0.0, 4.6, H, M_BSHELL, 0.0, "trim")
-            art_band(M, L, R * a0, 4.6, H, BW_SCREENS[0], BW_SCREENS[1])   # his screens over the doorway too
+            z = 4.6
+            while z < H - 0.05:   # plain vented panels over the doorway
+                z1 = min(H, z + BW_VENT_H)
+                art_band(M, L, R * a0, z, z1, BW_VENT[0], BW_VENT[0] + (BW_VENT[1] - BW_VENT[0]) * (z1 - z) / BW_VENT_H)
+                z = z1
             box(M, -0.01, L + 0.01, 0.0, 0.06, 4.6, 4.72, M_BAMBER, 0.0, "trim")
             continue
         front = abs((am - fwd + math.pi) % (2 * math.pi) - math.pi) < math.radians(32)
         box(M, -0.01, L + 0.01, -T, 0.0, 0.0, H, M_BSHELL, 0.0, "props")   # the ring wall piece (its own solid box)
         # v13.563 (owner: "scale it correctly"): his bridge wall art at people size: the whole picture (desk at ~1 m)
         # from the floor to BW_H, and above it a second row of just its screens up to the ceiling
-        art_band(M, L, R * a0, 0.0, BW_H, 0.0, 1.0)
-        art_band(M, L, R * a0, BW_H, H, BW_SCREENS[0], BW_SCREENS[1])
+        # v13.564 (owner: "some panels should not be screens ... a couple screens, and that's it"): his console
+        # picture (with its screens) only on two station arcs; the rest of the ring is plain panelling from the same
+        # picture (its lower cabinets, then rows of its vented top panels up to the ceiling)
+        sta = any(abs((am - (fwd + side) + math.pi) % (2 * math.pi) - math.pi) < BW_STATION_HALF for side in (math.radians(78), -math.radians(78)))
+        if sta:
+            art_band(M, L, R * a0, 0.0, BW_H, 0.0, 1.0)
+            z = BW_H
+        else:
+            art_band(M, L, R * a0, 0.0, BW_CAB_H, BW_CAB[0], BW_CAB[1])
+            z = BW_CAB_H
+        while z < H - 0.05:
+            z1 = min(H, z + BW_VENT_H)
+            art_band(M, L, R * a0, z, z1, BW_VENT[0], BW_VENT[0] + (BW_VENT[1] - BW_VENT[0]) * (z1 - z) / BW_VENT_H)
+            z = z1
     # the viewscreen: a curved band of panels in the front arc, high (the doorway under it stays clear)
     k = 0
     for i in range(seg):
