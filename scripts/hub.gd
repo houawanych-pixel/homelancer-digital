@@ -836,6 +836,12 @@ func show_screen(s: String) -> void:
 	_dragged = false   # (a drag left over from the last page must not swallow the next tap)
 	if s == "equipment" and screen != "equipment": holo_on = false   # v4.7: fresh into the hangar, no box until you tap
 	screen = s
+	# v13.572 (owner: "Eve in the beginning, of your room. That way you can talk to her and she can guide you ... but
+	# you can't send her away"): in MY QUARTERS she is in the room with you, always (no call to fetch her, no way to
+	# dismiss her); once she is with you she stays for the rest of this dock
+	if s == "ship" and Data.EVEE_IN_QUARTERS and not lockdown and not evee_here:
+		evee_here = true
+		evee_walk = -1.0
 	_refresh_credits()
 	_refresh_sell_all(s)
 	status.offset_right = -(get_viewport_rect().size.x * 0.4 + 10.0) if s == "equipment" and not panels_hidden else -24.0   # v13.297: in the hangar, clear of the shop's buttons
@@ -1073,6 +1079,9 @@ func _room_ogv(key: String) -> String:
 	return "res://assets/rooms/%s/%s.ogv" % [f, key.substr(f.length() + 1)]
 
 const RoomPeople := preload("res://scripts/room_people.gd")   # v8.0: the people on each room's floor (tools/rooms/evee_people.py)
+## v13.572: where on the screen she stands when she has no set spot: in your quarters, in the open middle of the room
+## (clear of the panels on both sides), where you see her at once and can tap her
+func _asst_x() -> float: return Data.EVEE_QUARTERS_X if screen == "ship" and Data.EVEE_IN_QUARTERS else Data.ASST_SCREEN_X
 var asst_yaw := -1.0   # v5.7: where she stands in the room (set when the room changes)
 var asst_full := false   # v8.0: her feet show on screen: the full-body clip
 var asst_ref := {}       # v8.0: the person she is matched to (tests)
@@ -1112,7 +1121,7 @@ func _asst_place() -> void:
 	if room_view.visible and room_key != "" and not asst_seam:
 		var m0 := room_view.material as ShaderMaterial
 		var vw0: float = float(m0.get_shader_parameter("vis_w"))
-		if asst_yaw < 0.0: asst_yaw = fposmod(room_yaw + (Data.ASST_SCREEN_X - 0.5) * vw0, 1.0)
+		if asst_yaw < 0.0: asst_yaw = fposmod(room_yaw + (_asst_x() - 0.5) * vw0, 1.0)
 		var mt := asst_match(room_key, asst_yaw)
 		var rn := room_key.substr(room_key.find("_") + 1)
 		if Data.ASST_ROOM_STAND.has(rn):   # v11.4 (owner: "Evee is too short in the lounge"): everyone there sits; she stands on the floor in front
@@ -1166,7 +1175,7 @@ func _asst_place_default(S: Vector2) -> void:
 	if room_view.visible:   # v5.7 (owner): she stays put in the room: she moves with the picture, not with you
 		var m := room_view.material as ShaderMaterial
 		var vw: float = float(m.get_shader_parameter("vis_w"))
-		if asst_yaw < 0.0: asst_yaw = fposmod(room_yaw + (Data.ASST_SCREEN_X - 0.5) * vw, 1.0)
+		if asst_yaw < 0.0: asst_yaw = fposmod(room_yaw + (_asst_x() - 0.5) * vw, 1.0)
 		var d := fposmod(asst_yaw - room_yaw + 0.5, 1.0) - 0.5
 		x = S.x * 0.5 + d / maxf(vw, 0.01) * S.x
 		var zm := Data.ROOM_ZOOM
@@ -1532,6 +1541,7 @@ func set_typing(on: bool) -> void:
 	_place_calls()
 
 ## Tap her: she says hello (her own voice the first time), and her call comes up on the right.
+var asst_guide := 0   # v13.572: which guide line is next
 func asst_tap() -> void:
 	_asst_play("talk")
 	var said: Label = asst_chat.find_child("Said", true, false)
@@ -1540,6 +1550,11 @@ func asst_tap() -> void:
 		_asst_voice()
 		said.text = "Hi, pilot. It's Evee. I'm right here with you. Ask me anything."
 	else: said.text = "Yes, pilot?"
+	if screen == "ship" and Data.EVEE_IN_QUARTERS:   # v13.572: in your quarters a tap gets her guide lines, one after the other
+		said.text = str(Data.EVEE_GUIDE[asst_guide % Data.EVEE_GUIDE.size()])
+		asst_guide += 1
+		_log("EVEE", said.text)
+		if Sfx.voice_on(): Sfx.read_aloud(said.text, "", 1.15, true)
 	open_call("r", "Evee", "Your companion · live", said.text, "res://assets/portraits/evee_normal.png", 0.0, {"id": "assistant"})   # v5.6: the same call screen as in flight
 
 ## v12.61: Evee says something to you in the station (a tip): her call, her line, the log
@@ -1813,6 +1828,9 @@ func _show_room(s: String) -> void:
 		var ws := worst_seam(key) if not hostile_room else -1.0
 		asst_seam = ws >= 0.0
 		if asst_seam: asst_yaw = ws
+		if s == "ship" and Data.EVEE_IN_QUARTERS and not hostile_room:   # v13.572: in your quarters she stands where you look, not round the corner on a seam
+			asst_seam = false
+			asst_yaw = -1.0
 		room_yaw = Data.ROOM_FRONT
 		room_pitch = 0.0
 		room_idle = 0.0

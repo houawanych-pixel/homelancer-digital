@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.571"
+const VERSION := "v13.572"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -1906,6 +1906,18 @@ const HUB_MUSIC := 0.1         # v5.9 (owner): the faction's music under the hub
 const CALL_VOICE_DB := 0.0     # v5.9 (owner): calls (Evee, the station's people) at 100%
 ## v13.340 (owner: "I tap Evee on my phone and call her; I ask her to come, she answers 'All right, I'll be there right
 ## away', hangs up, and walks over"). Until then she is only on your phone.
+const EVEE_QUARTERS_X := 0.6        # v13.572: where across the screen (0..1) she stands in MY QUARTERS
+const EVEE_IN_QUARTERS := true   # v13.572 (owner): Evee stands in MY QUARTERS with you from the start; tap her to talk
+## v13.572: what she says when you tap her there (ready-made lines until her brain is in), in this order, round again
+const EVEE_GUIDE := [
+	"Hi, pilot. It's Evee. Tap me any time and I'll tell you what to do next.",
+	"First, pick up work: open HUB, then the Mission Board. Take a job and it shows on your map.",
+	"Check your gear before you go: HANGAR for your ship, your mech and your weapons.",
+	"Low on repair kits or ammo? SUPPLIES has both.",
+	"Ready? Hit LAUNCH. In flight, open the map and tap GO to fly to your mission.",
+	"Boarding a ship: shoot it down to 50% power first, then fly up to it and BOARD.",
+	"Inside a ship, the guards carry the key cards. The door lights show which card a door needs.",
+]
 const EVEE_COMES := true
 const EVEE_COME_LINE := "All right, I'll be there right away."
 const EVEE_HANGUP_S := 2.2      # she hangs up this long after answering
