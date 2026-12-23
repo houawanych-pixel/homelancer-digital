@@ -670,6 +670,8 @@ func _board_job_step(dt: float) -> void:
 			if space.board_ship_hull_near(board_ship): space._push_out_hull(board_ship, "station")
 		else:
 			var hh2: Vector3 = board_ship.get_meta("hit_half", Vector3.ONE * float(board_ship.get_meta("radius", 200.0)) * 0.6)
+			if bool(board_ship.get_meta("placeholder", false)):   # v13.567: while only the flat stand-in is there, keep clear of the whole space the real hull will fill
+				hh2 = Vector3(maxf(hh2.x, hh2.z * Data.BOARD_STANDIN_CLEAR.x), maxf(hh2.y, hh2.z * Data.BOARD_STANDIN_CLEAR.y), hh2.z * 1.05)
 			space._push_out_box(board_ship, AABB(-hh2, hh2 * 2.0), "station")
 	var near: bool = is_instance_valid(space.player) and board_hull_dist(space.player.global_position) < BoardingJobs.BOARD_RANGE
 	space.board_ready = near and board_power() <= 50.0   # v13.69 (owner): a BOARD button, like the other missions (no more boarding the moment you touch it)
@@ -798,6 +800,14 @@ func _board_job_spawn(j: Dictionary) -> void:
 			for mk in ["radius", "hit_half", "placeholder"]:
 				if fresh.has_meta(mk): ship0.set_meta(mk, fresh.get_meta(mk))
 			fresh.queue_free()
+			# v13.567 (owner: "it grew to size making me stuck inside"): if the real hull landed round you, you are set down outside it
+			if is_instance_valid(space) and is_instance_valid(space.player) and ship0.has_meta("hit_half"):
+				var hh0: Vector3 = ship0.get_meta("hit_half")
+				var lp0: Vector3 = ship0.global_transform.affine_inverse() * space.player.global_position
+				if absf(lp0.x) < hh0.x + 20.0 and absf(lp0.y) < hh0.y + 20.0 and absf(lp0.z) < hh0.z + 20.0:
+					lp0.y = (hh0.y + Data.FLEET_UNSTICK_GAP) * (1.0 if lp0.y >= 0.0 else -1.0)
+					space.player.global_position = ship0.global_transform * lp0
+					if "velocity" in space.player: space.player.velocity = Vector3.ZERO
 		Packs.pack_ready.connect(swap)
 	# v13.413 (owner: "you're going to be entering that ship, [so] be preloading the inside ... when I get in there,
 	# it's a black screen and it's like frozen"): what the inside needs comes down while you fly there, not at the door

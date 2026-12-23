@@ -2949,6 +2949,7 @@ static func _box_dist(r: Array, p: Vector3) -> float:
 	return sqrt(dx * dx + dz * dz)
 
 var _stream_near := {}   # v13.539: the rooms drawn right now (the camera never goes into one that isn't)
+var _deck_seen := ""   # v13.567: the deck last drawn for the player (see _stream_update)
 func _stream_update(dt: float, now := false) -> void:
 	if not Imp2Rooms.late_boxes.is_empty():   # v13.543: the room models' solid props
 		surf_boxes += Imp2Rooms.late_boxes
@@ -2959,6 +2960,14 @@ func _stream_update(dt: float, now := false) -> void:
 	_stream_t = 0.5
 	var p := player.global_position
 	var here := Boarding.room_at(p)
+	# v13.567 (owner: "once I pass the door it goes dark ... I still hear what's going on"): the deck that is drawn
+	# follows the player. Only the lifts switched it, so reaching another deck any other way (a ramp, a drop, a door
+	# between levels) left the old deck drawn and the one you stood on hidden: an empty dark screen.
+	if here != "" and Boarding.STACKED and not _deck_nodes.is_empty():
+		var dnow := Boarding.deck_name(Boarding.deck_y(p))
+		if dnow != _deck_seen:
+			_deck_seen = dnow
+			_fleet_show_deck()
 	if here == "": here = _stream_room
 	_stream_room = here
 	_stream_at = p
@@ -19004,6 +19013,9 @@ static func _fleet_standin(e: Dictionary) -> Node3D:
 	n.set_meta("fleet_id", e["id"])
 	var ln := float(Data.SHIP_CLASS_LEN.get(str(e["class"]), float(e["stats"]["len"])))   # v13.169: the universal class length (every faction the same)
 	var owner_len: bool = str(e["faction"]) in Data.FLEET9_OWNER_FACTIONS and FleetCatalog.model_ready(str(e["id"]))
+	# v13.567 (owner: "the ship was small when I got there and then it grew to size making me stuck inside"): the
+	# stand-in is the ship's TRUE length from the first frame, before its model has arrived (it was the smaller class length)
+	if str(e["faction"]) in Data.FLEET9_OWNER_FACTIONS and FleetCatalog.has_model(str(e["id"])) and Data.FLEET9_OWNER_LEN.has(str(e["class"])): ln = float(Data.FLEET9_OWNER_LEN[str(e["class"])])
 	if owner_len: ln = float(Data.FLEET9_OWNER_LEN[str(e["class"])])   # v13.360: the owner's nose-to-tail length
 	n.set_meta("radius", ln * 0.4)
 	var tex: Texture2D = load(str(e["token"])) if ResourceLoader.exists(str(e["token"])) else null
@@ -19090,9 +19102,24 @@ static func _fleet_standin(e: Dictionary) -> Node3D:
 	return n
 
 func _on_fleet_cat_pack(pk: String) -> void:
-	if not (pk == "faction_fleet" or pk.begins_with("hostile_")) or not is_inside_tree(): return
+	if not (pk == "faction_fleet" or pk.begins_with("hostile_") or pk.begins_with("fleet_")) or not is_inside_tree(): return   # v13.567: the per-faction packs (fleet_<faction>, v13.535) were not listened for, so the real models swapped in late
 	Packs.pack_ready.disconnect(_on_fleet_cat_pack)
-	if not fleet_visitors.is_empty(): _spawn_fleet_catalog()
+	if not fleet_visitors.is_empty():
+		_spawn_fleet_catalog()
+		_fleet_unstick()
+
+## v13.567: after the fleet's models swap in, a player caught inside a hull's box is set down just outside it
+func _fleet_unstick() -> void:
+	if not is_instance_valid(player) or boarding: return
+	for v in fleet_visitors:
+		var n: Node3D = v["node"]
+		if not is_instance_valid(n) or not n.has_meta("hit_half"): continue
+		var hh: Vector3 = n.get_meta("hit_half")
+		var lp: Vector3 = n.global_transform.affine_inverse() * player.global_position
+		if absf(lp.x) < hh.x + 20.0 and absf(lp.y) < hh.y + 20.0 and absf(lp.z) < hh.z + 20.0:
+			lp.y = (hh.y + Data.FLEET_UNSTICK_GAP) * (1.0 if lp.y >= 0.0 else -1.0)   # out through the nearer of top / bottom (the short way)
+			player.global_position = n.global_transform * lp
+			if "velocity" in player: player.velocity = Vector3.ZERO
 
 ## v13.189 (owner: "nine ships crowded in front of the station: scatter them round the whole system, 9 different areas,
 ## each its own flight routine - round a planet, the station, along the trade lane - no two the same; one of each"):

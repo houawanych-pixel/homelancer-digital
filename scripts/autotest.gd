@@ -3799,6 +3799,68 @@ func _run() -> void:
 				shots += 1
 			get_tree().quit()
 			return
+		if OS.get_environment("HL_DOORWALK") != "":   # v13.567 (owner: "once I pass the door it goes dark"): step through every door on this deck
+			var dk1 := Boarding.deck_name(Boarding.deck_y(s.player.global_position))
+			var badd := 0
+			var nd := 0
+			for d in Boarding.doors():
+				if Boarding.deck_name(float(d["base"])) != dk1: continue
+				nd += 1
+				var mid: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+				var worst := ""
+				for off in [-40.0, -24.0, -12.0, -5.0, 0.0, 5.0, 12.0, 24.0, 40.0]:
+					var at6 := Vector3(float(d["at"]) + off, float(d["base"]) + 3.0, mid) if str(d["axis"]) == "x" else Vector3(mid, float(d["base"]) + 3.0, float(d["at"]) + off)
+					s.player.global_position = at6
+					s._stream_update(0.0, true)
+					s._fleet_show_deck()
+					var here6 := Boarding.room_at(at6)
+					var vis6 := 0
+					var own6 := false
+					for n0 in s._stream_nodes:
+						if is_instance_valid(n0) and (n0 as Node3D).is_visible_in_tree():
+							vis6 += 1
+							if here6 != "" and n0.has_meta("room") and ShipMap3D.room_base(str(n0.get_meta("room"))) == ShipMap3D.room_base(here6): own6 = true
+					var deck6 := Boarding.deck_name(Boarding.deck_y(at6))
+					if vis6 < 3 or (here6 != "" and not own6) or deck6 != dk1: worst += " [off %d here '%s' vis %d own %s deck %s]" % [int(off), here6, vis6, str(own6), deck6]
+				if worst != "":
+					badd += 1
+					print("DOORWALK door at ", d["at"], " axis ", d["axis"], " mid ", int(mid), " rooms ", d.get("a", "?"), "/", d.get("b", "?"), ":", worst)
+			print("DOORWALK doors %d, with a dark step %d" % [nd, badd])
+		if OS.get_environment("HL_COREWALK") != "":   # v13.567: walk in through each REACTOR CORE door with the game running: does the picture hold?
+			for k7 in Boarding.ROOMS:
+				var R7: Dictionary = Boarding.ROOMS[k7]
+				var want7 := OS.get_environment("HL_COREWALK")
+				if (str(R7.get("label", "")) != "REACTOR CORE" if want7 == "1" else str(k7) != want7) or str(k7).contains("_p"): continue
+				var r7: Array = R7["r"]
+				var c7 := Vector3((float(r7[0]) + float(r7[1])) * 0.5, float(R7["y"][0]) + 3.0, (float(r7[2]) + float(r7[3])) * 0.5)
+				for d in Boarding.doors():
+					if absf(float(d["base"]) - float(R7["y"][0])) > 8.0: continue
+					var mid7: float = (float(d["lo"]) + float(d["hi"])) * 0.5
+					var dp := Vector3(float(d["at"]), c7.y, mid7) if str(d["axis"]) == "x" else Vector3(mid7, c7.y, float(d["at"]))
+					var inside7 := false   # (the room is cut in pieces: a door on any of them)
+					for k8 in Boarding.ROOMS:
+						if (str(k8) == str(k7) or str(k8).begins_with(str(k7) + "_p")) and s._box_dist(Boarding.ROOMS[k8]["r"], dp) < 14.0: inside7 = true
+					if not inside7: continue
+					var dirn := Vector3(1, 0, 0) if str(d["axis"]) == "x" else Vector3(0, 0, 1)
+					if Boarding.room_at(dp + dirn * 20.0).begins_with(str(k7)): dirn = -dirn   # walk OUT of the room, through the door
+					for off in [-30.0, -15.0, -5.0, 5.0, 12.0, 20.0, 30.0, 45.0, 60.0, 80.0]:
+						s.player.global_position = dp + dirn * off
+						s.player.rotation.y = atan2(-dirn.x, -dirn.z)
+						if "velocity" in s.player: s.player.velocity = Vector3.ZERO
+						await _wait(0.7)
+						var im7: Image = get_viewport().get_texture().get_image()
+						im7.resize(32, 18)
+						var lum := 0.0
+						for yy in 18:
+							for xx in 32: lum += im7.get_pixel(xx, yy).get_luminance()
+						print("COREWALK lum %.3f" % (lum / 576.0))
+						var visn := 0
+						for n0 in s._stream_nodes:
+							if is_instance_valid(n0) and (n0 as Node3D).is_visible_in_tree(): visn += 1
+						var decks := []
+						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
+						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
+						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
 		if OS.get_environment("HL_STREAMWALK") != "":   # v13.539 (owner: the screen went empty / "the floor kept loading" while walking)
 			var reps := ShipMap3D.room_reps(Boarding.ROOMS)
 			var bad: Array = []
