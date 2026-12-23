@@ -3611,7 +3611,7 @@ func _run() -> void:
 				main._on_hud("eject")
 				await _wait(2.5)
 			var rl: Array = RL["r"]
-			s.player.global_position = Vector3((float(rl[0]) + float(rl[1])) * 0.5 + float(OS.get_environment("HL_LOOKDX") if OS.get_environment("HL_LOOKDX") != "" else "0"), float(RL["y"][0]) + 4.0, (float(rl[2]) + float(rl[3])) * 0.5)
+			s.player.global_position = Vector3((float(rl[0]) + float(rl[1])) * 0.5 + float(OS.get_environment("HL_LOOKDX") if OS.get_environment("HL_LOOKDX") != "" else "0"), float(RL["y"][0]) + 4.0, (float(rl[2]) + float(rl[3])) * 0.5 + float(OS.get_environment("HL_LOOKDZ") if OS.get_environment("HL_LOOKDZ") != "" else "0"))
 			s._fleet_show_deck()
 			await _wait(1.5)
 			s._stream_update(0.0, true)
@@ -3656,7 +3656,8 @@ func _run() -> void:
 				s.add_child(tc)
 				tc.far = 3000.0
 				tc.global_position = s.player.global_position + Vector3(0, float(OS.get_environment("HL_LOOKH")) if OS.get_environment("HL_LOOKH") != "" else 40.0, 0)
-				tc.look_at(tc.global_position + (Vector3(1, -0.15, 0.3) if OS.get_environment("HL_LOOKDX") == "" else Vector3(-1, -0.1, 0.25)) + Vector3(0, float(OS.get_environment("HL_LOOKUP")) if OS.get_environment("HL_LOOKUP") != "" else 0.0, 0))
+				var lv := OS.get_environment("HL_LOOKVEC").split(",")   # v13.560: a set look direction ("x,y,z")
+				tc.look_at(tc.global_position + (Vector3(float(lv[0]), float(lv[1]), float(lv[2])) if lv.size() == 3 else (Vector3(1, -0.15, 0.3) if OS.get_environment("HL_LOOKDX") == "" else Vector3(-1, -0.1, 0.25))) + Vector3(0, float(OS.get_environment("HL_LOOKUP")) if OS.get_environment("HL_LOOKUP") != "" else 0.0, 0))
 				tc.current = true
 				await _wait(0.5)
 				await _capture("lookcam_walls_on")

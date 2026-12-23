@@ -101,9 +101,11 @@ static func use(L: Dictionary) -> void:
 	ROOMS = L["rooms"]
 	doors_dirty()
 	Imp2Rooms.late_boxes = []   # v13.543
+	mark_bridge()
 	for k in ROOMS:   # v13.541 (owner: "the pilot rooms are tall narrow areas"): people-height ceilings in the v2 kit's pilot rooms
 		var R: Dictionary = ROOMS[k]
-		if R.has("v2") and bool(R.get("pilot", false)) and float(R.get("h", 0.0)) > Data.PILOT_CEIL_H:
+		if R.has("v2") and bool(R.get("pilot", false)) and not bool(R.get("bridge", false)) and float(R.get("h", 0.0)) > Data.PILOT_CEIL_H:
+			R["h0"] = float(R["h"])
 			R["h"] = Data.PILOT_CEIL_H
 			R["low_ceil"] = true
 	LIFT_Y = {}
@@ -900,6 +902,22 @@ static func _outlines(rooms: Dictionary, rng: RandomNumberGenerator) -> void:
 		for kk in [k, mate]:
 			if kk != "" and str(rooms[kk].get("shape", "")) in ["oct", "cross", "hex", "rect"]: rooms[kk]["shape"] = "poly"
 
+## v13.560: the bridge room (and all its pieces), by the name of its model: its own name, a full-height ceiling
+static func mark_bridge() -> void:
+	var bridge_base := {}
+	for k in ROOMS:
+		if ROOMS[k].has("glb") and Data.BRIDGE_ROOMS.has(str(ROOMS[k]["glb"]).get_file().get_basename()): bridge_base[str(k)] = true
+	for k in ROOMS:
+		for b in bridge_base:
+			if str(k) == b or str(k).begins_with(b + "_p"):
+				var R: Dictionary = ROOMS[k]
+				R["label"] = "BRIDGE"
+				R["bridge"] = true
+				if bool(R.get("low_ceil", false)):
+					R.erase("low_ceil")
+					R["h"] = float(R.get("h0", 42.5))
+	if OS.get_environment("HL_DOORDBG") != "": print("BRIDGE rooms ", bridge_base.keys())
+
 static var _kit_ops: Array = []
 ## v13.558: the room models' door openings (tools/kit: assets/ships/imperium_capital_v2/<deck>/openings.json) in world
 ## space, and the one a door sits in: [at, lo, hi, height], or [] when none is near
@@ -1400,6 +1418,7 @@ static var KIT := false   # v13.398: this deck is dressed with the Kenney statio
 static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 	var boxes: Array = []
 	_segs_out = []
+	if INFO.has("v2_cz"): mark_bridge()   # v13.560
 	var wall_m: Material = (grey(Color(0.44, 0.45, 0.48)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, false)) if not ResourceLoader.exists(Data.WALL_SHEET) else piece_mat("wall")   # v13.541/542: the owner's wall panel everywhere
 	var deck_m := grey(Color(0.36, 0.37, 0.4)) if PANEL_FACTION == "" else panel_mat(PANEL_FACTION, true)
 	var roof_m := grey(Color(0.22, 0.23, 0.26))

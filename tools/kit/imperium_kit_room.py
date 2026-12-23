@@ -29,6 +29,7 @@ RENDER = "--render" in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HEIGHT = {"mech": 24.0, "core": 24.0, "lift": 24.0, "hall": 12.0, "pilot": 10.0}
 TRIM = os.path.join(HERE, "imperium_trim")
+BRIDGE_ROOMS = {"upper2_4"}   # v13.560 (owner: "the bridge needs to look like a bridge"; picked the front room of the command deck, captain's-deck style)
 CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
 MECH_BAYS = False    # v13.557 (owner: the black frames with red lights "look like doors when they're not ... not necessary")
@@ -50,7 +51,11 @@ def mat(name, col, metal=0.8, rough=0.4, emit=None, es=0.0):
 
 
 def materials():
-    global M_METAL, M_PANEL, M_TRIM, M_DOOR, M_RED, M_WHITE, M_WARM, M_CLOTH, M_EMBLEM, M_YELLOW, M_SCREEN, M_LEATHER, M_STEEL, M_FLOOR, M_HAZ, M_SHEET, M_ORANGE, M_GLASS
+    global M_METAL, M_PANEL, M_TRIM, M_DOOR, M_RED, M_WHITE, M_WARM, M_CLOTH, M_EMBLEM, M_YELLOW, M_SCREEN, M_LEATHER, M_STEEL, M_FLOOR, M_HAZ, M_SHEET, M_ORANGE, M_GLASS, M_BSHELL, M_BSCREEN, M_BAMBER, M_VIEW
+    M_BSHELL = mat("bridge_shell", (0.2, 0.19, 0.18), 0.6, 0.4)            # v13.560: the bridge consoles (warm grey, his picture)
+    M_BSCREEN = mat("bridge_screen", (0.03, 0.12, 0.18), 0.0, 0.3, (0.15, 0.55, 0.8), 0.7)
+    M_BAMBER = mat("bridge_amber", (0.6, 0.4, 0.1), 0.0, 0.4, (1.0, 0.62, 0.2), 4.0)
+    M_VIEW = mat("viewscreen", (0.01, 0.015, 0.03), 0.0, 0.2, (0.05, 0.08, 0.15), 0.5)
     M_METAL = mat("gunmetal", (0.085, 0.088, 0.095), 0.85, 0.36)
     M_PANEL = mat("panel", (0.05, 0.052, 0.058), 0.75, 0.45)
     M_TRIM = mat("trim", (0.12, 0.12, 0.13), 0.9, 0.3)
@@ -306,6 +311,87 @@ def mech_bay(M, a, H, w=12.0):
     prism(pts, 0.0, 0.02, M_HAZ, 0.0, "floor")
 
 
+def bridge_console(M):
+    """v13.560: a bridge station from the owner's prop sheet: two side legs, a sloped desk with an inset screen, an
+    upright monitor on a neck at the back, a kick plate; M's origin at the desk front centre, +y away from the crew"""
+    Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
+    for x0, x1 in ((-1.25, -0.95), (0.95, 1.25)):   # the legs: a side profile with a toe and a slope
+        prism([(0.0, 0), (1.0, 0), (1.0, 0.9), (0.85, 1.05), (0.15, 0.85), (0.0, 0.85)], x0, x1, M_BSHELL, 0.03, "props", Mr, "az")
+    prism([(0.0, 0.72), (1.0, 0.95), (1.0, 1.05), (0.0, 0.82)], -1.25, 1.25, M_BSHELL, 0.03, "props", Mr, "az")   # sloped desk
+    bar(Mr, (0.1, 0.84), (0.9, 1.03), 0.02, -1.1, 1.1, M_BSCREEN, 0.0, "props")
+    box(M, -0.95, 0.95, 0.85, 0.95, 0.05, 0.7, M_TRIM, 0.02, "props")   # kick plate between the legs
+    box(M, -0.08, 0.08, 0.95, 1.05, 1.0, 1.35, M_TRIM, 0.02, "props")    # monitor neck
+    box(M, -0.85, 0.85, 0.95, 1.05, 1.35, 2.05, M_BSHELL, 0.03, "props")
+    box(M, -0.78, 0.78, 0.93, 0.95, 1.42, 1.98, M_BSCREEN, 0.0, "props")
+    box(M, -1.2, 1.2, -0.02, 0.02, 0.76, 0.8, M_BAMBER, 0.0, "props")   # amber edge light
+
+
+def bridge_chair(M, big=False):
+    """a bridge seat: a pedestal, a sculpted seat and a tall back (side profile pulled across), arm rests"""
+    k = 1.2 if big else 1.0; Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
+    lathe([(0.35 * k, 0.0), (0.35 * k, 0.06), (0.12 * k, 0.12), (0.1 * k, 0.4)], M.translation.x, M.translation.y, M_TRIM, "props", 16)
+    prism([(-0.3 * k, 0.4), (0.3 * k, 0.4), (0.32 * k, 0.5), (-0.28 * k, 0.55), (-0.38 * k, 1.35 * k), (-0.48 * k, 1.35 * k), (-0.42 * k, 0.45)],
+          -0.3 * k, 0.3 * k, M_LEATHER, 0.03, "props", Mr, "az")
+    for sx in (-1, 1):
+        box(M, sx * 0.3 * k - 0.05, sx * 0.3 * k + 0.05, -0.25 * k, 0.25 * k, 0.6, 0.68, M_BSHELL, 0.02, "props")
+
+
+def bridge(poly, H):
+    """v13.560 (owner's bridge picture, captain's-deck style): rows of stations on arcs facing the viewscreen, an aisle
+    down the middle to a raised captain's dais with two chairs and a holo table, a round light well in the ceiling"""
+    mnx, mny, mxx, mxy = poly.bounds
+    F = Vector(((mnx + mxx) / 2, mny + 2.0, 0))   # the viewscreen's middle (the front is the small-y side)
+    inner = poly.buffer(-3.0, join_style=2)
+    # the viewscreen: on the front wall itself (kit y = -plan y, so the ship's front is the HIGH-y side); the front
+    # wall can be split by a doorway in its middle, so each long front edge at that depth carries a panel
+    pts = list(orient(poly).exterior.coords)[:-1]; edges_f = []
+    for i in range(len(pts)):
+        p0, p1 = Vector((*pts[i], 0)), Vector((*pts[(i + 1) % len(pts)], 0)); L = (p1 - p0).length
+        if L >= 15.0 and abs((p1 - p0).y) < 0.2 * L: edges_f.append(((p0.y + p1.y) / 2, p0, p1, L))
+    fy = max(e[0] for e in edges_f)
+    front = [e for e in edges_f if abs(e[0] - fy) < 1.5]
+    u = Vector((1, 0, 0)); n = Vector((0, -1, 0))
+    F = Vector(((mnx + mxx) / 2, fy, 0)) + n * 2.0
+    z0, z1 = 3.2, H - 0.8
+    for _, p0, p1, L in front:
+        mid = (p0 + p1) / 2; W = L - 2.4
+        Mv = Matrix(((1, 0, 0, mid.x), (0, -1, 0, mid.y), (0, 0, 1, 0), (0, 0, 0, 1)))   # x along the wall, +y into the room
+        box(Mv, -W / 2, W / 2, 0.02, 0.12, z0, z1, M_VIEW, 0.0, "viewscreen")
+        box(Mv, -W / 2 - 0.35, -W / 2, 0.0, 0.3, z0 - 0.35, z1 + 0.2, M_BSHELL, 0.03, "props")
+        box(Mv, W / 2, W / 2 + 0.35, 0.0, 0.3, z0 - 0.35, z1 + 0.2, M_BSHELL, 0.03, "props")
+        box(Mv, -W / 2 - 0.35, W / 2 + 0.35, 0.0, 0.3, z0 - 0.35, z0, M_BSHELL, 0.03, "props")
+        box(Mv, -W / 2 - 0.35, W / 2 + 0.35, 0.0, 0.3, z1, z1 + 0.2, M_BSHELL, 0.03, "props")
+        box(Mv, -W / 2, W / 2, 0.28, 0.32, z0 - 0.25, z0 - 0.18, M_BAMBER, 0.0, "props")
+    # rows of stations on arcs round F, an aisle down the middle
+    rows = [r for r in (12.0, 18.5, 25.0, 31.5) if poly.contains(Point(*(F + n * (r + 4.0)).xy))]
+    for r in rows:
+        nst = max(3, int(r * math.radians(110) / 3.4))
+        for i in range(nst):
+            ang = math.radians(-55 + 110 * (i + 0.5) / nst)
+            if abs(ang) < math.radians(9): continue   # the aisle
+            c = F + u * (r * math.sin(ang)) + n * (r * math.cos(ang))
+            if not inner.contains(Point(c.x, c.y)): continue
+            to_f = (F - c).normalized(); rot = Matrix(((to_f.y, to_f.x, 0, 0), (-to_f.x, to_f.y, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))   # +y of the station points at F
+            Mc = Matrix.Translation(c) @ rot
+            bridge_console(Mc @ Matrix.Translation((0, -1.0, 0)))
+            bridge_chair(Mc @ Matrix.Translation((0, -1.8, 0)) @ Matrix.Rotation(math.pi, 4, "Z"))
+    # the captain's dais: a raised round platform at the back of the aisle, a lit step edge, two chairs, a holo table
+    rc = (rows[1] if len(rows) > 1 else 14.0) + 4.0
+    C = F + n * rc
+    lathe([(6.5, 0.0), (6.5, 0.35), (6.2, 0.4), (0.0, 0.4)], C.x, C.y, M_BSHELL, "props", 48)
+    lathe([(6.52, 0.3), (6.52, 0.34)], C.x, C.y, M_BAMBER, "props", 48)
+    for sx in (-1.6, 1.6):
+        bridge_chair(Matrix.Translation((C.x + sx, C.y + 1.5, 0.4)) @ Matrix.Rotation(math.pi, 4, "Z"), big=True)
+    lathe([(0.9, 0.4), (0.6, 0.55), (0.45, 1.0), (1.4, 1.05), (1.4, 1.15), (0.0, 1.15)], C.x, C.y - 2.2, M_BSHELL, "props", 32)
+    lathe([(1.3, 1.16), (0.0, 1.16)], C.x, C.y - 2.2, M_BSCREEN, "props", 32)
+    # the ceiling: a round light well over the middle, rings of light round it (no straight beams in here)
+    Cc = Vector(((mnx + mxx) / 2, (mny + mxy) / 2, 0)); R0 = min(mxx - mnx, mxy - mny) * 0.22
+    lathe([(R0 + 1.2, H), (R0 + 1.2, H - 0.6), (R0, H - 0.9), (R0, H)], Cc.x, Cc.y, M_BSHELL, "beams", 64)
+    lathe([(R0 - 0.1, H - 0.05), (R0 * 0.55, H - 0.05)], Cc.x, Cc.y, M_WHITE, "lights", 64)
+    for rr in (R0 * 1.6, R0 * 2.2):
+        lathe([(rr + 0.5, H - 0.04), (rr, H - 0.04)], Cc.x, Cc.y, M_BAMBER, "lights", 64)
+
+
 def table_island(x, y):
     """crew table: a slab top on a chamfered pedestal, red edge light, two benches"""
     Mc = Matrix.Translation((x, y, 0))
@@ -405,6 +491,7 @@ OPENINGS = []   # v13.558: this room's door openings, saved beside the models so
 
 def build(room, doors_all, deck):
     kind = room["kind"]; H = HEIGHT[kind]; zs = H / 20.0
+    if room["id"] in BRIDGE_ROOMS: kind = "bridge"
     # plan (x starboard, y aft) -> Blender (x, -y) so fore is +y; glTF export turns it back to z = aft
     src = shape(room["poly"])
     poly = clean_outline(Polygon([(x, -y) for x, y in src.exterior.coords]))
@@ -511,7 +598,7 @@ def build(room, doors_all, deck):
         return [g for g in (getattr(cut, "geoms", None) or [cut]) if not g.is_empty and g.length >= 1]
     t = (mny if across_x else mnx) + step / 2
     stop = mxy if across_x else mxx
-    if not CEILING_BEAMS: t = stop
+    if not CEILING_BEAMS or kind == "bridge": t = stop
     bay = -1
     while t < stop:
         for g in span(t):
@@ -623,6 +710,8 @@ def build(room, doors_all, deck):
             box(M, a0 + 0.5, a1 - 0.5, 0.15, 0.2, 0.5, 0.6, M_RED, 0.0, "props")
         for M, a0, a1 in long_edges[:2]:
             if a1 - a0 > 6: console(M, (a0 + a1) / 2 - 1.0, (a0 + a1) / 2 + 1.0)
+    elif kind == "bridge":
+        bridge(poly, H)
     else:   # pilot room: islands across the floor (crew tables and console pods), so the room reads as used
         inner_f = poly.buffer(-4.5, join_style=2)
         gx0 = mnx + 6.0; k = 0

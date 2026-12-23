@@ -99,6 +99,7 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			(mi as MeshInstance3D).material_override = _frame_mat()   # v13.557 (owner: doors "the color of the wall"): a dark frame round every doorway
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif (nm.begins_with("beams") or nm.begins_with("lights")) and bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # v13.551: the high ceiling's beams go with it
+		elif nm.begins_with("viewscreen"): (mi as MeshInstance3D).material_override = _view_mat()   # v13.560: the bridge's window on space
 		elif nm.begins_with("beams"): (mi as MeshInstance3D).material_override = _beam_mat(false)   # v13.551: light grey metal, never a black bar
 		elif nm.begins_with("lights"): (mi as MeshInstance3D).material_override = _beam_mat(true)
 		elif nm.begins_with("ceiling"):
@@ -230,3 +231,15 @@ static func _frame_mat() -> Material:
 		m.roughness = 0.4
 		_fmat = m
 	return _fmat
+
+static var _vmat: Material = null
+static func _view_mat() -> Material:
+	if _vmat == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_texture = load(Data.BRIDGE_VIEW)
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE / 160.0
+		_vmat = m
+	return _vmat
