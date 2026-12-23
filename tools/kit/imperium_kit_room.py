@@ -338,6 +338,23 @@ def bridge_chair(M, big=False):
         box(M, sx * 0.3 * k - 0.05, sx * 0.3 * k + 0.05, -0.25 * k, 0.25 * k, 0.6, 0.68, M_BSHELL, 0.02, "props")
 
 
+BW_H = 4.4                 # v13.563: the bridge wall picture's height in metres (its desk then sits at about 1 m)
+BW_SCREENS = (0.37, 0.80)  # the part of that picture (bottom, top) that is just its screens
+
+
+def art_band(M, L, s0, z0, z1, v0, v1):
+    """v13.563: a strip of the bridge wall picture on a ring piece, z0..z1, using the picture's rows v0..v1; along the
+    ring the picture keeps its own shape (3 panels = 1.5 x its height)"""
+    ob = box(M, 0.0, L, 0.0, 0.02, z0, z1, M_BSHELL, 0.0, "bridgewall")
+    span = 1.5 * (z1 - z0) / max(1e-6, v1 - v0)
+    me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
+    for f in me.polygons:
+        for li in f.loop_indices:
+            co = Mi @ me.vertices[me.loops[li].vertex_index].co
+            uvl.data[li].uv = ((s0 + max(0.0, min(L, co.x))) / span, v0 + (v1 - v0) * (co.z - z0) / (z1 - z0))
+    return ob
+
+
 def disc_uv(ob, C, R):
     """v13.562: a round picture laid flat on a round part: the picture's circle on the part's circle"""
     me = ob.data; uvl = me.uv_layers.new(name="UVMap")
@@ -378,24 +395,15 @@ def bridge(poly, H):
         if (M.col[1].xyz).dot(nrm) < 0: M = frame(p1, p0)   # +y into the round room
         if in_gap(am):   # a doorway through the ring: open below, a lintel over it (not solid: the way stays clear)
             box(M, -0.01, L + 0.01, -T, 0.0, 4.6, H, M_BSHELL, 0.0, "trim")
-            ob = box(M, 0.0, L, 0.0, 0.02, 4.6, H, M_BSHELL, 0.0, "bridgewall")   # v13.562: his wall art over the doorway too
-            me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
-            for f in me.polygons:
-                for li in f.loop_indices:
-                    co = Mi @ me.vertices[me.loops[li].vertex_index].co
-                    uvl.data[li].uv = ((R * a0 + max(0.0, min(L, co.x))) / (1.5 * H), co.z / H)
+            art_band(M, L, R * a0, 4.6, H, BW_SCREENS[0], BW_SCREENS[1])   # his screens over the doorway too
             box(M, -0.01, L + 0.01, 0.0, 0.06, 4.6, 4.72, M_BAMBER, 0.0, "trim")
             continue
         front = abs((am - fwd + math.pi) % (2 * math.pi) - math.pi) < math.radians(32)
         box(M, -0.01, L + 0.01, -T, 0.0, 0.0, H, M_BSHELL, 0.0, "props")   # the ring wall piece (its own solid box)
-        # v13.562: the owner's bridge wall art on its face, laid round the ring (one sheet of 3 panels every 1.5 H)
-        ob = box(M, 0.0, L, 0.0, 0.02, 0.0, H, M_BSHELL, 0.0, "bridgewall")
-        s0 = R * a0
-        me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
-        for f in me.polygons:
-            for li in f.loop_indices:
-                co = Mi @ me.vertices[me.loops[li].vertex_index].co
-                uvl.data[li].uv = ((s0 + max(0.0, min(L, co.x))) / (1.5 * H), co.z / H)
+        # v13.563 (owner: "scale it correctly"): his bridge wall art at people size: the whole picture (desk at ~1 m)
+        # from the floor to BW_H, and above it a second row of just its screens up to the ceiling
+        art_band(M, L, R * a0, 0.0, BW_H, 0.0, 1.0)
+        art_band(M, L, R * a0, BW_H, H, BW_SCREENS[0], BW_SCREENS[1])
     # the viewscreen: a curved band of panels in the front arc, high (the doorway under it stays clear)
     k = 0
     for i in range(seg):
