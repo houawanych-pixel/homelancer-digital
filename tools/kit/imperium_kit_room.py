@@ -32,6 +32,7 @@ TRIM = os.path.join(HERE, "imperium_trim")
 BRIDGE_ROOMS = {"upper2_4"}   # v13.560 (owner: "the bridge needs to look like a bridge"; picked the front room of the command deck, captain's-deck style)
 CEILING_BEAMS = True    # v13.551: tapered beams + framed light panels (owner's hangar picture); v13.548 had them off
 BANNERS = False      # v13.549 (owner: "remove those flags")
+RIB_W = 1.4          # v13.566: hall ribs (pillar and ceiling beam) width
 MECH_BAYS = False    # v13.557 (owner: the black frames with red lights "look like doors when they're not ... not necessary")
 FLOOR_CLUTTER = False   # v13.559 (owner: "little boxes with the red things all over the ground ... not necessary"): no parking pads, crates or wall consoles in the mech halls
 LIGHT_EVERY = 3      # v13.556 (owner: "too many lights on top"): a light panel in every third bay between the beams
@@ -56,7 +57,7 @@ def materials():
     M_BSCREEN = mat("bridge_screen", (0.03, 0.12, 0.18), 0.0, 0.3, (0.15, 0.55, 0.8), 0.7)
     global M_CARPET
     M_CARPET = mat("bridge_carpet", (0.05, 0.06, 0.08), 0.0, 0.9)
-    M_BAMBER = mat("bridge_amber", (0.6, 0.4, 0.1), 0.0, 0.4, (1.0, 0.62, 0.2), 1.6)
+    M_BAMBER = mat("bridge_amber", (0.6, 0.4, 0.1), 0.0, 0.4, (1.0, 0.55, 0.12), 1.1)
     M_VIEW = mat("viewscreen", (0.01, 0.015, 0.03), 0.0, 0.2, (0.05, 0.08, 0.15), 0.5)
     M_METAL = mat("gunmetal", (0.085, 0.088, 0.095), 0.85, 0.36)
     M_PANEL = mat("panel", (0.05, 0.052, 0.058), 0.75, 0.45)
@@ -358,6 +359,19 @@ def art_band(M, L, s0, z0, z1, v0, v1):
             co = Mi @ me.vertices[me.loops[li].vertex_index].co
             uvl.data[li].uv = ((s0 + max(0.0, min(L, co.x))) / span, v0 + (v1 - v0) * (co.z - z0) / (z1 - z0))
     return ob
+
+
+def rib_pillar(p, u, H, bd):
+    """v13.566 (docs/INTERIOR_STYLE_GUIDE.md: ribs, leaning walls): one side of a hall rib at wall point p, u pointing
+    into the hall: a wide equipment foot, an angled knee, a slim shaft with a light slot, a chamfer out to the ceiling
+    beam. The foot is its own solid piece ("props"); the rest is "ribs" (no collision, so the lane stays clear)."""
+    M = Matrix(((u.y, u.x, 0, p[0]), (-u.x, u.y, 0, p[1]), (0, 0, 1, 0), (0, 0, 0, 1)))   # +y into the hall
+    Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
+    W = RIB_W / 2
+    prism([(0.0, 0.0), (1.7, 0.0), (1.7, 0.9), (0.8, 2.6), (0.0, 2.6)], -W, W, M_METAL, 0.04, "props", Mr, "az")
+    prism([(0.0, 2.6), (0.8, 2.6), (0.8, H - 3.4), (2.4, H - bd), (2.4, H), (0.0, H)], -W, W, M_METAL, 0.04, "ribs", Mr, "az")
+    box(M, -0.09, 0.09, 0.8, 0.84, 3.1, H - 3.9, M_BAMBER, 0.0, "trim")          # the light slot in the shaft
+    box(M, -W + 0.12, W - 0.12, 1.7, 1.74, 0.25, 0.7, M_PANEL, 0.0, "trim")      # a dark vent on the foot
 
 
 def disc_uv(ob, C, R):
@@ -674,9 +688,14 @@ def build(room, doors_all, deck):
     while t < stop:
         for g in span(t):
             (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
-            tbeam(frame((x0, y0), (x1, y1)), 0.0, g.length, wtop, wbot, H, bd, M_METAL)
+            if kind == "hall" and g.length > 7.0:   # v13.566: a full rib: pillar, beam, pillar
+                uu = Vector((x1 - x0, y1 - y0, 0)).normalized()
+                tbeam(frame((x0, y0), (x1, y1)), 2.3, g.length - 2.3, RIB_W, RIB_W * 0.7, H, bd, M_METAL, "ribs")
+                rib_pillar((x0, y0), uu, H, bd); rib_pillar((x1, y1), -uu, H, bd)
+            else:
+                tbeam(frame((x0, y0), (x1, y1)), 0.0, g.length, wtop, wbot, H, bd, M_METAL)
         bay += 1
-        if t + step / 2 < stop and bay % LIGHT_EVERY == 0:   # the light panel half way to the next beam (v13.556: every LIGHT_EVERY-th bay)
+        if t + step / 2 < stop and bay % (2 if kind == "hall" else LIGHT_EVERY) == 0:   # the light panel half way to the next beam (v13.556: every LIGHT_EVERY-th bay)
             for g in span(t + step / 2):
                 (x0, y0), (x1, y1) = list(g.coords)[0], list(g.coords)[-1]
                 Ml = frame((x0, y0), (x1, y1)); Ll = g.length
@@ -775,12 +794,19 @@ def build(room, doors_all, deck):
                 box(Matrix.Translation((c.x + sx * (half + 0.3), c.y + sy * (half + 0.3), 0)), -0.25, 0.25, -0.25, 0.25, 0, H, M_TRIM, 0.04, "props")
                 box(Matrix.Translation((c.x + sx * (half + 0.3), c.y + sy * (half + 0.3), 0)), -0.06, 0.06, 0.25, 0.3, 1.0, H - 1.0, M_RED, 0.0, "props")
     elif kind == "hall":
-        for M, a0, a1 in long_edges[:6]:
-            box(M, a0 + 0.5, a1 - 0.5, 0.25, 0.55, H - 1.8, H - 1.5, M_STEEL, 0.03, "props")
-            box(M, a0 + 0.5, a1 - 0.5, 0.65, 0.95, H - 1.8, H - 1.5, M_TRIM, 0.03, "props")
-            box(M, a0 + 0.5, a1 - 0.5, 0.15, 0.2, 0.5, 0.6, M_RED, 0.0, "props")
-        for M, a0, a1 in long_edges[:2]:
-            if a1 - a0 > 6: console(M, (a0 + a1) / 2 - 1.0, (a0 + a1) / 2 + 1.0)
+        # v13.566 (style guide): equipment along the foot of the walls, a lane down the floor; no loose pipes or consoles
+        for M, a0, a1 in long_edges:
+            if a1 - a0 < 3.0: continue
+            Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
+            prism([(0.0, 0.0), (1.1, 0.0), (1.1, 0.45), (0.45, 1.25), (0.0, 1.25)], -a1, -a0, M_METAL, 0.03, "ribs", Mr, "az")
+            box(M, a0 + 0.2, a1 - 0.2, 1.1, 1.13, 0.32, 0.38, M_BAMBER, 0.0, "trim")
+        lane = poly.buffer(-max(2.6, min(mxx - mnx, mxy - mny) * 0.27), join_style=2)
+        for ln in (getattr(lane, "geoms", None) or [lane]):   # (a bent hall's lane can come in pieces)
+            if ln.is_empty or ln.area < 6.0: continue
+            slab(ln, 0.02, 0.05, M_PANEL, "lane")
+            edge = ln.difference(ln.buffer(-0.22, join_style=2))
+            for eg in (getattr(edge, "geoms", None) or [edge]):
+                if not eg.is_empty and eg.geom_type == "Polygon": slab(eg, 0.05, 0.06, M_BAMBER, "trim")
     elif kind == "bridge":
         bridge(poly, H)
     else:   # pilot room: islands across the floor (crew tables and console pods), so the room reads as used

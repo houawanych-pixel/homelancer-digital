@@ -99,6 +99,7 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			(mi as MeshInstance3D).material_override = _frame_mat()   # v13.557 (owner: doors "the color of the wall"): a dark frame round every doorway
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif (nm.begins_with("beams") or nm.begins_with("lights")) and bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # v13.551: the high ceiling's beams go with it
+		elif nm.begins_with("ribs"): (mi as MeshInstance3D).material_override = _rib_mat()   # v13.566: hall ribs, gunmetal
 		elif nm.begins_with("bridgewall"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_WALL, 0.35)   # v13.562: the owner's bridge art
 		elif nm.begins_with("dome"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_CEIL, 0.6)
 		elif nm.begins_with("carpet"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_FLOOR, 0.0)
@@ -261,3 +262,17 @@ static func _art_mat(path: String, glow: float) -> Material:
 			m.emission_energy_multiplier = glow
 		_arts[path] = m
 	return _arts[path]
+
+static var _ribm: Material = null
+## v13.566 (docs/INTERIOR_STYLE_GUIDE.md): the hall ribs and wall-foot equipment: dark gunmetal that still reads in a dim hall
+static func _rib_mat() -> Material:
+	if _ribm == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Data.RIB_COL
+		m.metallic = 0.65
+		m.roughness = 0.42
+		m.emission_enabled = true
+		m.emission = Data.RIB_COL
+		m.emission_energy_multiplier = 0.25
+		_ribm = m
+	return _ribm
