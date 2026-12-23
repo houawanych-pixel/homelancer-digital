@@ -4079,7 +4079,7 @@
    },
    {
     "id": "main_41",
-    "kind": "core",
+    "kind": "mech",
     "height": 24.0,
     "glb": "assets/ships/imperium_capital_v2/main/main_41.glb",
     "bounds": [

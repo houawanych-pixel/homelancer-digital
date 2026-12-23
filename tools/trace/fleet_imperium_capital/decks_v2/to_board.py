@@ -126,6 +126,7 @@ for d in DECKS:
         mk = man[rid]
         h = round(float(mk["height"]) * S, 1)
         label = {"mech": "MECH HALL", "hall": "CORRIDOR", "pilot": "CREW ROOM", "core": "REACTOR CORE", "lift": I["lift"].upper()}[kind]
+        if r.get("label"): label = str(r["label"])   # v13.573: a room's own name on the plan (main_41: STAGING BAY, was the reactor)
         keys = []
         for n2, q in enumerate(rects):
             key = pre + ("r_%s" % rid if n2 == 0 else "r_%s_p%d" % (rid, n2))
