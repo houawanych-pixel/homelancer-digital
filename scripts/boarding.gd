@@ -977,6 +977,40 @@ static func door_hatch(side: int, tint := Color(1, 1, 1, 0), variant := 0) -> Ma
 		_hatch[k] = m
 	return _hatch[k]
 
+## v13.571 (owner: "it should separate in the middle ... as it goes into the walls, like an elevator"): a door leaf's own
+## material. The leaf slides sideways whole; whatever has passed its jamb is not drawn (it is "in the wall"), so the
+## picture slides away and is never squashed. One per leaf (each has its own jamb): space._door_leaf sets jamb / outw.
+static var _leaf_sh: Shader = null
+static func door_leaf_mat(side: int, variant: int) -> ShaderMaterial:
+	if _leaf_sh == null:
+		_leaf_sh = Shader.new()
+		_leaf_sh.code = """
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec2 uv_scale = vec2(1.5, 2.0);
+uniform vec2 uv_off = vec2(0.0);
+uniform vec3 jamb = vec3(0.0);
+uniform vec3 outw = vec3(0.0);
+varying vec3 wp;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	UV = UV * uv_scale + uv_off;
+}
+void fragment() {
+	if (dot(wp - jamb, outw) > 0.0) discard;
+	ALBEDO = texture(tex, UV).rgb * tint.rgb;
+	ROUGHNESS = 0.55;
+	METALLIC = 0.3;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _leaf_sh
+	m.set_shader_parameter("tex", load(Data.PANEL_DOORS[variant % Data.PANEL_DOORS.size()] if not Data.PANEL_DOORS.is_empty() else Data.PANEL_DOOR))
+	m.set_shader_parameter("tint", Data.DOOR_TINT)
+	m.set_shader_parameter("uv_off", Vector2(0.5 * side, 0.0))
+	return m
+
 static func _door_sides(rooms: Dictionary, k: String) -> Dictionary:
 	var r: Array = rooms[k]["r"]
 	var out := {}
@@ -1596,7 +1630,8 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			mi.mesh = bm
 			var dv: int = absi(hash(str(d.get("rooms", "")) + str(d["at"]))) % 4
 			mi.set_meta("door_v", dv)
-			mi.material_override = door_hatch(0 if sgn < 0.0 else 1, Color(1, 1, 1, 0), dv) if Data.PANEL_DOOR != "" else door_m   # v13.549: the door picture, half on each panel
+			mi.material_override = (door_leaf_mat(0 if sgn < 0.0 else 1, dv) if Data.DOOR_POCKET else door_hatch(0 if sgn < 0.0 else 1, Color(1, 1, 1, 0), dv)) if Data.PANEL_DOOR != "" else door_m   # v13.549: the door picture, half on each panel; v13.571: its own sliding material
+			if mi.material_override is ShaderMaterial: mi.set_meta("hatch_side", 0 if sgn < 0.0 else 1)   # (a picture door: it keeps its picture when locked)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var stripe := MeshInstance3D.new()   # green: it will open; red: locked / sealed (the space code sets it)
 			var sb := BoxMesh.new()

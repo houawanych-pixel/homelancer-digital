@@ -3945,7 +3945,14 @@ func _run() -> void:
 				s.player.global_position = a0
 				s.vel = Vector3.ZERO
 				if OS.get_environment("HL_DOORWIDE") != "":   # the open door seen from the room, off to one side
-					await _wait(2.5)
+					if OS.get_environment("HL_DOORHALF") != "":   # v13.571: caught half open
+						s.player.global_position = Vector3(dc2.x, p0.y, dc2.z) - dirw * 400.0
+						await _wait(2.0)
+						s.player.global_position = a0
+						await _wait(1.0)
+						s.set_process(false)
+						for pn in best_d["panels"]: s._door_leaf(pn, float(OS.get_environment("HL_DOORHALF")))
+					else: await _wait(2.5)
 					main.hud.visible = false
 					var side_w := dirw.cross(Vector3.UP)
 					for vw in [[-150.0, 70.0, 40.0], [-110.0, -90.0, 30.0], [-40.0, 20.0, 60.0], [0.0, 0.0, 118.0]]:
@@ -3963,6 +3970,7 @@ func _run() -> void:
 						tcw.queue_free()
 					s.cam.current = true
 					main.hud.visible = true
+					s.set_process(true)
 				var dark := 0
 				var low := 9.0
 				var tw := 0.0

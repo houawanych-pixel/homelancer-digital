@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.570"
+const VERSION := "v13.571"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -4046,8 +4046,7 @@ const KIT_STEEL_COL := Color(0.3, 0.32, 0.36)   # v13.568: the room models' "gun
 const REACTOR_GLOW := [0.9, 1.6]    # v13.568: glow of the generator's column and of its bands (was 14: burnt out to white)
 const BOARD_ARRIVAL_ALERT_R := 420.0   # v13.568: boarding an enemy ship, guards within this far of where you come aboard attack at once (0 = they patrol until they see you)
 const BOARD_ARRIVAL_DELAY := 2.5      # ... after this many seconds
-const DOOR_POCKET := true          # v13.568: an opening door leaf folds into its frame (false: slides out beside the doorway, as before)
-const DOOR_POCKET_SLIVER := 0.05   # ... down to this share of its width, left showing at the jamb
+const DOOR_POCKET := true          # v13.571: door leaves part in the middle and slide into the wall, the part past the jamb not drawn (false: they slide out and stand beside the doorway)
 const V2_SILL_LIFT := 0.12         # v13.568: a doorway piece's deck sits this far above the room floors (no flicker)
 const BOARD_LOAD_HOLD := 1.2      # v13.568: seconds the finished loading screen holds (spinner turning, the deck drawing behind it) before the fade in
 const LOADING_ART_SECS := 15.0   # v13.547 (owner: "randomly shuffle through the images ... maybe fifteen seconds")

@@ -2402,18 +2402,32 @@ func _build_board_env(tint: Color) -> void:
 	add_child(cam)
 
 ## The reactor core: a glowing column in the middle of the hall.
-## v13.568 (owner: "these doors that open up need to be nested pretty close to the wall. They shouldn't have a big gap
-## behind the door"): an opening leaf folds away into its own door frame (it thins toward its jamb) and never slides
-## out beside the doorway, where it stood free in front of the wall.
+## v13.571 (owner: "like a real spaceship door ... it should separate in the middle, apart, as it goes into the walls
+## like an elevator ... it looks like you made it fold up like a garage door"): the two leaves part in the middle and
+## slide sideways, whole, into the wall: the part of a leaf that has passed its jamb is simply not drawn (the leaf's
+## own material, Boarding.door_leaf_mat), so nothing stands free beside the doorway (v13.568) and nothing is squashed.
 func _door_leaf(mi: MeshInstance3D, o: float) -> void:
 	var at: Vector3 = mi.get_meta("closed_at")
 	var off: Vector3 = mi.get_meta("open_off")
-	if not Data.DOOR_POCKET:
-		mi.position = at + off * o
-		return
-	var k := 1.0 - o * (1.0 - Data.DOOR_POCKET_SLIVER)
-	mi.position = at + off * (0.5 * (1.0 - k))
-	mi.scale = Vector3(k if absf(off.x) > 0.0 else 1.0, 1.0, k if absf(off.z) > 0.0 else 1.0)
+	mi.position = at + off * o
+	if not Data.DOOR_POCKET or not (mi.material_override is ShaderMaterial): return
+	var dir := off.normalized()
+	var wd := off.length()
+	if not mi.has_meta("jamb_set") and mi.is_inside_tree():
+		mi.set_meta("jamb_set", true)
+		var pt: Transform3D = (mi.get_parent() as Node3D).global_transform
+		(mi.material_override as ShaderMaterial).set_shader_parameter("jamb", pt * (at + dir * wd * 0.5))
+		(mi.material_override as ShaderMaterial).set_shader_parameter("outw", (pt.basis * dir).normalized())
+	var st := mi.get_node_or_null("Stripe") as Node3D   # the light bar goes into the wall with its leaf
+	if st != null:
+		var ln := maxf(wd - 2.0, 0.1)
+		var end := minf(ln * 0.5, wd * 0.5 - o * wd)
+		var vis := end + ln * 0.5
+		st.visible = vis > 0.05
+		if st.visible:
+			var c := dir * ((end - ln * 0.5) * 0.5)
+			st.position = Vector3(c.x, st.position.y, c.z)
+			st.scale = Vector3(vis / ln if absf(dir.x) > 0.5 else 1.0, 1.0, vis / ln if absf(dir.z) > 0.5 else 1.0)
 
 func _core_look(tint: Color) -> Node3D:
 	var root := Node3D.new()
