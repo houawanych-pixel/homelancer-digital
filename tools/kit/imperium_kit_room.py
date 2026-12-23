@@ -338,6 +338,16 @@ def bridge_chair(M, big=False):
         box(M, sx * 0.3 * k - 0.05, sx * 0.3 * k + 0.05, -0.25 * k, 0.25 * k, 0.6, 0.68, M_BSHELL, 0.02, "props")
 
 
+def disc_uv(ob, C, R):
+    """v13.562: a round picture laid flat on a round part: the picture's circle on the part's circle"""
+    me = ob.data; uvl = me.uv_layers.new(name="UVMap")
+    for f in me.polygons:
+        for li in f.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            uvl.data[li].uv = ((co.x - C.x) / (2 * R) + 0.5, (co.y - C.y) / (2 * R) + 0.5)
+    return ob
+
+
 def bridge(poly, H):
     """v13.561 (owner: "the bridge image I gave you looks more round"): a ROUND bridge inside the room, after his
     picture: a ring wall of wraparound consoles and screens with amber light lines, a big viewscreen in its front,
@@ -368,20 +378,24 @@ def bridge(poly, H):
         if (M.col[1].xyz).dot(nrm) < 0: M = frame(p1, p0)   # +y into the round room
         if in_gap(am):   # a doorway through the ring: open below, a lintel over it (not solid: the way stays clear)
             box(M, -0.01, L + 0.01, -T, 0.0, 4.6, H, M_BSHELL, 0.0, "trim")
+            ob = box(M, 0.0, L, 0.0, 0.02, 4.6, H, M_BSHELL, 0.0, "bridgewall")   # v13.562: his wall art over the doorway too
+            me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
+            for f in me.polygons:
+                for li in f.loop_indices:
+                    co = Mi @ me.vertices[me.loops[li].vertex_index].co
+                    uvl.data[li].uv = ((R * a0 + max(0.0, min(L, co.x))) / (1.5 * H), co.z / H)
             box(M, -0.01, L + 0.01, 0.0, 0.06, 4.6, 4.72, M_BAMBER, 0.0, "trim")
             continue
         front = abs((am - fwd + math.pi) % (2 * math.pi) - math.pi) < math.radians(32)
         box(M, -0.01, L + 0.01, -T, 0.0, 0.0, H, M_BSHELL, 0.0, "props")   # the ring wall piece (its own solid box)
-        if front: continue   # the viewscreen arc: no console bank, the screen goes here
-        # wraparound console bank: a sloped desk on a kick plinth, a screen strip on it, a wall screen above, amber lines
-        Mr = M @ Matrix.Rotation(math.radians(90), 4, "Z")
-        prism([(0.0, 0.0), (0.9, 0.0), (0.9, 0.75), (0.55, 1.05), (0.0, 1.1)], -L + 0.02, -0.02, M_BSHELL, 0.02, "props", Mr, "az")
-        bar(Mr, (0.58, 1.02), (0.88, 0.78), 0.02, -L + 0.12, -0.12, M_BSCREEN, 0.0, "props")
-        box(M, 0.15, L - 0.15, 0.0, 0.05, 1.6, 3.0, M_BSCREEN, 0.0, "props")
-        box(M, 0.0, L, 0.0, 0.06, 3.3, 3.42, M_BAMBER, 0.0, "props")
-        box(M, 0.0, L, 0.0, 0.06, H - 0.9, H - 0.8, M_BAMBER, 0.0, "props")
-        for k in range(1, 3):   # upright amber light slots between the panels
-            box(M, L * k / 3 - 0.05, L * k / 3 + 0.05, 0.0, 0.06, 3.6, H - 1.1, M_BAMBER, 0.0, "props")
+        # v13.562: the owner's bridge wall art on its face, laid round the ring (one sheet of 3 panels every 1.5 H)
+        ob = box(M, 0.0, L, 0.0, 0.02, 0.0, H, M_BSHELL, 0.0, "bridgewall")
+        s0 = R * a0
+        me = ob.data; uvl = me.uv_layers.new(name="UVMap"); Mi = M.inverted()
+        for f in me.polygons:
+            for li in f.loop_indices:
+                co = Mi @ me.vertices[me.loops[li].vertex_index].co
+                uvl.data[li].uv = ((s0 + max(0.0, min(L, co.x))) / (1.5 * H), co.z / H)
     # the viewscreen: a curved band of panels in the front arc, high (the doorway under it stays clear)
     k = 0
     for i in range(seg):
@@ -407,7 +421,7 @@ def bridge(poly, H):
         Mc = Matrix.Translation(c) @ rot
         bridge_console(Mc)
         bridge_chair(Mc @ Matrix.Translation((0, -0.8, 0)) @ Matrix.Rotation(math.pi, 4, "Z"))
-    lathe([(R, 0.03), (0.0, 0.03)], C.x, C.y, M_CARPET, "trim", 64)   # a dark carpet over the round floor
+    disc_uv(lathe([(R, 0.03), (0.0, 0.03)], C.x, C.y, M_CARPET, "carpet", 64), C, R)   # the round floor (the owner's floor art, by UV)
     # the middle: a low round dais, two captain's chairs facing the screen, a small holo table in front
     lathe([(4.2, 0.0), (4.2, 0.18), (4.0, 0.22), (0.0, 0.22)], C.x, C.y, M_BSHELL, "props", 48)
     lathe([(4.22, 0.14), (4.22, 0.18)], C.x, C.y, M_BAMBER, "props", 48)
@@ -416,11 +430,8 @@ def bridge(poly, H):
     lathe([(0.7, 0.22), (0.45, 0.4), (0.35, 0.85), (1.1, 0.9), (1.1, 1.0), (0.0, 1.0)], C.x, C.y + 2.6, M_BSHELL, "props", 32)
     lathe([(1.0, 1.01), (0.0, 1.01)], C.x, C.y + 2.6, M_BSCREEN, "props", 32)
     # the ceiling: a dark round disc, rings of amber light, a glowing well in the middle (his picture)
-    lathe([(0.0, H - 0.06), (R + T, H - 0.06)], C.x, C.y, M_PANEL, "dome", 64)   # (inner to outer: faces down into the room)
-    for rr in (R * 0.92, R * 0.75, R * 0.58, R * 0.42):
-        lathe([(rr, H - 0.08), (rr + 0.35, H - 0.08)], C.x, C.y, M_BAMBER, "trim", 64)
-    lathe([(R * 0.3, H - 0.1), (R * 0.3, H - 0.7), (R * 0.22, H - 0.75)], C.x, C.y, M_BSHELL, "trim", 64)
-    lathe([(0.0, H - 0.12), (R * 0.22, H - 0.12)], C.x, C.y, M_WHITE, "lights", 64)
+    disc_uv(lathe([(0.0, H - 0.06), (R + T, H - 0.06)], C.x, C.y, M_PANEL, "dome", 64), C, R + T)   # the game lays the owner's round ceiling art on it   # (inner to outer: faces down into the room)
+    # (v13.562: the rings of light and the glowing well are in the owner's ceiling art now)
 
 
 def table_island(x, y):

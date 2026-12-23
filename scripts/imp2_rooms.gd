@@ -99,6 +99,9 @@ static func place(root: Node3D, key: String, R: Dictionary) -> void:
 			(mi as MeshInstance3D).material_override = _frame_mat()   # v13.557 (owner: doors "the color of the wall"): a dark frame round every doorway
 		elif nm.begins_with("floor"): (mi as MeshInstance3D).material_override = Boarding.piece_mat("floor")   # v13.542 (owner: "the floor continually disappears": it was near-black tiles)
 		elif (nm.begins_with("beams") or nm.begins_with("lights")) and bool(R.get("low_ceil", false)): (mi as Node3D).visible = false   # v13.551: the high ceiling's beams go with it
+		elif nm.begins_with("bridgewall"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_WALL, 0.35)   # v13.562: the owner's bridge art
+		elif nm.begins_with("dome"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_CEIL, 0.6)
+		elif nm.begins_with("carpet"): (mi as MeshInstance3D).material_override = _art_mat(Data.BRIDGE_FLOOR, 0.0)
 		elif nm.begins_with("viewscreen"): (mi as MeshInstance3D).material_override = _view_mat()   # v13.560: the bridge's window on space
 		elif nm.begins_with("beams"): (mi as MeshInstance3D).material_override = _beam_mat(false)   # v13.551: light grey metal, never a black bar
 		elif nm.begins_with("lights"): (mi as MeshInstance3D).material_override = _beam_mat(true)
@@ -243,3 +246,18 @@ static func _view_mat() -> Material:
 		m.uv1_scale = Vector3.ONE / 160.0
 		_vmat = m
 	return _vmat
+
+static var _arts := {}
+## v13.562: a picture laid on a part by its own UV (the bridge's ring wall); glow > 0 lets its screens light up
+static func _art_mat(path: String, glow: float) -> Material:
+	if not _arts.has(path):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(path)
+		m.roughness = 0.5
+		m.metallic = 0.25
+		if glow > 0.0:
+			m.emission_enabled = true
+			m.emission_texture = m.albedo_texture
+			m.emission_energy_multiplier = glow
+		_arts[path] = m
+	return _arts[path]

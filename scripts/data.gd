@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.561"
+const VERSION := "v13.562"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -4016,6 +4016,9 @@ const CEIL_BEAM_COL := Color(0.92, 0.93, 0.95)   # v13.551: the ceiling beams' m
 const CEIL_BEAM_TEX_K := 1.0 / 120.0  # one ceiling-sheet repeat (3 x 3 tiles) every 120 units on the beams
 const CEIL_LIGHT_GLOW := 0.8                     # the light panels between them (soft, no blown-out white)
 const BRIDGE_ROOMS := ["upper2_4"]   # v13.560: the Imperium capital's bridge (kit BRIDGE_ROOMS): its own name, a full-height ceiling
+const BRIDGE_WALL := "res://assets/holodeck/panels/hl_bridge_wall.jpg"      # v13.562: the owner's bridge art
+const BRIDGE_CEIL := "res://assets/holodeck/panels/hl_bridge_ceiling.jpg"
+const BRIDGE_FLOOR := "res://assets/holodeck/panels/hl_bridge_floor.jpg"
 const BRIDGE_VIEW := "res://assets/skies/nebulax.jpg"   # what the bridge's viewscreen shows
 const KIT_DOOR_H_MECH := 14.0     # v13.558: the room models' door openings (plan metres; tools/kit/imperium_kit_room.py)
 const KIT_DOOR_H_PILOT := 4.2
