@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.573"
+const VERSION := "v13.574"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -3912,6 +3912,21 @@ const STEALTH_SNEAK_DIST := 45.0     # m: hit a guard from behind this close and
 const STEALTH_RADIO_TIME := 2.5      # s a hit guard takes to radio it in (down before that: no ALERT)
 const STEALTH_RADAR_RANGE := 600.0   # m from you to the radar's edge
 const DOOR_MASTER := {1: "1234", 2: "2341", 3: "3412"}   # v13.144: the owner's master codes (yellow, orange, red doors); never shown in the game
+## v13.574 (owner): the Tripo door devices at card doors, and the other Tripo props
+const SCANNER_MODELS_MECH := ["hl_prop_devices_01", "hl_prop_devices_02"]    # standing units, by the big (mech) doors
+const SCANNER_MODELS_PILOT := ["hl_prop_devices_03", "hl_prop_devices_04"]   # wall panels, by the pilot doors
+const SCANNER_H := 10.0             # a door device's height (game units; a pilot stands about 9)
+const SCANNER_MECH_K := 2.4         # ... times this by a mech door, so it reads from the cockpit
+const SCANNER_MECH_DOOR_W := 30.0   # a doorway at least this wide is a mech door
+const SCANNER_FRAME_GAP := 1.2      # the colour frame stands this far off the device
+const SCANNER_FRAME_T := 0.22       # ... and its lines are this thick
+const SCANNER_SIGN_PX := 0.045      # the sign's size (Label3D pixel size)
+const SCANNER_NEAR := 70.0          # within this (x KEYPAD_MECH_K in a mech) the device answers: granted / denied
+const SCANNER_OK_COL := Color(0.3, 1.0, 0.45)
+const SCANNER_NO_COL := Color(1.0, 0.22, 0.2)
+const PROPS_WAIT := 15.0            # longest boarding waits (s) for the props pack
+const PROP_METAL := 0.15            # the Tripo props' metal (their own metal map read near-black)
+const PROP_GLOW := 0.3              # ... and how much their picture glows (screens stay readable in a dim room)
 const KEYPAD_R := 9.0                # the floor pad by a card door (step on it: the keypad)
 const KEYPAD_OFF := 14.0             # how far past the doorway's edge it sits
 const KEYPAD_SIDE := 24.0            # how far out from the wall

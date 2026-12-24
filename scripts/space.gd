@@ -4316,6 +4316,7 @@ func _stealth_setup(root: Node3D, visit: bool) -> void:
 	keypad_used = {}
 	keypad_posts = []
 	keypad_wrong = 0
+	scanner_state = {}
 	door_codes = {}
 	var rr := RandomNumberGenerator.new()
 	rr.randomize()
@@ -4357,6 +4358,38 @@ func _stealth_setup(root: Node3D, visit: bool) -> void:
 			post.global_position = c + thru * sg * 3.0 + along * (half_w + Data.KEYPAD_OFF) + Vector3(0, at.y - c.y + 4.5, 0)
 			post.look_at(post.global_position + thru * sg, Vector3.UP)
 			post.name = "%s Door Computer" % ShipInterior.KEY_NAME[lv].capitalize()
+			# v13.574 (owner: "I've got door scans ... when you have the right key card and you stand next to that little
+			# computer it'll either be green or red, access denied or not ... an outline box displaying what colour key it
+			# needs"): the owner's Tripo door device stands here (a standing unit by a mech door, a wall panel by a pilot
+			# door), in a frame of the card's colour, a sign above it; the plain box stays until the props pack is here
+			var big := half_w * 2.0 >= Data.SCANNER_MECH_DOOR_W
+			var kinds: Array = Data.SCANNER_MODELS_MECH if big else Data.SCANNER_MODELS_PILOT
+			var sh: float = Data.SCANNER_H * (Data.SCANNER_MECH_K if big else 1.0)
+			var mdl := PropKit.make(str(kinds[absi(hash(c)) % kinds.size()]), sh)
+			if mdl != null:
+				post.mesh = null
+				scr.visible = false
+				mdl.rotation.y = PI   # (the post's -Z looks out from the wall: the screen faces the room)
+				mdl.position = Vector3(0, -4.5, 0)
+				post.add_child(mdl)
+				var bb := ShipFactory._aabb(mdl, Transform3D.IDENTITY)
+				var fr := PropKit.outline(bb.size + Vector3.ONE * Data.SCANNER_FRAME_GAP, ShipInterior.KEY_COL[lv], Data.SCANNER_FRAME_T * (Data.SCANNER_MECH_K if big else 1.0))
+				fr.position = Vector3(0, -4.5 + sh * 0.5, 0)
+				fr.name = "KeyFrame"
+				post.add_child(fr)
+				var sign := Label3D.new()
+				sign.name = "Sign"
+				sign.text = "%s CARD" % ShipInterior.KEY_NAME[lv]
+				sign.modulate = ShipInterior.KEY_COL[lv]
+				sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				sign.no_depth_test = false
+				sign.pixel_size = Data.SCANNER_SIGN_PX * (Data.SCANNER_MECH_K if big else 1.0)
+				sign.font_size = 48
+				sign.outline_size = 10
+				sign.position = Vector3(0, -4.5 + sh + 1.8 * (Data.SCANNER_MECH_K if big else 1.0), -4.0 * (Data.SCANNER_MECH_K if big else 1.0))   # (out from the wall)
+				post.add_child(sign)
+				post.set_meta("scanner", true)
+				post.set_meta("key_lv", lv)
 			post.set_meta("kind", "keypad")
 			post.set_meta("door_center", c)
 			post.set_meta("radius", 6.0)
@@ -4406,7 +4439,38 @@ func _keypad_door(pst: Node3D) -> Dictionary:
 ## off takes you off the menu"): the keypad comes up while you stand on a card door's floor pad, or while you have its
 ## door computer targeted (tap it, or TARGET / NEXT) and stand near it. Step off / walk away: it goes. Once answered
 ## or closed it stays down until you step off and come back.
+## v13.574: a door device's sign and frame answer as you come up to it: green ACCESS GRANTED with the card (or the
+## code), red ACCESS DENIED without; from further off it shows the card it wants, in that card's colour.
+var _scan_t := 0.0
+var scanner_state := {}   # (checks) post name + instance id -> "idle" / "ok" / "no"
+func _scanner_tick(dt: float) -> void:
+	_scan_t -= dt
+	if _scan_t > 0.0 or keypad_posts.is_empty() or not is_instance_valid(player): return
+	_scan_t = 0.25
+	var p := player.global_position
+	var mk: float = Data.KEYPAD_MECH_K if GS.form == "mech" and not on_foot else 1.0
+	for pst in keypad_posts:
+		if not is_instance_valid(pst) or not bool((pst as Node3D).get_meta("scanner", false)): continue
+		var post := pst as Node3D
+		var lv := int(post.get_meta("key_lv", 0))
+		var dd := _keypad_door(post)
+		var near := post.global_position.distance_to(p) < Data.SCANNER_NEAR * mk and absf(post.global_position.y - p.y) < 40.0
+		var ok := _fleet_has(lv) or bool(dd.get("code_ok", false))
+		var st := "idle" if not near else ("ok" if ok else "no")
+		var sgn0 := post.get_node_or_null("Sign") as Label3D   # (only the device on your side of the wall shows its sign)
+		if sgn0 != null: sgn0.visible = (p - post.global_position).dot(-post.global_transform.basis.z) > -2.0
+		if str(scanner_state.get(post.get_instance_id(), "")) == st: continue
+		scanner_state[post.get_instance_id()] = st
+		var col: Color = ShipInterior.KEY_COL[lv] if st == "idle" else (Data.SCANNER_OK_COL if st == "ok" else Data.SCANNER_NO_COL)
+		var sign := post.get_node_or_null("Sign") as Label3D
+		if sign != null:
+			sign.text = ("%s CARD" % ShipInterior.KEY_NAME[lv]) if st == "idle" else ("ACCESS GRANTED" if st == "ok" else "ACCESS DENIED")
+			sign.modulate = col
+		var fr := post.get_node_or_null("KeyFrame")
+		if fr != null and fr.has_meta("mat"): (fr.get_meta("mat") as StandardMaterial3D).albedo_color = col
+
 func _keypad_tick() -> void:
+	_scanner_tick(get_process_delta_time())
 	if not boarding or board_doors.is_empty() or not is_instance_valid(player): return
 	var p := player.global_position
 	var mk: float = Data.KEYPAD_MECH_K if GS.form == "mech" and not on_foot else 1.0

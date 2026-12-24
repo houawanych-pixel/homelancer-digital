@@ -3182,6 +3182,7 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	Packs.request(gpk)
 	fx.sub = "%s  ·  LOADING THE CREW..." % nm.to_upper()
 	await Packs.wait(gpk, 30.0)
+	await Packs.wait("props_tripo", Data.PROPS_WAIT)   # v13.574: the door devices (a short wait: the plain boxes stand in if it is late)
 	bt.call("crew pack")
 	GS.form = "mech"
 	if Data.FLEET_MECH:   # v13.128 (owner: "I'd rather play in there as a mech"): aboard in your mech

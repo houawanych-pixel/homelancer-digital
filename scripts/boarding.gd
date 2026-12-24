@@ -287,7 +287,7 @@ static func open_joint(d: Dictionary) -> bool:
 ## v13.535 (owner: "it loaded forever before it got in"): the packs a boardable ship's interior needs, fetched from the
 ## moment its job is taken so they are down by the time you dock
 static func interior_packs(id: String) -> Array:
-	var out: Array = [PilotRig.PACK, "mechs", "crowd3d"]
+	var out: Array = [PilotRig.PACK, "mechs", "crowd3d", "props_tripo"]   # (v13.574: + the door devices)
 	if id.begins_with("imperium_capital"): out = ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"] + out
 	return out
 

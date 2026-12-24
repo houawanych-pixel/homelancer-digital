@@ -3929,6 +3929,49 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_SCANSHOT") != "":   # v13.574: the Tripo door devices: a mech-door one and a pilot-door one, far and near, with and without the card
+			var seen_k := {}
+			var n_models := 0
+			for pst in s.keypad_posts:
+				if bool((pst as Node3D).get_meta("scanner", false)): n_models += 1
+			print("SCANSHOT posts %d with the device model %d" % [s.keypad_posts.size(), n_models])
+			_check("v13.574: every card door's computer is the Tripo door device in a frame of its card colour", n_models == s.keypad_posts.size() and n_models > 0, "%d of %d" % [n_models, s.keypad_posts.size()])
+			main.hud.visible = false
+			for pst in s.keypad_posts:
+				var post := pst as Node3D
+				var dd: Dictionary = s._keypad_door(post)
+				var bigd: bool = (float(dd.get("hi", 0.0)) - float(dd.get("lo", 0.0))) >= Data.SCANNER_MECH_DOOR_W
+				var kk := "%s_%d" % ["mech" if bigd else "pilot", int(post.get_meta("key_lv", 0))]
+				if seen_k.has("mech" if bigd else "pilot") or absf(post.global_position.y - s.player.global_position.y) > 60.0: continue
+				seen_k["mech" if bigd else "pilot"] = true
+				var out_d: Vector3 = -post.global_transform.basis.z
+				var kd := 2.4 if bigd else 1.0
+				s.player.global_position = post.global_position + out_d * 300.0
+				await _wait(0.6)
+				var tcs := Camera3D.new()
+				s.add_child(tcs)
+				tcs.global_position = post.global_position + out_d * 30.0 * kd + out_d.cross(Vector3.UP) * 12.0 * kd + Vector3(0, 6.0 * kd, 0)
+				tcs.look_at(post.global_position + Vector3(0, 2.0 * kd, 0))
+				tcs.current = true
+				await _wait(0.5)
+				await _capture("scanner_%s_idle" % kk)
+				s.player.global_position = post.global_position + out_d * 40.0
+				await _wait(0.8)
+				var st_no := str(s.scanner_state.get(post.get_instance_id(), ""))
+				await _capture("scanner_%s_denied" % kk)
+				var had: Array = (s.board["fleet"]["cards"] as Array).duplicate()
+				for ci2 in (s.board["fleet"]["cards"] as Array).size(): s.board["fleet"]["cards"][ci2] = true
+				s.scanner_state = {}
+				s._scan_t = 0.0
+				await _wait(0.8)
+				var st_ok := str(s.scanner_state.get(post.get_instance_id(), ""))
+				await _capture("scanner_%s_granted" % kk)
+				print("SCANSHOT %s: without the card '%s', with it '%s'" % [kk, st_no, st_ok])
+				_check("v13.574: a door device says DENIED without its card and GRANTED with it (%s)" % kk, st_no == "no" and st_ok == "ok", "%s / %s" % [st_no, st_ok])
+				s.board["fleet"]["cards"] = had
+				tcs.queue_free()
+			s.cam.current = true
+			main.hud.visible = true
 		if OS.get_environment("HL_WALKIN") != "":   # v13.568 (owner: "once I pass the door I get a blackout"): really walk (stick held forward) from the hangar through the door into the generator room
 			var p0: Vector3 = s.player.global_position
 			var best_d = null

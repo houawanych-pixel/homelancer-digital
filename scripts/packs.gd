@@ -490,6 +490,7 @@ const PACKS := {
 	"faction_fighters": {"folders": ["res://assets/ships/fighters"], "probe": "res://assets/ships/fighters/HL_Orion_Fighter_L2.glb"},   # v11.68: the 8 factions' Level 2 and Level 3 fighters
 	"bases3d": {"folders": ["res://assets/bases3d"], "probe": "res://assets/bases3d/HL_Base_Unity_ResearchDome.glb"},   # v11.91: the owner's 15 faction bases + 3 base parts
 	"crowd3d": {"folders": ["res://assets/crowd3d"], "probe": "res://assets/crowd3d/phenom_isara.glb"},
+	"props_tripo": {"folders": ["res://assets/props_tripo"], "probe": "res://assets/props_tripo/hl_prop_devices_01.glb"},   # v13.574: the owner's Tripo terminals, consoles and door devices
 	"crowd3d_orion": {"folders": ["res://assets/crowd3d_orion"], "probe": "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSoldier_Rigged.glb"},   # v12.9: the Orion crew #02-#18 (rigged, sharing #01's walk)   # v11.84: the rigged crowd characters (toon shaded in the rooms)
 	"cargo_ships": {"folders": ["res://assets/ships/cargo"], "probe": "res://assets/ships/cargo/HL_Cargo_Orion_T1_v1.glb"},   # v11.68: the lane freighters (v11.63) out of the main download   # v11.32: the 8 factions' battleships, cruisers, frigates, starfighters
 	# v1.9i: one pack per extra mech frame, fetched when you buy / fit its parts or meet its faction
