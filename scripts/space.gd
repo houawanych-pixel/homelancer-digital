@@ -11593,6 +11593,7 @@ func _blast(at: Vector3, spec: Array, kind := "") -> void:
 	if nk:   # (the nuke's own blast shape brings its bursts)
 		return
 	_burst_fx(at, size)   # v11.66 (owner: "sparks, particles, amazing effects when ships explode")
+	if boarding: smoke().ship_blast(at, size * Data.SMOKE_SHIP_K)   # v13.576: indoors, fire inside white and grey smoke that widens and thins out
 	for i in int(spec[1]):
 		var d := Vector3(_rng.randfn(0, 1), _rng.randfn(0, 1), _rng.randfn(0, 1)).normalized()
 		_spark_v(at + d * size * 0.08, d * _rng.randf_range(4.0, 16.0) * size * 0.06, Color(1.0, _rng.randf_range(0.45, 0.85), 0.2), _rng.randf_range(0.2, 0.42) * size, _rng.randf_range(0.6, 1.3))
@@ -14461,6 +14462,14 @@ static var _spark_texture: ImageTexture
 func _spark_tex() -> ImageTexture:
 	if _spark_texture == null: _spark_texture = _radial_texture(Color.WHITE, 0.08)
 	return _spark_texture
+
+var _smoke: SmokeFx   # v13.576
+func smoke() -> SmokeFx:
+	if not is_instance_valid(_smoke):
+		_smoke = SmokeFx.new()
+		_smoke.name = "SmokeFx"
+		add_child(_smoke)
+	return _smoke
 
 var screen_flash := 0.0   # v6.7: read by the HUD (a close blast whites out the view for a moment)
 func _explode(at: Vector3, radius := 7.0) -> void:

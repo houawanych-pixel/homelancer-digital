@@ -3986,6 +3986,33 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_SMOKESHOT") != "":   # v13.576 (owner: fire inside white and grey smoke, on board; "slowly expand and fade out")
+			main.hud.visible = false
+			await _wait(1.0)
+			var cam_s: Camera3D = get_viewport().get_camera_3d()
+			var fw: Vector3 = -cam_s.global_transform.basis.z
+			fw.y = 0.0
+			fw = fw.normalized()
+			var at_s: Vector3 = s.player.global_position + fw * float(OS.get_environment("HL_SMOKEDIST") if OS.get_environment("HL_SMOKEDIST") != "" else "34") + fw.cross(Vector3.UP) * 16.0 + Vector3(0, 6, 0)
+			var made0: int = s.smoke().made
+			s._explode(at_s)
+			var widths: Array = []
+			var fades: Array = []
+			for tt in [0.15, 0.6, 1.4, 2.6, 4.0, 5.4, 7.2]:
+				await _wait(float(tt) - (0.0 if widths.is_empty() else [0.15, 0.6, 1.4, 2.6, 4.0, 5.4, 7.2][widths.size() - 1]))
+				var wmax := 0.0
+				var fmax := 0.0
+				for pf in s.smoke().puffs:
+					if float(pf["heat"]) > 0.0: continue   # (the smoke clouds; the fireballs have a shorter life)
+					wmax = maxf(wmax, (pf["node"] as Node3D).scale.x)
+					fmax = maxf(fmax, float((pf["mat"] as ShaderMaterial).get_shader_parameter("fade")))
+				widths.append(snappedf(wmax, 0.1))
+				fades.append(snappedf(fmax, 0.01))
+				await _capture("smoke_%0.1fs" % float(tt))
+			print("SMOKESHOT made %d widths %s fades %s left %d" % [s.smoke().made - made0, str(widths), str(fades), s.smoke().puffs.size()])
+			_check("v13.576: a blast on board makes fire and smoke puffs", s.smoke().made - made0 >= 6, str(s.smoke().made - made0))
+			_check("v13.576: the smoke keeps widening while it thins (never just vanishes)", widths[2] > widths[1] and widths[3] > widths[2] and widths[4] > widths[3] and widths[5] > widths[4] and fades[4] < fades[2] and fades[5] < fades[4] and fades[5] > 0.0, "%s / %s" % [str(widths), str(fades)])
+			_check("v13.576: it is all gone in the end", s.smoke().puffs.is_empty() or fades[6] < 0.05, str(fades))
 		if OS.get_environment("HL_SCANSHOT") != "":   # v13.574: the Tripo door devices: a mech-door one and a pilot-door one, far and near, with and without the card
 			var seen_k := {}
 			var n_models := 0

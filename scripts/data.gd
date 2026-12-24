@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.575"
+const VERSION := "v13.576"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -385,6 +385,20 @@ const TOWER_LOOSE_UP := 40.0   # v13.508: how far above a hit blocks are checked
 const FLASH_NEAR := 1.2   # v13.508: a flash closer than this x its size to the camera is drawn smaller and dimmer (no white-out)
 const BLAST_DEATH := [44.0, 20, 18, 6, 0.2]
 const BLAST_ENEMY := [52.0, 18, 14, 5, 0.15]   # v6.7 (owner: massive explosions, like Freelancer): was [24, 10, 8, 2, 0.14]
+# v13.576 (owner): rolling smoke with fire inside it (scripts/smoke_fx.gd), from the RTS's flipbooks
+const SMOKE_MAX := 36                    # puffs alive at once (the oldest gives way)
+const SMOKE_LIFE := 6.5                  # s: a smoke puff, from rolling out to gone
+const SMOKE_FIRE_LIFE := 3.4             # s: a fireball (flame first, then its own smoke)
+const SMOKE_GROW := 0.9                  # how much wider a puff gets over its life, on top of its first swell
+const SMOKE_HOLD := 0.3                  # share of its life at full strength; over the rest it thins away while it widens
+const SMOKE_FRAME_EASE := 0.8            # under 1: the fire frames play fast, the drifting ones slowly
+const SMOKE_RISE := 0.07                 # upward drift, x the blast size per second
+const SMOKE_DRAG := 0.9                  # how quickly the outward push dies away
+const SMOKE_SHIP_SIZE := [9.0, 30.0]     # m: smallest and biggest cloud inside a ship (a deck is 12 m high)
+const SMOKE_SHIP_K := 0.42               # cloud size indoors = this x the blast's flash size
+const SMOKE_SHIP_FIRES := 3
+const SMOKE_SHIP_PUFFS := 5
+const SMOKE_LOOK_SHIP := {"lit": Color(0.93, 0.94, 0.96), "dark": Color(0.36, 0.37, 0.4), "flame": Color(1.0, 0.56, 0.16)}   # white and grey: no dirt indoors
 const BLAST_SIZE_PER_RADIUS := 0.12            # bigger ships blow up bigger: x (1 + this x (radius - 7))
 const BLAST_SCREEN_FLASH := 0.55               # a white flash on screen when a ship goes up close by (0..1)
 const BLAST_FLASH_RANGE := 600.0
