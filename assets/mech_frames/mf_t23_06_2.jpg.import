@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bghf4k7b7hqgq"
+path="res://.godot/imported/mf_t23_06_2.jpg-e6ad9ff5e6b145dc507c2d5b11b0a848.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "ac05a325594d69794bd6dd572e3c6823"
+}
+
+[deps]
+
+source_file="res://assets/mech_frames/mf_t23_06_2.jpg"
+dest_files=["res://.godot/imported/mf_t23_06_2.jpg-e6ad9ff5e6b145dc507c2d5b11b0a848.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

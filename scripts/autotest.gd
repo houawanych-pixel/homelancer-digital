@@ -3630,7 +3630,64 @@ func _run() -> void:
 		_check("v13.569: a ship's stand-in fills the space its real model will (no growing round you): worst growth x%.2f" % worst, bad_l.is_empty(), str(bad_l.slice(0, 6)))
 		_finish_group()
 		return
+	if _flag("HL_NEWMECHS"):   # v13.575 (owner: "all those are new mechs that need to go into the game ... purchase them in different areas of the universe")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		var bad_m: Array = []
+		var n_new := 0
+		for fid in Data.MECH_ORDER:
+			if not str(fid).begins_with("t23_"): continue
+			n_new += 1
+			var mk2 := str(Data.MECHS[fid]["model"])
+			await Packs.wait(ShipFactory.pack_of(mk2), 30.0)
+			var mm: Node3D = ShipFactory.build(mk2)
+			add_child(mm)
+			var sk := MechParts.find_skeleton(mm)
+			var ap := mm.find_children("*", "AnimationPlayer", true, false)
+			var has_walk: bool = ap.size() > 0 and (ap[0] as AnimationPlayer).has_animation("Walk")
+			var bbm := ShipFactory._aabb(mm, Transform3D.IDENTITY)
+			var parts_ok: bool = mm.find_child("Part_arms", true, false) != null and mm.find_child("Part_core", true, false) != null and mm.find_child("Part_legs", true, false) != null
+			if not ShipFactory.has_real_model(mk2) or sk == null or not has_walk or not parts_ok or bbm.size.y < 5.0 or bbm.size.y > 14.0 or (Data.MECHS[fid].get("sold_in", []) as Array).is_empty():
+				bad_m.append("%s real %s skel %s walk %s parts %s h %.1f" % [fid, ShipFactory.has_real_model(mk2), sk != null, has_walk, parts_ok, bbm.size.y])
+			mm.queue_free()
+		_check("v13.575: the 15 new Tripo mechs are real rigged models (skeleton, Walk, three parts, mech height), each sold somewhere", n_new == 15 and bad_m.is_empty(), "%d new; %s" % [n_new, str(bad_m.slice(0, 4))])
+		var lost: Array = []
+		var where: Array = []
+		for fid in Data.MECH_ORDER:
+			if not str(fid).begins_with("t23_"): continue
+			for sy in Data.MECHS[fid]["sold_in"]:
+				if not Data.SYSTEMS.has(sy): lost.append("%s:%s" % [fid, sy])
+			where.append("%s=%s" % [fid, Data.mech_sold_names(fid)])
+		print("[newmechs] ", " | ".join(where))
+		_check("v13.575: every place a new mech is sold is a real system", lost.is_empty(), str(lost))
+		GS.system_id = "solara"
+		main.dock(_sp().station)
+		await _until(func(): return main.state == "hub", 15.0)
+		await _wait(1.0)
+		main.hub.close_call("r")
+		main.hub.show_screen("mechs")
+		await _wait(2.0)
+		await _shot("newmechs_shop")
+		for sc0 in main.hub.find_children("*", "ScrollContainer", true, false):
+			if (sc0 as ScrollContainer).is_visible_in_tree(): (sc0 as ScrollContainer).scroll_vertical = 100000
+		await _wait(0.5)
+		await _shot("newmechs_shop_end")
+		var fid0 := "t23_06"
+		GS.credits = 999999
+		GS.owned_mechs.erase(fid0)
+		GS.system_id = "kronos"
+		var r_no: String = GS.buy_mech(fid0)
+		GS.system_id = str((Data.MECHS[fid0]["sold_in"] as Array)[0])
+		var r_yes: String = GS.buy_mech(fid0)
+		_check("v13.575: a new mech is refused where it is not sold and bought (and worn) where it is", r_no.contains("sold in") and fid0 in GS.owned_mechs and GS.mech_frame() == fid0 and GS.mech_keys()["core"] == "mf_t23_06", "'%s' / '%s'" % [r_no, r_yes])
+		_finish_group()
+		return
 	if _flag("HL_GFXPROBE"):
+		if OS.get_environment("HL_WEAR") != "":   # (any GFXPROBE check in a chosen mech)
+			var wf := OS.get_environment("HL_WEAR")
+			if not (wf in GS.owned_mechs): GS.owned_mechs.append(wf)
+			GS.mech_parts = {"arms": wf, "core": wf, "legs": wf}
+			await Packs.wait(ShipFactory.pack_of(str(Data.MECHS[wf]["model"])), 30.0)
 		var hb_decks := func() -> Array:
 			var dl: Array = (Boarding.INFO.get("deck_names", []) as Array).duplicate()
 			return dl   # v13.537 (owner: "tone down the graphics ... Metal Gear Solid style"; "floor by floor"; "whatever you see is what renders")

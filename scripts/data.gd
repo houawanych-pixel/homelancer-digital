@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.574"
+const VERSION := "v13.575"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -2362,13 +2362,41 @@ const MECHS := {
 	"mecblu": {"name": "Blue-White Frame", "short": "Blue-White", "model": "mf_mecblu", "price": 16000, "armor": 0.15, "arm": 1.0, "speed": 1.0},
 	"acmec": {"name": "Missile Wing Frame", "short": "Missile Wg", "model": "mf_acmec", "price": 18000, "armor": 0.15, "arm": 1.0, "speed": 1.0},
 	"mecbrn": {"name": "Cockpit Brute Frame", "short": "Brute", "model": "mf_mecbrn", "price": 17000, "armor": 0.15, "arm": 1.0, "speed": 1.0},
+	# v13.575 (owner: "all those are new mechs that need to go into the game. You can purchase them in different areas of
+	# the universe ... you figure it out, you place them where you want"): his 15 Tripo mechs of Dec 22-23 (names are
+	# guesses from their looks). "sold_in": the star systems whose mech dealers sell it (none = everywhere).
+	"t23_01": {"name": "Ivory Warlord", "short": "Warlord", "model": "mf_t23_01", "price": 32000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["empire_major", "obsidrath"]},
+	"t23_02": {"name": "Seraph Wing", "short": "Seraph", "model": "mf_t23_02", "price": 28000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["sanctum_major", "radiant"]},
+	"t23_03": {"name": "Valkyrie Lancer", "short": "Valkyrie", "model": "mf_t23_03", "price": 30000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["solara", "aurelion"]},
+	"t23_04": {"name": "Gilded Sovereign", "short": "Sovereign", "model": "mf_t23_04", "price": 42000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["aurentum", "crystara"]},
+	"t23_05": {"name": "Gold Viper", "short": "Viper", "model": "mf_t23_05", "price": 34000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["plundros", "korrath"]},
+	"t23_06": {"name": "White Bastion", "short": "Bastion", "model": "mf_t23_06", "price": 36000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["federis", "solara"]},
+	"t23_07": {"name": "Sylph", "short": "Sylph", "model": "mf_t23_07", "price": 26000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["velanthos", "crystara"]},
+	"t23_08": {"name": "Jade Brute", "short": "Jade Brute", "model": "mf_t23_08", "price": 33000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["raptian_major", "dreadholm"]},
+	"t23_09": {"name": "Panda Trooper", "short": "Panda", "model": "mf_t23_09", "price": 27000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["kellova", "crossma_major"]},
+	"t23_10": {"name": "Pearl Templar", "short": "Templar", "model": "mf_t23_10", "price": 38000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["sanctum_major", "valdris"]},
+	"t23_11": {"name": "Violet Ringbearer", "short": "Ringbearer", "model": "mf_t23_11", "price": 40000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["void_system", "noctyra"]},
+	"t23_12": {"name": "Cobalt Juggernaut", "short": "Juggernaut", "model": "mf_t23_12", "price": 37000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["techanis", "synthari_capital"]},
+	"t23_13": {"name": "Steel Ravager", "short": "Ravager", "model": "mf_t23_13", "price": 31000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["kronos", "cybernet"]},
+	"t23_14": {"name": "Tiger Hauler", "short": "Tiger", "model": "mf_t23_14", "price": 29000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["exodus_point", "vantara"]},
+	"t23_15": {"name": "Steel Ravager Mk II", "short": "Ravager II", "model": "mf_t23_15", "price": 35000, "armor": 0.15, "arm": 1.0, "speed": 1.0, "sold_in": ["genesis", "rimgate"]},
 }
-const MECH_ORDER := ["blackgold", "tannavy", "rifle", "orange", "headless", "minigun_a", "minigun_b", "teal", "white", "mecblu", "mecbrn", "acmec"]
+const MECH_ORDER := ["blackgold", "tannavy", "rifle", "orange", "headless", "minigun_a", "minigun_b", "teal", "white", "mecblu", "mecbrn", "acmec",
+	"t23_01", "t23_02", "t23_03", "t23_04", "t23_05", "t23_06", "t23_07", "t23_08", "t23_09", "t23_10", "t23_11", "t23_12", "t23_13", "t23_14", "t23_15"]
 const MECH_PART_NAMES := {"head": "Head", "arms": "Arms", "core": "Core (upper body)", "legs": "Legs (lower body)"}
 const FACTION_MECH := {"Savagers": "orange", "Imperium": "rifle", "Unity": "white", "Liberator": "minigun_a", "Elyza": "mecblu",
 	"Covenant": "teal", "Solarion": "mecbrn", "Orion": "minigun_b", "Cybermorph": "headless", "Solrath": "acmec", "Kaijurai": "tannavy"}
 const MECH_BOSS_SCALE := 1.8       # a faction's boss mech is its own mech this much bigger ...
 const MECH_BOSS_COUNT := 1         # ... and one of the mechs at a ground mission's last point is the boss
+## v13.575: is mech `fid` sold by the dealer in star system `sys`? (a mech with no "sold_in" is sold everywhere)
+static func mech_sold_here(fid: String, sys: String) -> bool:
+	var si: Array = MECHS[fid].get("sold_in", [])
+	return si.is_empty() or sys in si
+## ... and the names of the systems that sell it, for the shop row
+static func mech_sold_names(fid: String) -> String:
+	var out: Array = []
+	for sy in MECHS[fid].get("sold_in", []): out.append(str(SYSTEMS[sy]["name"]) if SYSTEMS.has(sy) else str(sy))
+	return "  ·  ".join(out)
 ## the model key a faction's mechs wear (its own frame, else the tan assault mech)
 static func faction_mech_model(faction: String) -> String:
 	return str(MECHS[FACTION_MECH.get(faction, "tannavy")]["model"])

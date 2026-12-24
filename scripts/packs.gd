@@ -504,6 +504,21 @@ const PACKS := {
 	"mf_mecblu": {"folders": ["res://assets/mech_frames"], "match": "mf_mecblu", "probe": "res://assets/mech_frames/mf_mecblu.scn"},
 	"mf_acmec": {"folders": ["res://assets/mech_frames"], "match": "mf_acmec", "probe": "res://assets/mech_frames/mf_acmec.scn"},
 	"mf_mecbrn": {"folders": ["res://assets/mech_frames"], "match": "mf_mecbrn", "probe": "res://assets/mech_frames/mf_mecbrn.scn"},
+	"mf_t23_01": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_01", "probe": "res://assets/mech_frames/mf_t23_01.scn"},   # v13.575
+	"mf_t23_02": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_02", "probe": "res://assets/mech_frames/mf_t23_02.scn"},   # v13.575
+	"mf_t23_03": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_03", "probe": "res://assets/mech_frames/mf_t23_03.scn"},   # v13.575
+	"mf_t23_04": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_04", "probe": "res://assets/mech_frames/mf_t23_04.scn"},   # v13.575
+	"mf_t23_05": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_05", "probe": "res://assets/mech_frames/mf_t23_05.scn"},   # v13.575
+	"mf_t23_06": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_06", "probe": "res://assets/mech_frames/mf_t23_06.scn"},   # v13.575
+	"mf_t23_07": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_07", "probe": "res://assets/mech_frames/mf_t23_07.scn"},   # v13.575
+	"mf_t23_08": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_08", "probe": "res://assets/mech_frames/mf_t23_08.scn"},   # v13.575
+	"mf_t23_09": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_09", "probe": "res://assets/mech_frames/mf_t23_09.scn"},   # v13.575
+	"mf_t23_10": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_10", "probe": "res://assets/mech_frames/mf_t23_10.scn"},   # v13.575
+	"mf_t23_11": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_11", "probe": "res://assets/mech_frames/mf_t23_11.scn"},   # v13.575
+	"mf_t23_12": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_12", "probe": "res://assets/mech_frames/mf_t23_12.scn"},   # v13.575
+	"mf_t23_13": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_13", "probe": "res://assets/mech_frames/mf_t23_13.scn"},   # v13.575
+	"mf_t23_14": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_14", "probe": "res://assets/mech_frames/mf_t23_14.scn"},   # v13.575
+	"mf_t23_15": {"folders": ["res://assets/mech_frames"], "match": "mf_t23_15", "probe": "res://assets/mech_frames/mf_t23_15.scn"},   # v13.575
 	"planets": {"folders": ["res://assets/terrain"], "probe": "res://assets/terrain/ground_albedo.jpg"},
 	"ranger": {"folders": ["res://assets/ships/player"], "match": "ranger", "probe": "res://assets/ships/player/ranger.glb"},
 	"hauler": {"folders": ["res://assets/ships/player"], "match": "hauler", "probe": "res://assets/ships/player/hauler.glb"},

@@ -268,6 +268,21 @@ const GLB := {
 	"mf_mecblu": ["res://assets/mech_frames/mf_mecblu.scn", 9.5, 180.0],   # v1.9i: a mech frame (pack "mf_mecblu")
 	"mf_acmec": ["res://assets/mech_frames/mf_acmec.scn", 9.5, 180.0],   # v1.9i: a mech frame (pack "mf_acmec")
 	"mf_mecbrn": ["res://assets/mech_frames/mf_mecbrn.scn", 9.5, 180.0],   # v1.9i: a mech frame (pack "mf_mecbrn")
+	"mf_t23_01": ["res://assets/mech_frames/mf_t23_01.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_01")
+	"mf_t23_02": ["res://assets/mech_frames/mf_t23_02.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_02")
+	"mf_t23_03": ["res://assets/mech_frames/mf_t23_03.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_03")
+	"mf_t23_04": ["res://assets/mech_frames/mf_t23_04.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_04")
+	"mf_t23_05": ["res://assets/mech_frames/mf_t23_05.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_05")
+	"mf_t23_06": ["res://assets/mech_frames/mf_t23_06.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_06")
+	"mf_t23_07": ["res://assets/mech_frames/mf_t23_07.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_07")
+	"mf_t23_08": ["res://assets/mech_frames/mf_t23_08.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_08")
+	"mf_t23_09": ["res://assets/mech_frames/mf_t23_09.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_09")
+	"mf_t23_10": ["res://assets/mech_frames/mf_t23_10.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_10")
+	"mf_t23_11": ["res://assets/mech_frames/mf_t23_11.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_11")
+	"mf_t23_12": ["res://assets/mech_frames/mf_t23_12.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_12")
+	"mf_t23_13": ["res://assets/mech_frames/mf_t23_13.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_13")
+	"mf_t23_14": ["res://assets/mech_frames/mf_t23_14.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_14")
+	"mf_t23_15": ["res://assets/mech_frames/mf_t23_15.scn", 9.5, 180.0],   # v13.575: the owner's Tripo mech (pack "mf_t23_15")
 }
 
 static var _cache := {}

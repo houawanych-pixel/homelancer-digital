@@ -701,12 +701,13 @@ func buy_mech(id: String) -> String:
 	if not Data.MECHS.has(id): return "No such frame."
 	var f: Dictionary = Data.MECHS[id]
 	if not (id in owned_mechs):
+		if not Data.mech_sold_here(id, system_id): return "%s is sold in %s." % [f["name"], Data.mech_sold_names(id)]   # v13.575
 		if credits < int(f["price"]): return "Not enough credits (%d needed)." % int(f["price"])
 		credits -= int(f["price"])
 		owned_mechs.append(id)
 	mech_parts = {"arms": id, "core": id, "legs": id}
 	changed.emit()
-	return "%s: all three parts fitted." % f["name"]
+	return ("%s: all three parts fitted." if Data.PART_SWAPPING else "%s: yours, and worn.") % f["name"]
 
 ## Fit one part (arms / core / legs) from a frame you own. Arms are always a matched pair.
 ## v13.268: you own a part when you own its whole frame / ship, or bought that part on its own.

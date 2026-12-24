@@ -5674,6 +5674,9 @@ func _mechs_page() -> void:
 		var worn: bool = GS.mech_parts.values().all(func(x): return x == fid) if Data.PART_SWAPPING else GS.mech_frame() == fid
 		if worn: b.text = "WORN"; b.disabled = true
 		elif fid in GS.owned_mechs: b.text = "WEAR ALL" if Data.PART_SWAPPING else "WEAR"
+		elif not Data.mech_sold_here(fid, GS.system_id):   # v13.575: sold by the dealers of certain systems only
+			b.text = "SOLD IN  %s" % Data.mech_sold_names(fid)
+			b.disabled = true
 		else: b.text = "BUY  %d cr" % int(f["price"]); b.disabled = GS.credits < int(f["price"])
 		b.pressed.connect(func():
 			status.text = GS.buy_mech(fid)

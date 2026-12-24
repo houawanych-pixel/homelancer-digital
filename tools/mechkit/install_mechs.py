@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GODOT = os.environ.get("GODOT", "/home/claude/godot/Godot_v4.3-stable_linux.x86_64")
 NAMES = {"HL_MECH_ChromeBlueGoldRobot": "chromebg"}
 NAMES.update({"HL_MECH_FactionMechaLineup_%02d" % i: "fml%02d" % i for i in range(1, 25)})
+NAMES.update({"HL_MECH_T23_%02d" % i: "t23_%02d" % i for i in range(1, 16)})   # v13.575: the owner's 15 Tripo mechs of Dec 22-23
 HELD = {"HL_MECH_ArticulatedLegs": "a box body on legs, not a humanoid mech (can't take the walking rig)",
         "HL_MECH_HeavyRectangularMech": "a long block, not a humanoid mech (can't take the walking rig)",
         "HL_MECH_WarframeBlockMech": "a block, not a humanoid mech (can't take the walking rig)"}
