@@ -3084,6 +3084,32 @@ func _stream_update(dt: float, now := false) -> void:
 	stream_shown = shown
 	stream_rooms = near.size()
 	_stream_near = near
+	_board_readout(p, here)
+
+## v13.579 (owner: "stuck in the hangar ... when I move forward into the doors it gets blacked out", twice, and not
+## reproduced off the phone): a small line in the top-left corner while on board, so a screenshot of the black screen
+## says where the game thinks you are and what it is drawing. Data.BOARD_READOUT turns it off.
+var _readout: Label
+func _board_readout(p: Vector3, here: String) -> void:
+	if not Data.BOARD_READOUT: return
+	if not is_instance_valid(_readout):
+		var cl := CanvasLayer.new()
+		cl.layer = 90
+		cl.name = "BoardReadout"
+		add_child(cl)
+		_readout = Label.new()
+		_readout.position = Vector2(6, 2)
+		_readout.add_theme_font_size_override("font_size", 11)
+		_readout.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+		_readout.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_readout.add_theme_constant_override("outline_size", 3)
+		_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cl.add_child(_readout)
+	_readout.visible = boarding
+	if not boarding: return
+	var cam := get_viewport().get_camera_3d()
+	var cp: Vector3 = cam.global_position if cam != null else p
+	_readout.text = "%s  room %s  cam-room %s  deck %s  pos %d,%d,%d  cam y %d  drawn %d/%d rooms %d  %s %s  %d fps" % [Data.VERSION, here if here != "" else "-", Boarding.room_at(cp) if Boarding.room_at(cp) != "" else "-", _deck_seen if _deck_seen != "" else "-", int(p.x), int(p.y), int(p.z), int(cp.y), stream_shown, _stream_nodes.size(), stream_rooms, GS.view, "ground" if ground_mode else "fly", int(Engine.get_frames_per_second())]
 
 func _fleet_show_deck(both := false) -> void:
 	var here := Boarding.deck_name(Boarding.deck_y(player.global_position))
@@ -16717,6 +16743,7 @@ func _man_update(dt: float) -> void:
 
 ## v6.9 (owner): the electric storm. Returns how many hostiles it caught.
 var lightning_log: Array = []
+var special_walled := 0   # (checks) hostiles the last special skipped because a wall was in the way
 func lightning_range() -> float: return Data.LOOT_RANGE * Data.LIGHTNING_RANGE_MULT
 func lightning_special() -> int:
 	if cloaked:
@@ -16731,10 +16758,16 @@ func lightning_special() -> int:
 	# others"): a bolt per target (red, blue, yellow, then purple, green, orange), each with its glow, flickering; past
 	# six, every other target is struck from the nearest one already hit
 	var caught: Array = []
+	var walled := 0
 	for e in enemies:
 		var n: Node3D = e["node"]
 		if not is_instance_valid(n) or n.global_position.distance_to(pp) > R + float(n.get_meta("radius", 7.0)): continue
 		if n.get_meta("kind", "enemy") != "enemy": continue
+		# v13.579 (owner: "enemies that I can't see, I could still attack them with my special and obtain the key ... the special
+		# shouldn't be able to hit things like that inside the ships or facilities"): indoors it only strikes what is in sight
+		if boarding and board_wall_t(pp + Vector3(0, Data.BOARD_LOS_Y, 0), n.global_position + Vector3(0, Data.BOARD_LOS_Y, 0)) < 1.0:
+			walled += 1
+			continue
 		caught.append(e)
 	caught.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(pp) < (b["node"] as Node3D).global_position.distance_to(pp))
 	var cols: Array = Data.SUPER_PRIMARY + Data.SUPER_SECONDARY
@@ -16761,7 +16794,8 @@ func lightning_special() -> int:
 		_damage_enemy(e, Data.LIGHTNING_DAMAGE)
 		hit += 1
 	if hit == 0:
-		message.emit("SPECIAL: no hostile in tractor range. The special is still ready.")
+		message.emit("SPECIAL: no hostile in sight (walls block it). The special is still ready." if walled > 0 else "SPECIAL: no hostile in tractor range. The special is still ready.")
+		special_walled = walled
 		return 0
 	if which != "": GS.super_charge = 0.0   # v7.5: the meter is spent
 	lightning_log.append(hit)

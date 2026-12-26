@@ -3986,6 +3986,45 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_SPECIALWALL") != "":   # v13.579 (owner: the special hit enemies he couldn't see, through the walls)
+			await _wait(1.0)
+			var up_l := Vector3(0, Data.BOARD_LOS_Y, 0)
+			var done_w := false
+			var done_s := false
+			for e9 in s.enemies:
+				var n9: Node3D = e9["node"]
+				if not is_instance_valid(n9) or n9.get_meta("kind", "enemy") != "enemy": continue
+				var ep: Vector3 = n9.global_position
+				var behind = null
+				var clear = null
+				for ang in 16:
+					for dd in [25.0, 45.0, 70.0, 100.0]:
+						var q: Vector3 = ep + Vector3(cos(ang * TAU / 16.0), 0, sin(ang * TAU / 16.0)) * float(dd)
+						if Boarding.room_at(q) == "": continue
+						var tw9: float = s.board_wall_t(q + up_l, ep + up_l)
+						if tw9 < 1.0 and behind == null: behind = q
+						if tw9 >= 1.0 and clear == null: clear = q
+				if behind == null or clear == null: continue
+				var others := func(at: Vector3) -> void:   # (only this one in range)
+					for e8 in s.enemies:
+						if e8 != e9 and is_instance_valid(e8["node"]): (e8["node"] as Node3D).global_position = at + Vector3(0, 0, 5000)
+				others.call(ep)
+				e9["vel"] = Vector3.ZERO
+				s.player.global_position = Vector3(behind.x, s.player.global_position.y, behind.z)
+				n9.global_position = ep
+				GS.super_charge = 1.0
+				var hp0: float = float(e9["hp"])
+				var hitw: int = s.lightning_special()
+				_check("v13.579: indoors the special does not strike a hostile behind a wall (struck %d, skipped %d, its hull %.0f -> %.0f, meter kept %s)" % [hitw, s.special_walled, hp0, float(e9["hp"]), GS.super_charge >= 1.0], hitw == 0 and s.special_walled >= 1 and float(e9["hp"]) == hp0 and GS.super_charge >= 1.0, "")
+				done_w = true
+				s.player.global_position = Vector3(clear.x, s.player.global_position.y, clear.z)
+				n9.global_position = ep
+				GS.super_charge = 1.0
+				var hits: int = s.lightning_special()
+				_check("v13.579: ... and does strike it in plain sight (struck %d)" % hits, hits >= 1, "")
+				done_s = true
+				break
+			_check("v13.579: found a hostile with a wall spot and a clear spot to test", done_w and done_s, "")
 		if OS.get_environment("HL_RIFLEPROBE") != "":   # v13.578
 			await _wait(2.0)
 			var pv: Dictionary = s.player_vis
@@ -4139,6 +4178,11 @@ func _run() -> void:
 				var a0 := Vector3(dc2.x, p0.y, dc2.z) - dirw * 70.0
 				s.player.global_position = a0
 				s.vel = Vector3.ZERO
+				if OS.get_environment("HL_WALKALT") != "":   # v13.579 (owner: stuck in the hangar, black screen at the doors): up in the air, as on his phone (ALT 43 m)
+					s.player.global_position.y += float(OS.get_environment("HL_WALKALT"))
+					if OS.get_environment("HL_WALKGROUND") == "": s.ground_mode = false
+					print("WALKIN alt: door h %.1f base %.1f, player y %.1f, ground_mode %s" % [float(best_d["h"]), float(best_d["base"]), s.player.global_position.y, s.ground_mode])
+				if OS.get_environment("HL_WALKVIEW") != "": GS.view = OS.get_environment("HL_WALKVIEW")
 				if OS.get_environment("HL_DOORWIDE") != "":   # the open door seen from the room, off to one side
 					if OS.get_environment("HL_DOORHALF") != "":   # v13.571: caught half open
 						s.player.global_position = Vector3(dc2.x, p0.y, dc2.z) - dirw * 400.0
