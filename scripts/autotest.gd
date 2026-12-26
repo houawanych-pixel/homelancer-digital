@@ -3701,7 +3701,7 @@ func _run() -> void:
 				Imp2Rooms.warm_tick()
 				await get_tree().process_frame
 		var tw1 := Time.get_ticks_msec()
-		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_capital", "capture", {})
+		main.board_fleet_ship(OS.get_environment("HL_MAPSHIP") if OS.get_environment("HL_MAPSHIP") != "" else "imperium_capital", OS.get_environment("HL_MAPKIND") if OS.get_environment("HL_MAPKIND") != "" else "capture", {})
 		if OS.get_environment("HL_LOADSHOT") != "":   # v13.544: the loading screen with its spinner
 			await _until(func(): return str(main.fx.sub) != "", 30.0)
 			await _wait(0.4)
@@ -4183,6 +4183,64 @@ func _run() -> void:
 					if OS.get_environment("HL_WALKGROUND") == "": s.ground_mode = false
 					print("WALKIN alt: door h %.1f base %.1f, player y %.1f, ground_mode %s" % [float(best_d["h"]), float(best_d["base"]), s.player.global_position.y, s.ground_mode])
 				if OS.get_environment("HL_WALKVIEW") != "": GS.view = OS.get_environment("HL_WALKVIEW")
+				if OS.get_environment("HL_WALKFPS") != "": Engine.max_fps = int(OS.get_environment("HL_WALKFPS"))   # (a slow phone: 4-7 fps in the owner's video)
+				if OS.get_environment("HL_CAMBACK") != "":   # v13.581: back against a wall: the camera is pulled in close behind the mech
+					var p9: Vector3 = Vector3(0, 6, 960)
+					s.player.global_position = p9
+					s.yaw = 0.0
+					s.pitch = 0.0
+					await get_tree().process_frame
+					var wall_d := 0.0
+					var res9: Array = []
+					for gap in [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8]:
+						s.cam_force_f = float(gap)
+						s._stream_update(0.0, true)
+						for fr9 in 6: await get_tree().process_frame
+						await RenderingServer.frame_post_draw
+						var im8: Image = get_viewport().get_texture().get_image()
+						im8.resize(32, 18, Image.INTERPOLATE_BILINEAR)
+						var l8 := 0.0
+						for py8 in 18:
+							for px8 in 32: l8 += im8.get_pixel(px8, py8).get_luminance()
+						l8 /= 576.0
+						res9.append([gap, snappedf(l8, 0.01), snappedf(s.cam_clipped, 0.1), s.model.visible])
+						if l8 < 0.2 or OS.get_environment("HL_CAMBACK") == "2": await _capture("camback_%s_f%d" % [GS.mech_frame(), int(gap * 100)])
+					s.cam_force_f = -1.0
+					print("CAMBACK %s wall at %d: [gap, lum, pulled in, mech shown] %s" % [GS.mech_frame(), int(wall_d), str(res9)])
+				if OS.get_environment("HL_CAMSWEEP") != "":   # v13.581 (owner's video: the screen goes to one flat dark colour in the mech hall by the hangar door)
+					var darks: Array = []
+					var tried9 := 0
+					for zz in [888.0, 896.0, 904.0, 912.0, 920.0]:
+						for xx in [-24.0, -12.0, 0.0, 9.0, 24.0]:
+							for yi in 8:
+								s.player.global_position = Vector3(xx, 6.0, zz)
+								s.vel = Vector3.ZERO
+								s.yaw = yi * TAU / 8.0
+								s.pitch = 0.0
+								s._stream_update(0.0, true)
+								for fr9 in 4: await get_tree().process_frame
+								await RenderingServer.frame_post_draw
+								var im9: Image = get_viewport().get_texture().get_image()
+								im9.resize(32, 18, Image.INTERPOLATE_BILINEAR)
+								var l9 := 0.0
+								for py9 in 18:
+									for px9 in 32: l9 += im9.get_pixel(px9, py9).get_luminance()
+								l9 /= 576.0
+								tried9 += 1
+								if l9 < 0.14:
+									darks.append([xx, zz, yi * 45, snappedf(l9, 0.01), s.cam_clipped, Boarding.room_at(s.player.global_position)])
+									if darks.size() <= 4: await _capture("sweep_dark_%d_%d_%d" % [int(xx), int(zz), yi * 45])
+					print("CAMSWEEP tried %d views, dark %d: %s" % [tried9, darks.size(), str(darks).left(1500)])
+				if OS.get_environment("HL_WALKNEB") != "":   # v13.581: the boarded ship sits inside a nebula cloud (as on his phone: the mission ship hides in one)
+					var moved := 0
+					for nd9 in s.nebulae:
+						if not nd9.has("mmi") or not is_instance_valid(nd9["mmi"]): continue
+						nd9["center"] = Vector3(dc2.x, 0, dc2.z)
+						(nd9["mmi"] as Node3D).position = nd9["center"]
+						moved += 1
+						if moved >= int(OS.get_environment("HL_WALKNEB")): break
+					var nh9 = s.get_node_or_null("Nebula")
+					print("WALKIN nebula: %d clouds moved onto the door; holder visible %s" % [moved, nh9.visible if nh9 != null else "none"])
 				if OS.get_environment("HL_DOORWIDE") != "":   # the open door seen from the room, off to one side
 					if OS.get_environment("HL_DOORHALF") != "":   # v13.571: caught half open
 						s.player.global_position = Vector3(dc2.x, p0.y, dc2.z) - dirw * 400.0
@@ -9569,6 +9627,19 @@ func _run() -> void:
 		_check("v13.580: another character is not given the guide", not str(AiBrain.messages("vale", asked, {})[0]["content"]).contains("BOARDING A SHIP"), "")
 		if OS.get_environment("HL_AIBRAIN") != "":
 			print("AURORATALK brain answered %d, last error '%s', reply: %s" % [(Brain.responder.get_object() as AiBrain).answered if Brain.responder.is_valid() else -1, (Brain.responder.get_object() as AiBrain).last_error if Brain.responder.is_valid() else "?", hb2.asst_caption.text])
+		var gem_red: bool = hb2.asst_gem != null and hb2.asst_gem.visible and hb2.asst_direct
+		var gem_on_her: bool = hb2.asst_gem != null and hb2.asst.get_global_rect().has_point(hb2.asst_gem.get_global_rect().get_center())
+		hb2.asst_talk()
+		await _wait(0.2)
+		_check("v13.581: her chest crystal shows on her, red while the mic is open and blue after (%s, %s)" % [gem_red, gem_on_her], gem_red and gem_on_her and hb2.asst_gem.visible and not hb2.asst_direct, "")
+		hb2.show_screen("hub")
+		await _wait(2.5)
+		var cx: float = hb2.asst.get_global_rect().get_center().x / hb2.get_viewport_rect().size.x
+		_check("v13.581: on the main hub she stands on the right side of the screen (%.2f across)" % cx, hb2.asst.visible and cx > 0.68 and cx < 0.92, "")
+		await _capture("aurora_hub_right")
+		hb2.asst_talk()
+		await _wait(0.4)
+		await _capture("aurora_hub_mic_open")
 		hb2.asst_talk()
 		await _wait(0.2)
 		_check("v13.580: tapping her again closes the mic", not hb2.asst_direct and not hb2.asst_caption.visible, "")

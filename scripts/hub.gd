@@ -1081,7 +1081,7 @@ func _room_ogv(key: String) -> String:
 const RoomPeople := preload("res://scripts/room_people.gd")   # v8.0: the people on each room's floor (tools/rooms/evee_people.py)
 ## v13.572: where on the screen she stands when she has no set spot: in your quarters, in the open middle of the room
 ## (clear of the panels on both sides), where you see her at once and can tap her
-func _asst_x() -> float: return Data.EVEE_QUARTERS_X if screen == "ship" and Data.EVEE_IN_QUARTERS else Data.ASST_SCREEN_X
+func _asst_x() -> float: return Data.EVEE_QUARTERS_X if screen == "ship" and Data.EVEE_IN_QUARTERS else (Data.ASST_HUB_X if screen == "hub" else Data.ASST_SCREEN_X)
 var asst_yaw := -1.0   # v5.7: where she stands in the room (set when the room changes)
 var asst_full := false   # v8.0: her feet show on screen: the full-body clip
 var asst_ref := {}       # v8.0: the person she is matched to (tests)
@@ -1114,6 +1114,37 @@ func asst_match(key: String, yaw: float) -> Dictionary:
 	return {"top": top, "feet": feet, "x": best[0], "h": best[2]}
 
 func _asst_place() -> void:
+	_asst_place_body()
+	_asst_gem_place()
+
+## v13.581 (owner: "she just has some kind of a blue or red small crystal glow so you know you're on an open mic, like on
+## her chest"): a small glowing crystal on her chest: blue while she waits, red and pulsing while the mic to her is open.
+var asst_gem: Control
+var _gem_t := 0.0
+func _asst_gem_place() -> void:
+	if not is_instance_valid(asst_gem):
+		asst_gem = Control.new()
+		asst_gem.name = "AuroraGem"
+		asst_gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		asst_gem.draw.connect(func():
+			var red := asst_direct
+			var col := Color(1.0, 0.18, 0.2) if red else Color(0.25, 0.75, 1.0)
+			var r := asst_gem.size.x * 0.5
+			var pulse := 0.75 + 0.25 * sin(_gem_t * (6.0 if red else 2.0))
+			for i in 5: asst_gem.draw_circle(Vector2(r, r), r * (1.0 - i * 0.16) * (pulse if i < 3 else 1.0), Color(col.r, col.g, col.b, 0.10 + i * 0.07))
+			asst_gem.draw_circle(Vector2(r, r), r * 0.22, Color(1, 1, 1, 0.95) if red else Color(0.8, 0.95, 1.0, 0.9)))
+		add_child(asst_gem)
+		move_child(asst_gem, asst_hit.get_index())
+	asst_gem.visible = asst.visible and asst_hit.visible
+	if not asst_gem.visible: return
+	var cl: Dictionary = ASST_FULL if asst_full else ASST_THIGH
+	var g: float = clampf(asst.size.y * 0.05, 8.0, 44.0) * (1.5 if asst_direct else 1.0)
+	asst_gem.size = Vector2(g, g) * 2.0
+	asst_gem.position = asst.position + Vector2(asst.size.x * 0.5, (float(cl["top"]) + Data.ASST_GEM_DOWN * float(cl["body"])) * asst.size.y) - Vector2(g, g)
+	_gem_t += get_process_delta_time()
+	asst_gem.queue_redraw()
+
+func _asst_place_body() -> void:
 	if not asst.visible:
 		asst_hit.visible = false
 		return
@@ -1562,6 +1593,7 @@ func asst_tap() -> void:
 ## you're in a ship"): tapping her body in a room opens the mic to her. She stays where she stands; what she hears and
 ## says shows in one caption line; tap her again to close the mic. The call tablet is still what CALL and CONTACTS open.
 var asst_direct := false     # the open mic to her is on (no tablet)
+var _mic_state := ""
 var asst_caption: Label
 func asst_talk() -> void:
 	if _call_open("r") and str(calls["r"].get("id", "")) == "assistant": close_call("r")
@@ -1574,9 +1606,8 @@ func asst_talk() -> void:
 		return
 	_asst_play("talk")
 	asst_caption.visible = true
-	if not asst_greeted:
-		asst_greeted = true
-		_asst_voice()
+	asst_greeted = true   # (no recorded greeting here: the open mic would hear it)
+	_mic_state = ""
 	if not OS.has_feature("web"):   # (no mic outside the browser game: she gives her guide lines instead)
 		_asst_caption(str(Data.EVEE_GUIDE[asst_guide % Data.EVEE_GUIDE.size()]))
 		asst_guide += 1
@@ -1779,6 +1810,15 @@ func _poll_speech(dt: float) -> void:
 	if _speech_t < 0.2: return
 	_speech_t = 0.0
 	JavaScriptBridge.eval("window.hlSpeech && window.hlSpeech.pause(%s)" % ("true" if Sfx.voice_busy() else "false"))
+	if asst_direct:   # v13.581 (owner: "after I click on her I can't talk to her, she's not answering back"): say why the mic can't hear
+		var st := str(JavaScriptBridge.eval("window.hlSpeech ? window.hlSpeech.status() : 'none'"))
+		if st != _mic_state:
+			_mic_state = st
+			if st == "none": _asst_caption("I can't hear you here: this browser has no speech recognition. Open the game in Chrome, or use CALL and TYPE.")
+			elif st.begins_with("err:not-allowed") or st.begins_with("err:service-not-allowed"): _asst_caption("I can't hear you: the microphone is blocked for this site. Tap the lock by the address bar, allow the microphone, then tap me again.")
+			elif st.begins_with("err:audio-capture"): _asst_caption("I can't hear you: no microphone was found.")
+			elif st.begins_with("err:network"): _asst_caption("I can't hear you: speech recognition needs the internet and it didn't answer.")
+			elif st == "on": _asst_caption("Listening. Go ahead, pilot.", true)
 	var got = JavaScriptBridge.eval("window.hlSpeech ? window.hlSpeech.take() : ''")
 	if got != null and str(got) != "": asst_heard(str(got))
 
@@ -1889,7 +1929,7 @@ func _show_room(s: String) -> void:
 		var ws := worst_seam(key) if not hostile_room else -1.0
 		asst_seam = ws >= 0.0
 		if asst_seam: asst_yaw = ws
-		if s == "ship" and Data.EVEE_IN_QUARTERS and not hostile_room:   # v13.572: in your quarters she stands where you look, not round the corner on a seam
+		if (s == "hub" or (s == "ship" and Data.EVEE_IN_QUARTERS)) and not hostile_room:   # v13.581: on the main hub she starts on the right (Data.ASST_HUB_X). v13.572: in your quarters she stands where you look, not round the corner on a seam
 			asst_seam = false
 			asst_yaw = -1.0
 		room_yaw = Data.ROOM_FRONT

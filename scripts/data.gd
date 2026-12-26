@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.580"
+const VERSION := "v13.581"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -1968,6 +1968,8 @@ const AI_BRAIN_MODEL := "openai/gpt-oss-120b"
 const AI_BRAIN_TIMEOUT := 14.0      # seconds before the rule engine answers instead
 const AI_BRAIN_MAX_TOKENS := 500    # (a thinking model: room to think, then one or two short lines)
 const ASST_TOP := 70.0         # v5.7 (owner): her head comes up to just under the menu bar
+const ASST_GEM_DOWN := 0.185     # v13.581: her chest crystal, this share of her body height below the top of her head
+const ASST_HUB_X := 0.8          # v13.581 (owner: "on the main hub she covers some good animation; she should start on the right side of your screen")
 const ASST_SCREEN_X := 0.42    # where she stands on arrival (v8.5: left of the right-hand panel)
 const ASST_KEY := Color(0.08, 0.75, 0.1)   # the green to remove
 # v11.14 (owner): a faction's crew stand in its station rooms like Aurora (scripts/crew.gd). Clips in
@@ -2038,7 +2040,7 @@ const CROWD3D_WALK := 1.3   # m/s: normal walking speed
 const ROOM_FRONT := 0.188       # where the front view's middle sits along the loop (you face it on arrival)
 const ROOM_ZOOM := 1.14         # the loop is this much taller than the screen: room to look up and down a little
 const ROOM_TILT_DEG := 30.0     # v13.125: phone tilted this far up or down = the most the room looks up or down (it never flips)
-const PLAN_MAP_ZOOM_MAX := 5.0  # v13.126: the fleet deck plan zooms in this far (pinch / wheel)
+const PLAN_MAP_ZOOM_MAX := 8.75   # v13.581 (owner: "can you make it where I can zoom in more, 75% more"): was 5.0.  # v13.126: the fleet deck plan zooms in this far (pinch / wheel)
 const ROOM_STICK := 0.09        # share of the loop the right stick turns per second at full tilt
 const ROOM_DRIFT := 0.0025      # a slow drift once you leave it alone a while (share per second)
 const ROOM_DRIFT_AFTER := 8.0   # s untouched before it drifts

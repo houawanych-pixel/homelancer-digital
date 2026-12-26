@@ -14317,6 +14317,7 @@ func _set_cam(rel: Vector3, look_rel: Vector3, up_v: Vector3) -> void:
 ## the line from the ship to where it wants to be, and right up close the ship itself is hidden (you see from it).
 ## v9.1: takes and returns the camera's offset from the ship.
 var _cam_hid := false
+var cam_force_f := -1.0   # (tests) pull the camera in to this share of its distance, as a wall would
 var cam_clipped := 0.0   # (tests) how far the camera was pulled in this frame (0 = not at all)
 func _cam_clip(rel: Vector3) -> Vector3:
 	cam_clipped = 0.0
@@ -14361,6 +14362,7 @@ func _cam_clip(rel: Vector3) -> Vector3:
 	elif in_belt_region(c) or in_belt_region(pivot):
 		var ah := ray_asteroids(pivot, c)
 		if not ah.is_empty(): f = minf(f, pivot.distance_to(ah[2]) / full)
+	if cam_force_f >= 0.0: f = cam_force_f   # (tests)
 	var hide := false
 	var out := rel
 	if f < 1.0:
