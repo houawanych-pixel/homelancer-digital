@@ -3105,7 +3105,18 @@ func _board_readout(p: Vector3, here: String) -> void:
 		_readout.add_theme_constant_override("outline_size", 3)
 		_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cl.add_child(_readout)
+		var rb := Button.new()   # v13.583 (owner: a report he can copy and paste back): one tap, right where the trouble is
+		rb.name = "ReportButton"
+		rb.text = "REPORT PROBLEM"
+		rb.position = Vector2(6, 20)
+		rb.add_theme_font_size_override("font_size", 13)
+		rb.modulate = Color(1, 1, 1, 0.8)
+		rb.focus_mode = Control.FOCUS_NONE
+		rb.pressed.connect(func(): Diag.show(get_tree().current_scene))
+		cl.add_child(rb)
+		_readout.set_meta("btn", rb)
 	_readout.visible = boarding
+	if _readout.has_meta("btn"): (_readout.get_meta("btn") as Control).visible = boarding
 	if not boarding: return
 	var cam := get_viewport().get_camera_3d()
 	var cp: Vector3 = cam.global_position if cam != null else p

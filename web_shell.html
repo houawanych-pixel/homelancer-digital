@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.582">
-<title>Homelancer Digital v13.582</title>
+<meta name="hl-version" content="v13.583">
+<title>Homelancer Digital v13.583</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -93,6 +93,28 @@ window.hlListen = function (free) {
   try { r.start(); H.on = true; } catch (e) { H.on = false; }
 };
 window.hlStopListen = function () { const H = window.hlSpeech; H.free = false; if (H.rec) { try { H.rec.abort(); } catch (e) {} } H.on = false; };
+</script>
+<script>
+// v13.583 (owner: Aurora reports a problem as text he can copy and paste back): what the page itself saw (script
+// errors, a lost graphics context, the mic's state), and a box over the game to copy the report from.
+window.hlDiag = { errs: [], lost: 0, restored: 0,
+  text() { const H = window.hlSpeech; const n = navigator; const gl = (() => { try { const c = document.getElementById('canvas'); const g = c.getContext('webgl2'); if (!g) return 'no webgl2 handle'; const e = g.getError(); return 'context lost now ' + g.isContextLost() + ', gl error ' + e + ', max texture ' + g.getParameter(g.MAX_TEXTURE_SIZE); } catch (e) { return 'webgl check failed: ' + e.message; } })();
+    return (n.userAgent || '') + ' | memory ' + (n.deviceMemory || '?') + ' GB | pixel ratio ' + window.devicePixelRatio + ' | graphics context lost ' + this.lost + ' time(s), restored ' + this.restored + ' | ' + gl + ' | mic ' + (H ? H.status() : 'none') + ' | page errors ' + (this.errs.length ? this.errs.slice(-5).join(' ;; ') : 'none'); } };
+window.addEventListener('error', (e) => { window.hlDiag.errs.push(String(e.message || e).slice(0, 160)); if (window.hlDiag.errs.length > 20) window.hlDiag.errs.shift(); });
+window.addEventListener('unhandledrejection', (e) => { window.hlDiag.errs.push(('promise: ' + (e.reason && e.reason.message || e.reason)).slice(0, 160)); });
+window.addEventListener('load', () => { const c = document.getElementById('canvas'); if (!c) return; c.addEventListener('webglcontextlost', () => { window.hlDiag.lost++; }); c.addEventListener('webglcontextrestored', () => { window.hlDiag.restored++; }); });
+window.hlShowReport = function (t) {
+  let d = document.getElementById('hlReport');
+  if (!d) { d = document.createElement('div'); d.id = 'hlReport';
+    d.style.cssText = 'position:fixed;inset:4vh 6vw;z-index:99999;background:#06121cf2;border:2px solid #4cc8ff;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;font:14px sans-serif;color:#dff';
+    d.innerHTML = '<div style="font-weight:bold">AURORA: problem report. Tap COPY, then paste it to Claude.</div><textarea readonly style="flex:1;background:#020a10;color:#cfe;border:1px solid #25506a;font:12px monospace;padding:6px"></textarea><div style="display:flex;gap:10px"><button id="hlRepCopy" style="flex:1;padding:12px;font:bold 16px sans-serif;background:#1fa94e;color:#fff;border:0;border-radius:6px">COPY</button><button id="hlRepClose" style="flex:1;padding:12px;font:bold 16px sans-serif;background:#24384a;color:#fff;border:0;border-radius:6px">CLOSE</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('#hlRepClose').onclick = () => { d.style.display = 'none'; };
+    d.querySelector('#hlRepCopy').onclick = () => { const ta = d.querySelector('textarea'); const done = () => { d.querySelector('#hlRepCopy').textContent = 'COPIED'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} });
+      else { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} } }; }
+  d.querySelector('textarea').value = t; d.querySelector('#hlRepCopy').textContent = 'COPY'; d.style.display = 'flex';
+};
 </script>
 <script>window.__engineScriptFailed = false;</script>
 <script src="$GODOT_URL" onerror="window.__engineScriptFailed = true"></script>

@@ -1670,6 +1670,13 @@ func _asst_voice() -> void:
 var evee_here := true
 var evee_walk := -1.0   # seconds into her walk over (-1: not walking)
 var _come_re: RegEx = null
+var _report_re: RegEx
+func wants_report(t: String) -> bool:
+	if _report_re == null:
+		_report_re = RegEx.new()
+		_report_re.compile("(?i)\\b(report|bug|glitch|black screen|went (black|dark)|blacked out|what('s| is) (going on|happening|wrong)|problem|i('m| am) stuck|diagnos)")
+	return _report_re.search(t) != null
+
 func wants_come(t: String) -> bool:
 	if _come_re == null:
 		_come_re = RegEx.new()
@@ -1735,6 +1742,13 @@ func asst_ask(t: String) -> void:
 	if id == "": id = "assistant"
 	_log("YOU", t.strip_edges())
 	if asst_direct and id == "assistant": _asst_caption("\"%s\" ..." % t.strip_edges())
+	if id == "assistant" and wants_report(t):   # v13.583 (owner): "report a problem": she writes up what the game is doing, to copy
+		Diag.show(get_tree().current_scene)
+		var rl := "I've written up what I can see. Tap COPY and paste it to Claude."
+		(asst_chat.find_child("Said", true, false) as Label).text = rl
+		if asst_direct: _asst_caption(rl)
+		_log("AURORA", rl)
+		return
 	if id == "assistant" and wants_come(t):   # v13.340
 		ed.text = ""
 		evee_come()

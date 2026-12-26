@@ -367,6 +367,7 @@ func _connect_space() -> void:
 	space.player_destroyed.connect(_on_destroyed)
 	space.collided.connect(_on_collided)
 	space.message.connect(func(t): hud.flash_message(t))
+	space.message.connect(func(t): Diag.note(str(t)))   # v13.583: the problem report quotes the last few
 	space.system_used.connect(func(sid, txt): hud.flash_message(txt); hud.pulse(sid))
 	space.hail.connect(_on_hail)
 	space.enemy_hail.connect(_on_enemy_hail)

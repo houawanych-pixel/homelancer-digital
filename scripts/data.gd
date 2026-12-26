@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.582"
+const VERSION := "v13.583"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -1961,6 +1961,7 @@ FLYING: the left stick moves, the right stick looks. GO TO or the map sets a cou
 SPACE: each system is a 10 by 10 map of squares A to J and 1 to 10. Trade lanes join the stations, planets and gates. Nebula clouds hide things; rock fields inside them damage ships. Jump and warp gates lead to other systems.
 BOARDING A SHIP: fly into its hangar bay. Doors need key cards: yellow, then orange, then red (stations add purple). Guards and officers carry them: defeat the one holding a card to take it. Each locked door has a scanner box framed in the colour of the card it needs; stand next to it and it shows green for granted or red for denied. Big doors are for the mech; small pilot doors are too low, so press EJECT and go in on foot. Lifts change decks. The line at the top of the screen names the room, the objective and the card still needed. The ship map (MAP) shows rooms seen so far; tap a room to set a waypoint. After the objective, get back to the bay you came in by.
 MECHS: new mech frames are sold only at the mech dealers of certain systems; the dealer page says where each one is sold. An owned mech can be worn anywhere.
+PROBLEMS: if the pilot says something is broken, stuck or the screen went black, tell them to say "report a problem" to you, or tap REPORT PROBLEM in the top-left corner on board a ship: that writes up what the game is doing so they can copy it and paste it to the builder.
 If you do not know something, say you are not sure rather than guess."""
 const AI_BRAIN_ON := true
 const AI_BRAIN_URL := "https://echo-brain.houawan-ych.workers.dev"
