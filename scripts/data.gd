@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.581"
+const VERSION := "v13.582"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -2040,7 +2040,7 @@ const CROWD3D_WALK := 1.3   # m/s: normal walking speed
 const ROOM_FRONT := 0.188       # where the front view's middle sits along the loop (you face it on arrival)
 const ROOM_ZOOM := 1.14         # the loop is this much taller than the screen: room to look up and down a little
 const ROOM_TILT_DEG := 30.0     # v13.125: phone tilted this far up or down = the most the room looks up or down (it never flips)
-const PLAN_MAP_ZOOM_MAX := 8.75   # v13.581 (owner: "can you make it where I can zoom in more, 75% more"): was 5.0.  # v13.126: the fleet deck plan zooms in this far (pinch / wheel)
+const PLAN_MAP_ZOOM_MAX := 16.0   # v13.582 (owner: "zoom in on map. Closer."): was 8.75 (v13.581), 5.0 before.  # v13.126: the fleet deck plan zooms in this far (pinch / wheel)
 const ROOM_STICK := 0.09        # share of the loop the right stick turns per second at full tilt
 const ROOM_DRIFT := 0.0025      # a slow drift once you leave it alone a while (share per second)
 const ROOM_DRIFT_AFTER := 8.0   # s untouched before it drifts

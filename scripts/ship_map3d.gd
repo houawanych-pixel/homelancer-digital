@@ -122,6 +122,13 @@ func setup(rooms: Dictionary, doors: Array, plan_tex: Texture2D = null, pm: Dict
 		ed.position = Vector3(0, 1.5, 0)
 		ed.material_override = _mat(COL[kd], 0.0)
 		mi.add_child(ed)
+		if ShipMap3D.wire:
+			var wf := MeshInstance3D.new()
+			wf.name = "Wire"
+			wf.mesh = _room_wire()
+			wf.material_override = _mat(COL[kd], 0.0)
+			mi.add_child(wf)
+			mi.set_meta("wire", true)
 		lo = lo.min(Vector3(float(r[0]), minf(y0, y1), float(r[2])))
 		hi = hi.max(Vector3(float(r[1]), maxf(y0, y1), float(r[3])))
 	for b in _piece_box:   # v13.535: the room's name sits in the middle of all its pieces
@@ -231,7 +238,36 @@ func _room_doors(k: String) -> Array:
 	return _doors_of.get(k, [])
 
 ## v13.395: the room's wall line: its outline, broken where a doorway (or a passage running on) opens.
+## v13.582 (owner: "can we do a wire frame top down 3d map"): the same wall runs (doorways left open) as a wire frame:
+## a line along the floor, one along the top of the wall, and an upright at each end.
+static var wire := false
+const WIRE_H := 26.0
+var _segs_out: Array = []
+func _room_wire() -> ArrayMesh:
+	var v := PackedVector3Array()
+	for sg in _segs_out:
+		var p0: Vector2 = sg[0]
+		var p1: Vector2 = sg[1]
+		var a0 := Vector3(p0.x, 0, p0.y)
+		var a1 := Vector3(p1.x, 0, p1.y)
+		var up := Vector3(0, WIRE_H, 0)
+		for ln in [[a0, a1], [a0 + up, a1 + up], [a0, a0 + up], [a1, a1 + up]]:
+			v.append(ln[0])
+			v.append(ln[1])
+		var n := int((p0.distance_to(p1)) / 40.0)   # (ribs along a long wall, so its height reads)
+		for i in range(1, n):
+			var q := a0.lerp(a1, float(i) / float(n))
+			v.append(q)
+			v.append(q + up)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	if not v.is_empty(): m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
+	return m
+
 func _room_walls(k: String, R: Dictionary, _doors: Array) -> ArrayMesh:
+	_segs_out = []
 	var ol := _room_outline(R)
 	var dl := _room_doors(k)
 	var lanes := Boarding.door_lanes(R, dl)
@@ -265,6 +301,7 @@ func _room_walls(k: String, R: Dictionary, _doors: Array) -> ArrayMesh:
 			var p0 := a.lerp(b, float(sg[0]))
 			var p1 := a.lerp(b, float(sg[1]))
 			if p0.distance_to(p1) < 0.5: continue
+			_segs_out.append([p0, p1])
 			var dv := (p1 - p0).normalized()
 			var nv := Vector2(-dv.y, dv.x) * _wall_w * 0.5
 			p0 -= dv * _wall_w * 0.5   # (a little past each end, so the corners close)
@@ -315,10 +352,13 @@ func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal
 			if lit.has(k):
 				c = Color(1.0, 0.85, 0.2)
 				a = 0.62
+			if mi.has_meta("wire"): a *= 0.22   # (wire frame: the floor is only a faint tint, the lines carry the shape)
 			(mi.material_override as StandardMaterial3D).albedo_color = Color(c, a)
+			var wfm := mi.get_node_or_null("Wire") as MeshInstance3D
+			if wfm: (wfm.material_override as StandardMaterial3D).albedo_color = Color(c.lightened(0.7), 1.0)
 			var ed := mi.get_node_or_null("Edges") as MeshInstance3D
 			if ed:   # v13.395: the wall lines always show (faint where you haven't been), bright where you have
-				ed.visible = true
+				ed.visible = not mi.has_meta("wire")
 				(ed.material_override as StandardMaterial3D).albedo_color = Color(c.lightened(0.6), 1.0 if (seen.has(k) or lit.has(k)) else 0.8)
 		for dn in door_nodes:
 			var d: Dictionary = dn[1]
@@ -343,6 +383,7 @@ func refresh(seen: Dictionary, deck_y: float, ppos: Vector3, pfwd: Vector3, goal
 		goal.visible = true
 		goal.position = (goal_at as Vector3) + Vector3(0, 40, 0)
 	else: goal.visible = false
+	you.scale = Vector3.ONE * clampf(radius / 1500.0, 0.35, 1.2) / pow(maxf(1.0, zoom), 0.8)   # v13.582: zoomed in, the "you" arrow shrinks with the view (it filled the screen)
 	var dist := maxf(radius * 2.6, fit_r / sin(deg_to_rad(cam.fov * 0.5)) * 1.02) / maxf(0.5, zoom)   # v13.382: the full-screen map fits the lettered grid
 	var look := center.lerp(ppos, clampf((zoom - 1.0) / 2.0, 0.0, 1.0)) + pan   # zoomed in, it closes on you (v13.170: plus the two-finger pan)
 	look.y = deck_y

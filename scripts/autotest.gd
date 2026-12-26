@@ -4457,9 +4457,21 @@ func _run() -> void:
 		var s := _sp()
 		var hb = main.hud
 		hb.pmap_3d = true
+		if OS.get_environment("HL_MAPWIRE") != "": ShipMap3D.wire = true   # v13.582: the wire-frame trial
 		main.open_map()
 		await _wait(1.0)
 		await _capture("shipmap_open")   # (v13.395: the new look, as it opens)
+		if OS.get_environment("HL_MAPZOOMS") != "":   # v13.582 (owner: "zoom in on map, closer"): the map at its closest
+			var fl9: Dictionary = s.board["fleet"]
+			for k9 in Boarding.ROOMS: fl9["seen"][k9] = true   # (the whole deck known, to judge the look)
+			for zz9 in [1.0, 5.0, Data.PLAN_MAP_ZOOM_MAX]:
+				hb.pmap_zoom = float(zz9)
+				for pp9 in [[1.05, "angled"], [1.5, "top"]]:
+					hb.pmap_pitch = float(pp9[0])
+					await _wait(0.6)
+					await _capture("shipmap_zoom%d_%s" % [int(zz9), str(pp9[1])])
+			_finish_group()
+			return
 		var fl: Dictionary = s.board["fleet"]
 		var spots: Array = hb.map3d.room_spots(fl.get("seen", {})) if hb.map3d != null else []
 		var here := Boarding.room_at(s.player.global_position)
