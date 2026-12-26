@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.577"
+const VERSION := "v13.578"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -1127,8 +1127,12 @@ const BOTW_RIM := 0.35                         # the bright edge where light cat
 const MECH_GUN_HOLD_CLIP := "ual_gun2_hold"    # v13.393 (owner: "it needs to hold the rifle"): both hands on the rifle (the owner's mech gun, Sections.hold_rifle)
 const MECH_GUN_SHOOT_CLIP := "ual_gun2_shoot"  #   the shot
 const MECH_AIM_ARMS := true                    #   the aim swings the arms (and so the rifle) with the torso
-const MECH_RIFLE_LEN_K := 0.42                 #   the rifle's length x the mech's height
-const MECH_RIFLE_GRIP_K := 0.3                 #   its middle sits this share of its length ahead of the right hand
+const MECH_RIFLE_LEN_K := 0.5                  #   the rifle's length x the mech's height (v13.578: was 0.42)
+const MECH_RIFLE_GRIP_K := 0.2                 #   its middle sits this share of its length ahead of the right hand
+const MECH_RIFLE_SIDE_K := 0.05                #   v13.578: the grip, this share of the shoulder width to the right of the chest's middle (a mech's arms are short for its shoulders: both hands only meet near the middle)
+const MECH_RIFLE_DROP_K := 0.28                #     ... this share of it below the shoulders
+const MECH_RIFLE_REACH_K := 0.36                #     ... and this share of an arm's length ahead of them
+const MECH_RIFLE_FORE_K := 0.42                #   the left hand holds it this share of its length ahead of the grip
 const MECH_CAM_BACK := 14.0                # v13.392 (owner: "closer to camera, full body, feet at the bottom"): m behind the mech
 const MECH_CAM_UP := 4.0                   #   m up
 const MECH_CAM_LOOK_UP := 6.0              #   it looks this high over the mech, 30 m ahead (the mech fills the lower screen)

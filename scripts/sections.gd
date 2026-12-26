@@ -255,36 +255,106 @@ static func hold_rifle(v: Dictionary, sk: Skeleton3D, on: bool) -> void:
 			first = false
 		inst.rotation.y = deg_to_rad(Data.FPV_GUN_YAW)   # (barrel along -Z)
 		inst.position = -(Basis(Vector3.UP, deg_to_rad(Data.FPV_GUN_YAW)) * box.get_center())
-		g.set_meta("length", maxf(box.size.z, 0.01))
+		g.set_meta("length", maxf(maxf(box.size.z, box.size.x), 0.01))   # v13.578: its long side, whichever axis the model lies along
 		g.top_level = true
 		g.set_meta("no_box", true)
 		sk.add_child(g)
 		v["rifle"] = g
 	g.visible = on
-	if not on: return
+	if not on:
+		_arm_ik_clear(v, sk)
+		return
 	var hr := sk.find_bone("RightHand")
 	var hl := sk.find_bone("LeftHand")
-	if hr < 0 or hl < 0: return
-	var pr: Vector3 = sk.global_transform * sk.get_bone_global_pose(hr).origin
-	var pl: Vector3 = sk.global_transform * sk.get_bone_global_pose(hl).origin
+	var ur := sk.find_bone("RightUpperArm")
+	var ul := sk.find_bone("LeftUpperArm")
+	if hr < 0 or hl < 0 or ur < 0 or ul < 0: return
+	# v13.578 (owner: "I don't think I've even seen its weapons ... it should be holding a rifle. Correctly."): the clip
+	# brings both arms up, but a mech's shoulders are far wider than a person's, so the hands stayed a shoulder-width
+	# apart with a small gun riding on one of them. Now the rifle is sized to the mech and carried at its right side,
+	# and each arm is bent (shoulder, elbow) so the right hand is on the grip and the left hand on the fore-end.
+	var G: Transform3D = sk.global_transform
+	var sr: Vector3 = G * sk.get_bone_global_pose_no_override(ur).origin
+	var sl: Vector3 = G * sk.get_bone_global_pose_no_override(ul).origin
 	var up: Vector3 = sk.global_basis.y.normalized()
-	# the barrel points where the mech aims (its facing turned by the torso's aim), not across the chest
-	var fwd: Vector3 = -sk.global_basis.z.normalized()
-	if fwd.dot(pl - pr) < 0.0 and (pl - pr).length() > 0.05: fwd = -fwd   # (whichever way this rig faces: the side the left hand is on)
+	var side: Vector3 = sr - sl
+	var W: float = side.length()
+	if W < 0.01: return
+	side = (side - up * side.dot(up)).normalized()   # the mech's right
+	var fwd: Vector3 = up.cross(side).normalized()    # its front
 	var ac: Vector2 = v.get("aim_cur", Vector2.ZERO)
 	var dir := fwd.rotated(up, ac.x)
 	var rgt := dir.cross(up)
 	if rgt.length() > 0.01: dir = dir.rotated(rgt.normalized(), ac.y)
 	dir = dir.normalized()
-	if absf(dir.dot(up)) > 0.98: up = sk.global_basis.z.normalized()
 	var hip := sk.find_bone("Hips")
 	var head := sk.find_bone("Head")
 	var tall := 2.0
-	if hip >= 0 and head >= 0:   # (the mech's height in the world: hips to head x 2.2)
-		tall = ((sk.global_transform * sk.get_bone_global_rest(head).origin) - (sk.global_transform * sk.get_bone_global_rest(hip).origin)).length() * 2.2
+	if hip >= 0 and head >= 0:   # (the mech's height in the world: hips to head x 2.2; with feet, the real foot-to-head height)
+		tall = ((G * sk.get_bone_global_rest(head).origin) - (G * sk.get_bone_global_rest(hip).origin)).length() * 2.2
+		var ft := sk.find_bone("LeftFoot")
+		if ft >= 0: tall = maxf(tall, ((G * sk.get_bone_global_rest(head).origin) - (G * sk.get_bone_global_rest(ft).origin)).dot(up) * 1.12)
 	var L: float = tall * Data.MECH_RIFLE_LEN_K
 	var k: float = L / float(g.get_meta("length"))
-	g.global_transform = Transform3D(Basis.looking_at(dir, up).scaled(Vector3.ONE * k), pr + dir * L * Data.MECH_RIFLE_GRIP_K)
+	var lr := sk.find_bone("RightLowerArm")
+	var ll := sk.find_bone("LeftLowerArm")
+	var arm := W
+	if lr >= 0: arm = ((sk.get_bone_global_rest(lr).origin - sk.get_bone_global_rest(ur).origin).length() + (sk.get_bone_global_rest(hr).origin - sk.get_bone_global_rest(lr).origin).length()) * G.basis.get_scale().x
+	var mid: Vector3 = (sr + sl) * 0.5
+	var grip: Vector3 = mid + side * W * Data.MECH_RIFLE_SIDE_K - up * W * Data.MECH_RIFLE_DROP_K + dir * arm * Data.MECH_RIFLE_REACH_K
+	var centre: Vector3 = grip + dir * L * Data.MECH_RIFLE_GRIP_K
+	g.global_transform = Transform3D(Basis.looking_at(dir, up).scaled(Vector3.ONE * k), centre)
+	# the left hand on the fore-end, as far forward as that arm can reach
+	var fore: Vector3 = grip + dir * L * Data.MECH_RIFLE_FORE_K
+	var step := 0
+	while (fore - sl).length() > arm * 0.97 and step < 8:
+		fore -= dir * L * 0.05
+		step += 1
+	g.set_meta("dbg", [tall, L, W, arm, step])
+	g.set_meta("grip", grip)
+	g.set_meta("fore", fore)
+	g.set_meta("muzzle", centre + dir * L * 0.5)
+	if lr >= 0 and ll >= 0:
+		_arm_ik(v, sk, ur, lr, hr, grip, -up + side * 0.6)
+		_arm_ik(v, sk, ul, ll, hl, fore, -up - side * 0.6)
+
+## Bend one arm (shoulder, elbow) so its hand is at `target` (world), the elbow leaning toward `pole`.
+static func _arm_ik(v: Dictionary, sk: Skeleton3D, a: int, b: int, c: int, target: Vector3, pole: Vector3) -> void:
+	var Gi: Transform3D = sk.global_transform.affine_inverse()
+	var ta: Transform3D = sk.get_bone_global_pose_no_override(a)
+	var tb: Transform3D = sk.get_bone_global_pose_no_override(b)
+	var tc: Transform3D = sk.get_bone_global_pose_no_override(c)
+	var t: Vector3 = Gi * target
+	var pl: Vector3 = (Gi.basis * pole).normalized()
+	var l1: float = (tb.origin - ta.origin).length()
+	var l2: float = (tc.origin - tb.origin).length()
+	var to: Vector3 = t - ta.origin
+	var dist: float = clampf(to.length(), absf(l1 - l2) + 0.001, (l1 + l2) * 0.999)
+	var n: Vector3 = to.normalized()
+	var x: float = (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)   # how far along the reach the elbow sits
+	var h: float = sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var pp: Vector3 = pl - n * pl.dot(n)
+	if pp.length() < 0.001: pp = n.cross(Vector3.RIGHT)
+	var elbow: Vector3 = ta.origin + n * x + pp.normalized() * h
+	var hand: Vector3 = ta.origin + n * dist
+	var q1 := Quaternion((tb.origin - ta.origin).normalized(), (elbow - ta.origin).normalized())
+	var na := Transform3D(Basis(q1) * ta.basis, ta.origin)
+	var tb1 := Transform3D(Basis(q1) * tb.basis, elbow)
+	var c1: Vector3 = elbow + Basis(q1) * (tc.origin - tb.origin)
+	var q2 := Quaternion((c1 - elbow).normalized(), (hand - elbow).normalized())
+	var nb := Transform3D(Basis(q2) * tb1.basis, elbow)
+	var nc := Transform3D(Basis(q2) * Basis(q1) * tc.basis, hand)
+	sk.set_bone_global_pose_override(a, na, 1.0, true)
+	sk.set_bone_global_pose_override(b, nb, 1.0, true)
+	sk.set_bone_global_pose_override(c, nc, 1.0, true)
+	v["arm_ik"] = true
+
+static func _arm_ik_clear(v: Dictionary, sk: Skeleton3D) -> void:
+	if not v.get("arm_ik", false) or sk == null or not is_instance_valid(sk): return
+	for n in ["RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"]:
+		var i := sk.find_bone(n)
+		if i >= 0: sk.set_bone_global_pose_override(i, Transform3D.IDENTITY, 0.0, false)
+	v["arm_ik"] = false
 
 ## v13.392 (owner's picture: the mech flew side-on): take a clip's turn about the up axis out of its hips, and turn
 ## every limb back with it, so the body faces the way the mech flies (lean and roll kept).

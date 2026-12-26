@@ -3986,6 +3986,56 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_RIFLEPROBE") != "":   # v13.578
+			await _wait(2.0)
+			var pv: Dictionary = s.player_vis
+			var skp: Skeleton3D = pv.get("skel")
+			var bones: Array = []
+			if is_instance_valid(skp):
+				for bi in mini(skp.get_bone_count(), 80): bones.append(skp.get_bone_name(bi))
+			print("RIFLEPROBE mech %s frame %s skel %s drv %s clips hold %s walk %s gunmodel %s rifle %s anim_hold %s form %s surface %s boarding %s" % [pv.get("mech", false), GS.mech_frame(), is_instance_valid(skp), str(pv.get("walk_drv")), AnimLib.has(Data.MECH_GUN_HOLD_CLIP), AnimLib.has(Data.MECH_WALK_CLIP), ResourceLoader.exists(Data.FPV_GUN_MODEL), str(pv.get("rifle")), pv.get("anim_hold", false), GS.form, s.surface_mode, s.boarding])
+			print("RIFLEPROBE bones ", bones)
+			for cn in [Data.MECH_GUN_HOLD_CLIP, Data.MECH_GUN_SHOOT_CLIP, Data.MECH_IDLE_CLIP, Data.MECH_AIR_CLIP]:
+				var sp: Dictionary = AnimLib.sample(cn, 0.3)
+				var line := ""
+				for kk in ["Hip", "Waist", "Spine01", "Spine02", "L_Upperarm", "L_Forearm", "R_Upperarm", "R_Forearm"]:
+					if sp.has(kk):
+						var val = sp[kk]
+						line += " %s=%s" % [kk, (str((val as Vector3).snappedf(0.01)) if val is Vector3 else "q" + str(Vector4(val.x, val.y, val.z, val.w).snappedf(0.01)) + " yaw %.0f" % rad_to_deg((val as Quaternion).get_euler().y))]
+				print("RIFLEPROBE clip %s len %.2f:%s" % [cn, AnimLib.length(cn), line])
+			print("RIFLEPROBE keys ", AnimLib.sample(Data.MECH_GUN_HOLD_CLIP, 0.3).keys())
+			main.hud.visible = false
+			print("RIFLEPROBE ground_mode %s grounded %s" % [s.ground_mode, s.grounded])
+			if OS.get_environment("HL_RIFLEWALK") != "":
+				for wi in 40:
+					s.move = Vector2(0, 1)
+					await get_tree().process_frame
+			var pc: Vector3 = s.player.global_position
+			var fwp: Vector3 = -s.player.global_transform.basis.z
+			await _capture("rifle_chase")
+			var tcr := Camera3D.new()
+			s.add_child(tcr)
+			tcr.current = true
+			var rf: Node3D = pv.get("rifle")
+			if is_instance_valid(rf) and rf.has_meta("grip"):
+				var dm: Array = rf.get_meta("dbg")
+				if is_instance_valid(pv.get("walk_skel")): skp = pv.get("walk_skel")
+				var hR: Vector3 = skp.global_transform * skp.get_bone_global_pose_override(skp.find_bone("RightHand")).origin   # (where the arm bend put it)
+				var hL: Vector3 = skp.global_transform * skp.get_bone_global_pose_override(skp.find_bone("LeftHand")).origin   # (where the arm bend put it)
+				var axis: Vector3 = -rf.global_basis.z.normalized()   # (measured against the rifle as it is now: the mech moves metres a frame)
+				var gR: float = (hR - (rf.global_position - axis * float(dm[1]) * Data.MECH_RIFLE_GRIP_K)).length()
+				var gL: float = absf((hL - hR).dot(axis) - (rf.get_meta("fore") as Vector3).distance_to(rf.get_meta("grip")))
+				var offL: float = ((hL - rf.global_position) - axis * (hL - rf.global_position).dot(axis)).length()
+				_check("v13.578: the rifle is mech-sized (%.1f m on a %.1f m mech)" % [float(dm[1]), float(dm[0])], float(dm[1]) > float(dm[0]) * 0.4 and rf.is_visible_in_tree(), str(dm))
+				_check("v13.578: the right hand is on the grip and the left hand on the rifle (%.2f m, %.2f m off; left hand %.2f m from its line, %.2f m ahead of the right)" % [gR, gL, offL, (hL - hR).dot(axis)], gR < 0.6 and gL < 0.25 and offL < 0.25 and (hL - hR).dot(axis) > float(dm[1]) * 0.2, "")
+			if is_instance_valid(rf): print("RIFLEPROBE dims [tall, L, W, arm, steps] ", rf.get_meta("dbg", []))
+			if is_instance_valid(rf): print("RIFLEPROBE rifle at %s scale %.2f visible %s; player %s; hand R %s L %s" % [str((rf.global_position - pc).snappedf(0.1)), rf.global_basis.get_scale().x, rf.is_visible_in_tree(), str(pc.snappedf(0.1)), str(((skp.global_transform * skp.get_bone_global_pose(skp.find_bone("RightHand")).origin) - pc).snappedf(0.1)), str(((skp.global_transform * skp.get_bone_global_pose(skp.find_bone("LeftHand")).origin) - pc).snappedf(0.1))])
+			for vw in [["front", fwp * 11.0 + Vector3(0, 2, 0)], ["side", fwp.cross(Vector3.UP) * 11.0 + Vector3(0, 2, 0)], ["top", Vector3(0.01, 13, 0)]]:
+				tcr.global_position = pc + (vw[1] as Vector3)
+				tcr.look_at(pc + Vector3(0, 1.5, 0))
+				await _wait(0.4)
+				await _capture("rifle_%s" % str(vw[0]))
+			tcr.queue_free()
 		if OS.get_environment("HL_SMOKESHOT") != "":   # v13.576 (owner: fire inside white and grey smoke, on board; "slowly expand and fade out")
 			main.hud.visible = false
 			await _wait(1.0)
