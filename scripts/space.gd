@@ -6753,15 +6753,17 @@ func _nebula_rocks(holder: Node3D, nd: Dictionary, rng: RandomNumberGenerator) -
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _rock_mesh(hash(sys_id) + 91, false)
-	mm.instance_count = Data.NEBULA_ROCKS
 	var r: float = nd["radius"]
+	var n_cl: int = clampi(int(round(r / Data.NEBULA_ROCK_CLUMP_PER)), Data.NEBULA_ROCK_CLUMPS, 14)   # v13.577: a big field has more clumps, each as full as before
+	var n_rk: int = Data.NEBULA_ROCKS * n_cl / Data.NEBULA_ROCK_CLUMPS
+	mm.instance_count = n_rk
 	# v10.4 (owner: "they had asteroids in the clouds"): the rocks gather in a few drifting clumps (Freelancer style),
 	# some of them along the buoy line, so flying through the murk you pass real rock fields, not one rock a km
 	var clumps: Array = []
-	for k in Data.NEBULA_ROCK_CLUMPS:
+	for k in n_cl:
 		clumps.append((nd["center"] as Vector3) + Vector3(rng.randfn(0, 1), rng.randfn(0, 0.35), rng.randfn(0, 1)).normalized() * rng.randf_range(r * 0.05, r * 0.6))
 	var cr: float = minf(r * 0.12, Data.NEBULA_ROCK_CLUMP_R)
-	for i in Data.NEBULA_ROCKS:
+	for i in n_rk:
 		var p: Vector3 = (clumps[i % clumps.size()] as Vector3) + Vector3(rng.randfn(0, 1), rng.randfn(0, 0.45), rng.randfn(0, 1)) * cr * 0.5
 		var rr := lerpf(Data.NEBULA_ROCK_SIZE[0], Data.NEBULA_ROCK_SIZE[1], pow(rng.randf(), 2.0))
 		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled(Vector3.ONE * rr), p))
@@ -6771,7 +6773,7 @@ func _nebula_rocks(holder: Node3D, nd: Dictionary, rng: RandomNumberGenerator) -
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(mi)
-	nd["rocks_n"] = Data.NEBULA_ROCKS
+	nd["rocks_n"] = n_rk
 
 ## v1.9z: the weather round the ship inside a cloud: snow flakes drifting, rain streaks (longer the faster you fly),
 ## dust in a rock field. One batch; each flake is kept within NEBULA_WX_RANGE of the ship.

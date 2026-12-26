@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.576"
+const VERSION := "v13.577"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const STREAM_DOOR_STEPS := 2   # v13.539: 2 (owner: "the floor kept loading" as you walked: one door was too tight)   # v13.537: rooms drawn = yours + the rooms this many doors away (the rest are behind walls)
@@ -91,13 +91,16 @@ const SYSTEM_LAYOUT := {
 			"desc": "Unity's west corner station by Haven: ice haulers, a repair dock and a quiet bar for new pilots."}],
 		"gates": {"vega": [6.2, 1.9], "veranthos": [5.6, 9.0]},
 		"clouds": [
+			# v13.577 (owner: "small little nebula cloud in this section when it can be put into a bigger blank area somewhere else, and expand it ...
+			# an asteroid field inside one too"): Ion Shoals (was 44 km inside Frost Veil) is the east side's rock field, 200 km;
+			# Ash Wisps (was 48 km, half off the west edge) fills the west gap, 150 km; Crossing Rocks (was 32 km) the south-west corner, 150 km.
 			{"name": "Outer Drift", "at": [8.5, 9.4], "y": -125000.0, "radius": 156000.0, "weather": "rocks", "color": Color(0.62, 0.58, 0.55)},   # v13.143 (owner): moved to H9, 6x bigger, sunk well below the travel plane
-			{"name": "Ash Wisps", "at": [1.0, 8.4], "radius": 24000.0, "weather": "storm", "color": Color(0.5, 0.45, 0.75)},
+			{"name": "Ash Wisps", "at": [1.9, 5.4], "radius": 75000.0, "weather": "storm", "color": Color(0.5, 0.45, 0.75)},
 			{"name": "Liberty Haze", "at": [7.4, 8.6], "radius": 22000.0, "weather": "storm", "color": Color(0.35, 0.6, 0.95)},
 			{"name": "North Veil", "at": [4.9, 2.4], "radius": 30000.0, "weather": "storm", "color": Color(0.6, 0.35, 0.9)},   # v11.94: north of mid
-			{"name": "Ion Shoals", "at": [9.0, 2.0], "radius": 22000.0, "weather": "rocks", "color": Color(0.55, 0.6, 0.7)},
+			{"name": "Ion Shoals", "at": [9.3, 4.8], "radius": 100000.0, "weather": "rocks", "color": Color(0.55, 0.6, 0.7)},
 			{"name": "Lantern Cloud", "at": [4.6, 6.9], "radius": 20000.0, "weather": "storm", "color": Color(0.95, 0.7, 0.4)},
-			{"name": "Crossing Rocks", "at": [4.9, 8.6], "radius": 16000.0, "weather": "rocks", "color": Color(0.6, 0.52, 0.45)},
+			{"name": "Crossing Rocks", "at": [2.9, 10.2], "radius": 75000.0, "weather": "rocks", "color": Color(0.6, 0.52, 0.45)},
 			{"name": "Frost Veil", "at": [8.5, 1.5], "radius": 100000.0, "weather": "storm", "color": Color(0.45, 0.7, 0.95), "disturbance": true},   # v13.236 (owner: "put that cloud at 8.5 to 1.5 and scale it up to the size of 2 tiles"; was at [2.6, 4.5], 70 km). v12.6 (owner: "4B is good, put a big cloud there"): the disturbance hides here, well away from Haven Station
 		],
 		"junctions": {"North Choke Point": [6.9, 4.7], "Liberty Crossing": [6.6, 7.7]},
@@ -1547,7 +1550,7 @@ const CONVOY_WAVE_SHIPS := [3, 4]               # ships in each ambush (the seco
 # sand or dirt. Zero gravity: broken blocks drift off, and anything floating past the field's invisible sphere is gone.
 const ASTEROIDS_BLOCK := true
 const FIELD_ROCKS := 900               # v10.4: more for the bigger fields. v9.0: scenery rocks drawn through a whole field (3 batches; fixed, however big the field)
-const FIELD_ROCK_SIZE := [14.0, 260.0]   # their size range (m), most small
+const FIELD_ROCK_SIZE := [22.0, 420.0]   # their size range (m), most small. v13.577 (owner): bigger, was 14-260
 const FIELD_THICK := 0.12               # how thick the field is (share of its radius, up and down)
 const FIELD_OFF_PLANE := Vector2(0.35, 0.6)   # v13.364 (owner: "offset ... so nothing sits evenly on the horizon"): an asteroid field's middle sits this share of its radius up or down
 const SUN_BELOW_SOME := true           # v13.364: half the stars sit below the travel plane instead of above (as far, so warp still never hits one)
@@ -1793,7 +1796,8 @@ const NEBULA_WX_RANGE := 80.0
 const NEBULA_ROCKS := 140            # rocks in a rock-field cloud and in every main cloud (v10.4: 26 -> 140, in clumps)
 const NEBULA_ROCK_CLUMPS := 5        # v10.4: they gather in this many clumps ...
 const NEBULA_ROCK_CLUMP_R := 3500.0  # ... about this wide (m)
-const NEBULA_ROCK_SIZE := [8.0, 90.0]   # their size range (m), most small (was 6-34)
+const NEBULA_ROCK_SIZE := [14.0, 220.0]   # their size range (m), most small. v13.577 (owner: "grow the asteroids ... the size doesn't cost"): was 8-90
+const NEBULA_ROCK_CLUMP_PER := 14000.0   # v13.577: a big rock cloud gets one clump per this much radius (m), 5 at least, 14 at most, each with its own share of rocks
 const NEBULA_STORM_FLASH := [0.8, 2.6]
 const DETOUR_PAD := 500.0   # v11.91: m the autopilot keeps round a station in its way
 const GATE_GROW := 2.0   # v11.89 (owner): jump, warp and rift gates 2x
