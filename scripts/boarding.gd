@@ -288,7 +288,7 @@ static func open_joint(d: Dictionary) -> bool:
 ## moment its job is taken so they are down by the time you dock
 static func interior_packs(id: String) -> Array:
 	var out: Array = [PilotRig.PACK, "mechs", "crowd3d", "props_tripo"]   # (v13.574: + the door devices)
-	if id.begins_with("imperium_capital"): out = ["imp2_main", "imp2_lower", "imp2_upper", "imp2_lower2", "imp2_upper2"] + out
+	# (v13.585: the Imperium capital is built from the room library now, tools/shipgen: no traced room models to fetch)
 	return out
 
 ## v13.536 (owner: "you can get the map data like Metroid: you go to a certain room and download the map"): one MAP
