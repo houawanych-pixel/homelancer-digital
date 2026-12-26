@@ -6370,11 +6370,80 @@ static func nebulae_of(id: String, s: Dictionary) -> Array:
 			out.append({"name": "", "center": bc, "radius": bcr, "color": bcol, "main": false, "belt": true})
 			break
 	if SystemBuilder.is_void(id, s): _void_clouds(id, s, out, avoid)
+	if off_lanes_on: _clouds_off_lanes(id, s, out, avoid)
 	for i in out.size():   # v1.9z: each cloud's own weather (the same every visit)
 		if out[i].has("weather"): continue   # (v11.65: a layout cloud keeps its own)
 		var wl: Array = Data.NEBULA_WEATHERS if not s.has("lane_plan") else Data.NEBULA_WEATHERS.filter(func(w): return w != "rocks")   # v11.69: in a hand-laid system only the planned rock field has rocks off the main cloud (the lanes keep clear of asteroids)
 		out[i]["weather"] = wl[absi(hash(id + "_wx%d" % i)) % wl.size()]
 	return out
+
+## v13.584 (owner: "we don't want to have nebula clouds in the center of trade lanes, because nebula clouds can have
+## things in there ... move them to further areas, even outside closer to the borders if possible"): the straight runs
+## of a system's trade lanes (station, worlds, gates, choke points), for keeping clouds off them.
+static func lane_segs_of(s: Dictionary) -> Array:
+	if SystemBuilder.is_enemy_space(s) or bool(s.get("open", false)): return []
+	if s.has("lane_plan"): return SystemBuilder.layout_segments(s)
+	var pts: Array = [s["station"]["pos"], s["planet"]["pos"]]
+	for g in s.get("gates", []): pts.append(g["pos"])
+	var out: Array = []
+	for e in SystemBuilder.lane_tree(pts): out.append([pts[e[0]], pts[e[1]]])
+	return out
+
+static func seg_dist_xz(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var p2 := Vector2(p.x, p.z)
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var ab := b2 - a2
+	var t := 0.0 if ab.length_squared() < 1.0 else clampf((p2 - a2).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p2.distance_to(a2 + ab * t)
+
+static func lane_clear_xz(c: Vector3, segs: Array) -> float:   # how far a point is from the nearest lane (flat)
+	var d := 1e12
+	for sg in segs: d = minf(d, seg_dist_xz(c, sg[0], sg[1]))
+	return d
+
+## Every cloud that reaches a trade lane is moved to open space, as far from the lanes as the system allows (out toward
+## the border squares, where only clouds may sit), clear of the stations, worlds, gates and the other clouds; when no
+## spot is big enough it shrinks a step at a time. A warp or rift gate's own cloud stays (the gate hides in it by the
+## owner's rule, and a lane ends at that gate), and so does the haze over the asteroid belt. Same result every visit.
+static var off_lanes_on := true
+static func _clouds_off_lanes(id: String, s: Dictionary, out: Array, avoid: Array) -> void:
+	var segs := lane_segs_of(s)
+	if segs.is_empty(): return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id + "_off_lanes")
+	var lim: float = Data.SPACE_EDGE * Data.NEBULA_OFF_LANE_EDGE
+	for nd in out:
+		if bool(nd.get("backdrop", false)) or nd.has("gate") or bool(nd.get("belt", false)): continue
+		var r: float = float(nd["radius"])
+		if lane_clear_xz(nd["center"], segs) >= r + Data.NEBULA_LANE_GAP: continue
+		var y: float = (nd["center"] as Vector3).y
+		var placed := false
+		for shrink in Data.NEBULA_OFF_LANE_SHRINKS:
+			var best := Vector3.INF
+			var best_d := -1.0
+			for t in Data.NEBULA_OFF_LANE_TRIES:
+				var c := Vector3(rng.randf_range(-lim, lim), y, rng.randf_range(-lim, lim))
+				var d := lane_clear_xz(c, segs)
+				if d < r + Data.NEBULA_LANE_GAP or d <= best_d: continue
+				var ok := true
+				for av in avoid:
+					if Vector2(c.x - av[0].x, c.z - av[0].z).length() < r * 0.7 + float(av[1]): ok = false
+				if not ok: continue
+				for o2 in out:
+					if o2 == nd or bool(o2.get("backdrop", false)): continue
+					if Vector2(c.x - o2["center"].x, c.z - o2["center"].z).length() < (r + float(o2["radius"])) * Data.NEBULA_OFF_LANE_APART: ok = false
+				if not ok: continue
+				best = c
+				best_d = d
+			if best != Vector3.INF:
+				nd["center"] = best
+				nd["radius"] = r
+				nd["moved_off_lane"] = true
+				placed = true
+				break
+			r *= Data.NEBULA_OFF_LANE_SHRINK
+		if not placed: nd["on_lane"] = true   # (nowhere to go: left where it was, and counted by the check)
 
 ## v13.361 (owner: the void systems need a lot more asteroid fields and nebula clouds, three times bigger): every cloud x3
 ## (the backdrops already huge), then Data.VOID_MORE_STORMS storms and VOID_MORE_ROCKS rock fields in the open. Rocks sit

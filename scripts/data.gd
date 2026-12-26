@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.583"
+const VERSION := "v13.584"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -1763,6 +1763,13 @@ const NEBULA_SIZE := 165.0            # v10.4 (owner: "Freelancer clouds were hu
 const BELT_CLOUD_OFF := 0.55         # v10.4: the field's cloud sits this share of the field's radius off its middle ...
 const BELT_CLOUD_SIZE := 0.75        # ... and is this share of the field's radius
 const NEBULA_STATION_GAP := 8000.0   # v10.4: the main station stays this far outside its system's (bigger) cloud
+## v13.584 (owner: no nebula clouds in the path of trade lanes; move them to open areas, out toward the borders)
+const NEBULA_LANE_GAP := 12000.0       # a cloud's edge stays this far (m) from every trade lane
+const NEBULA_OFF_LANE_EDGE := 0.93     # a moved cloud's middle may sit out to this share of the tile's half width
+const NEBULA_OFF_LANE_TRIES := 220     # spots tried per size; the one furthest from the lanes wins
+const NEBULA_OFF_LANE_SHRINKS := 6     # sizes tried, each NEBULA_OFF_LANE_SHRINK of the last, when no spot is big enough
+const NEBULA_OFF_LANE_SHRINK := 0.8
+const NEBULA_OFF_LANE_APART := 0.75    # moved clouds keep this share of their two radii apart from the others
 const NEBULA_EXTRA := 5               # extra unnamed clouds in every system, other sizes and colours
 const NEBULA_EXTRA_RADIUS := [45000.0, 90000.0]   # v11.97 (owner): bigger. was [32000, 70000];   # v10.4: ~2.5x. v9.1: 1,000 km systems (v8.9: 9-22 km; was 700-1600)
 const NEBULA_GATE_RADIUS := [18000.0, 30000.0]   # v10.4: 2x. the cloud a gate hides in (Freelancer: gates in the clouds); one of the extras (v9.0: was 850-1300)

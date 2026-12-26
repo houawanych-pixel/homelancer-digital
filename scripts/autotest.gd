@@ -10166,6 +10166,37 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_CLOUDLANES"):   # v13.584 (owner: no nebula clouds in the path of trade lanes, in any system)
+		var tot := {"before": 0, "after": 0, "moved": 0, "stuck": 0, "clouds": 0, "systems": 0, "shrunk": 0}
+		var worst: Array = []
+		for sid in Data.SYSTEMS:
+			var sy: Dictionary = Data.SYSTEMS[sid]
+			var segs: Array = SpaceSystem.lane_segs_of(sy)
+			if segs.is_empty(): continue
+			tot["systems"] += 1
+			var free := func(c: Dictionary) -> bool: return not bool(c.get("backdrop", false)) and not c.has("gate") and not bool(c.get("belt", false))
+			SpaceSystem.off_lanes_on = false
+			var was: Array = SpaceSystem.nebulae_of(str(sid), sy).filter(free)
+			SpaceSystem.off_lanes_on = true
+			var now: Array = SpaceSystem.nebulae_of(str(sid), sy).filter(free)
+			var again: Array = SpaceSystem.nebulae_of(str(sid), sy).filter(free)
+			for c in was: if SpaceSystem.lane_clear_xz(c["center"], segs) < float(c["radius"]): tot["before"] += 1
+			for i in now.size():
+				var c: Dictionary = now[i]
+				tot["clouds"] += 1
+				if (c["center"] as Vector3) != (again[i]["center"] as Vector3): worst.append("%s: not the same twice" % sid)
+				if bool(c.get("moved_off_lane", false)):
+					tot["moved"] += 1
+					if float(c["radius"]) < float(was[i]["radius"]) - 1.0: tot["shrunk"] += 1
+				if bool(c.get("on_lane", false)): tot["stuck"] += 1
+				if SpaceSystem.lane_clear_xz(c["center"], segs) < float(c["radius"]):
+					tot["after"] += 1
+					worst.append("%s: %s r %d km, %d km from a lane" % [sid, str(c.get("name", "")), int(float(c["radius"]) / 1000.0), int(SpaceSystem.lane_clear_xz(c["center"], segs) / 1000.0)])
+				if absf(c["center"].x) > Data.SPACE_EDGE or absf(c["center"].z) > Data.SPACE_EDGE: worst.append("%s: cloud outside the tile" % sid)
+		print("CLOUDLANES ", tot, " ", worst.slice(0, 12))
+		_check("v13.584: no free cloud lies on a trade lane in any system with lanes (%d systems, %d clouds; %d were on a lane, %d moved, %d of those made smaller)" % [tot["systems"], tot["clouds"], tot["before"], tot["moved"], tot["shrunk"]], tot["after"] == 0 and tot["stuck"] == 0 and worst.is_empty() and tot["before"] > 0, str(worst.slice(0, 6)))
+		get_tree().quit()
+		return
 	if _flag("HL_LANES2"):   # v13.364 (owner: lanes round asteroid fields, worlds and the star in every allied / rival system; clouds, the star and fields off the plane)
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
