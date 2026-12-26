@@ -74,6 +74,7 @@ static func messages(id: String, text: String, ctx: Dictionary) -> Array:
 	var p := Brain.payload(id, text, ctx)
 	var sys := "You are %s, %s, in the space game Homelancer. %s\nYou are talking with the pilot (the player). How you feel about them: %s. What you remember: %s. Where things stand: %s.\n%s Never mention being an AI or a game. Keep it under 40 words." % [
 		p["name"], p["role"], p["persona"], p["feeling"], JSON.stringify(p["memory"]), JSON.stringify(p["context"]), p["rules"]]
+	if id == "assistant": sys += "\n" + Data.GAME_GUIDE   # v13.580 (owner: "she knows about the game ... I can ask, she can answer")
 	var msgs: Array = [{"role": "system", "content": sys}]
 	for h in Brain.history(id): msgs.append(h)
 	msgs.append({"role": "user", "content": text})

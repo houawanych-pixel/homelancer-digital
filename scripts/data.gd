@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.579"
+const VERSION := "v13.580"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -471,7 +471,7 @@ static func ts(size: int) -> int:
 # The guide is Kim, the owner's tech officer ("tutor" in CHARACTERS; faces tutor_normal / smile / serious / sad).
 # Each lesson can have an acted clip (owner's videos, numbered 1-10): assets/tutor/tutor_<n>.ogv, its own pack
 # "tutor_<n>". With the clip ready it plays in her comms portrait with its own voice; without it the line is spoken.
-## v12.61 (owner: "Evee can give you tips until you know them, and then she doesn't tell you them anymore"): each tip
+## v12.61 (owner: "Aurora can give you tips until you know them, and then she doesn't tell you them anymore"): each tip
 ## comes up when it fits (where says when) until you've done the thing once (GS.learn_tip); TIPS on the START menu
 ## switches them off.
 const EVEE_TIPS := {
@@ -1897,7 +1897,7 @@ const VOICE_POOL := {
 # one spot in the 360 room, so she moves when you look round. Tap her to talk; the brain answers (Echo Vision's later).
 const ASST_YAW := 0.188         # where she stands along the room loop (the front view's middle)
 const ASST_HEIGHT := 0.65       # her height as a share of the screen
-const EVEE_VS_MECH := 0.27      # v5.1 (owner): Evee beside a mech reaches a little under its knee
+const EVEE_VS_MECH := 0.27      # v5.1 (owner): Aurora beside a mech reaches a little under its knee
 const CALL_FOLD_AFTER := 9.0   # v5.6: s before a greeting folds to its tab
 const CALL_FACE := 170.0       # v5.5 (owner): a caller's face is this big everywhere (flight comms and the talk box)
 const MAP_CELLS := 10           # v10.3 (owner): 10 x 10, columns A-J, rows 1-10, 100 km a square. v9.0 (owner, Freelancer): the system map is an 8 x 8 grid, columns A-H, rows 1-8
@@ -1926,14 +1926,14 @@ const ROOM_SND_SEAM := 0.5     # v11.9 (owner): each of the two at a join (was 0
 const ROOM_SND_GONE := 0.25    # v13.142 (owner): a room part is silent once it is 90 degrees (a quarter turn) off your view
 const ROOM_SND_DUCK := 1.0 / 3.0   # v13.142 (owner): while someone speaks the room plays at this share (75% facing it -> 25%); never 100%
 const HUB_MUSIC := 0.1         # v5.9 (owner): the faction's music under the hub, at 10%
-const CALL_VOICE_DB := 0.0     # v5.9 (owner): calls (Evee, the station's people) at 100%
-## v13.340 (owner: "I tap Evee on my phone and call her; I ask her to come, she answers 'All right, I'll be there right
+const CALL_VOICE_DB := 0.0     # v5.9 (owner): calls (Aurora, the station's people) at 100%
+## v13.340 (owner: "I tap Aurora on my phone and call her; I ask her to come, she answers 'All right, I'll be there right
 ## away', hangs up, and walks over"). Until then she is only on your phone.
 const EVEE_QUARTERS_X := 0.6        # v13.572: where across the screen (0..1) she stands in MY QUARTERS
-const EVEE_IN_QUARTERS := true   # v13.572 (owner): Evee stands in MY QUARTERS with you from the start; tap her to talk
+const EVEE_IN_QUARTERS := true   # v13.572 (owner): Aurora stands in MY QUARTERS with you from the start; tap her to talk
 ## v13.572: what she says when you tap her there (ready-made lines until her brain is in), in this order, round again
 const EVEE_GUIDE := [
-	"Hi, pilot. It's Evee. Tap me any time and I'll tell you what to do next.",
+	"Hi, pilot. It's Aurora. Tap me any time and I'll tell you what to do next.",
 	"First, pick up work: open HUB, then the Mission Board. Take a job and it shows on your map.",
 	"Check your gear before you go: HANGAR for your ship, your mech and your weapons.",
 	"Low on repair kits or ammo? SUPPLIES has both.",
@@ -1953,6 +1953,15 @@ const EVEE_STEP_BOB := 7.0      # px up and down a step
 ## relay (myechovision worker/brain-proxy.js, the one Chronicle Clash's village chat uses). It holds the model key;
 ## the game sends no key. The relay must list this game's site in its ALLOW setting. Off or unreachable = the rule
 ## engine answers.
+# v13.580 (owner: Aurora "knows about the game ... she won't tell you about the code, but she'll tell you things about
+# the game"): what she is told about how things work, added to her brain's instructions. Keep it true to the build.
+const GAME_GUIDE := """What you know and may explain, using the names on the pilot's screens (never talk about code, files or how the game was made):
+STATION: the top tabs are HUB, LOUNGE, HANGAR, SUPPLIES and PILOT. Jobs are on the Mission Board in the HUB. HANGAR is where the ship and mech are equipped, repaired and rearmed. PILOT holds MY QUARTERS (set the home point, contacts, standing with each faction) and FACTION. The green LAUNCH button takes off.
+FLYING: the left stick moves, the right stick looks. GO TO or the map sets a course. TRANSFORM changes between ship and mech. GROUND turns walking on and off. JUMP and RUN move the mech faster. FIRE, MISSILE, MINE and NUKE are the weapons. SUPER is the special: it fills as you fight, and indoors it only strikes enemies you can see. SHIELD, SHIELD REPAIR and HULL REPAIR keep you alive. CLOAK hides you but takes weapons offline. COCKPIT switches the view. TRACTOR pulls in loot and pods. CUTTER cuts and mines.
+SPACE: each system is a 10 by 10 map of squares A to J and 1 to 10. Trade lanes join the stations, planets and gates. Nebula clouds hide things; rock fields inside them damage ships. Jump and warp gates lead to other systems.
+BOARDING A SHIP: fly into its hangar bay. Doors need key cards: yellow, then orange, then red (stations add purple). Guards and officers carry them: defeat the one holding a card to take it. Each locked door has a scanner box framed in the colour of the card it needs; stand next to it and it shows green for granted or red for denied. Big doors are for the mech; small pilot doors are too low, so press EJECT and go in on foot. Lifts change decks. The line at the top of the screen names the room, the objective and the card still needed. The ship map (MAP) shows rooms seen so far; tap a room to set a waypoint. After the objective, get back to the bay you came in by.
+MECHS: new mech frames are sold only at the mech dealers of certain systems; the dealer page says where each one is sold. An owned mech can be worn anywhere.
+If you do not know something, say you are not sure rather than guess."""
 const AI_BRAIN_ON := true
 const AI_BRAIN_URL := "https://echo-brain.houawan-ych.workers.dev"
 const AI_BRAIN_MODEL := "openai/gpt-oss-120b"
@@ -1961,10 +1970,10 @@ const AI_BRAIN_MAX_TOKENS := 500    # (a thinking model: room to think, then one
 const ASST_TOP := 70.0         # v5.7 (owner): her head comes up to just under the menu bar
 const ASST_SCREEN_X := 0.42    # where she stands on arrival (v8.5: left of the right-hand panel)
 const ASST_KEY := Color(0.08, 0.75, 0.1)   # the green to remove
-# v11.14 (owner): a faction's crew stand in its station rooms like Evee (scripts/crew.gd). Clips in
+# v11.14 (owner): a faction's crew stand in its station rooms like Aurora (scripts/crew.gd). Clips in
 # assets/crew/<faction>/<file>_{idle,talk,walk_fwd,walk_side}.ogv (magenta screen), <file>_greet.mp3, <file>_face.png.
 # home = their own room; also = the rooms they visit in turn (they move every CREW_VISIT_S seconds).
-## v13.341 (owner: "the Fixer in the lounge: an existing character who walks toward the camera like Evee; you pay him,
+## v13.341 (owner: "the Fixer in the lounge: an existing character who walks toward the camera like Aurora; you pay him,
 ## your standing resets, that faction's missions come back"): Garrick's clips play him, in every station's lounge.
 const FIXER_IN_LOUNGE := true
 const FIXER_SCALE := 1.15         # v13.343 (owner: "a little more whole scale"): his height against the room's standing people
@@ -2037,9 +2046,9 @@ const WEAPON_SET_2 := false   # v14.1 (owner: "get rid of the 2nd weapon set"): 
 const BAY_SLOT_ZOOM := 2.3     # v13.97 (owner: Armored Core): how far the hangar camera zooms in on a picked slot
 const ROOM_WASH := 0.12         # a light dark wash so the panels read
 const BOARD_DRAG_START := 12.0   # v11.3: px a finger moves on a board list before it scrolls instead of tapping
-const ROOM_SEAM_PICK := {"unity_main_hub": 0.8363}   # v11.6 (owner): the seam Evee covers, picked by eye (the woman cut in two); other rooms use room_seams.gd's worst
+const ROOM_SEAM_PICK := {"unity_main_hub": 0.8363}   # v11.6 (owner): the seam Aurora covers, picked by eye (the woman cut in two); other rooms use room_seams.gd's worst
 const HUB_BOARD_ASPECT := 1.5   # v11.4 (owner): the MISSION BOARD is a big landscape window, 3 wide for 2 tall
-const ASST_ROOM_STAND := {"pilots_lounge": [0.24, 0.93]}   # v11.4 (owner): rooms where everyone sits: Evee's head and feet lines (share of the room picture's height)
+const ASST_ROOM_STAND := {"pilots_lounge": [0.24, 0.93]}   # v11.4 (owner): rooms where everyone sits: Aurora's head and feet lines (share of the room picture's height)
 ## v13.338 (owner: "one universal layout: the work device on the left, phone size or maximised to a tablet; my phone
 ## on the right; credits and LAUNCH always in the same place"): every page in the one device.
 const HUB_DEVICES := true
@@ -3631,7 +3640,7 @@ const SYSTEM_LINKS := [["solara", "vega"]]
 # Radio contacts. "face" = portrait set in assets/portraits/<face>_<expression>.png (normal, serious, angry, sad, smile);
 # "voice" = mumble pitch (higher = lighter voice). A line may start with [expression] to pick the face for that line.
 const CHARACTERS := {
-	"assistant": {"name": "Evee", "role": "Your companion (aboard)", "color": Color(0.55, 0.85, 1.0),   # v5.0 (owner): rides in your ship; no "system" = reachable anywhere
+	"assistant": {"name": "Aurora", "role": "Your companion (aboard)", "color": Color(0.55, 0.85, 1.0),   # v5.0 (owner): rides in your ship; no "system" = reachable anywhere
 		"face": "evee", "voice": 1.3, "female": true,
 		"lines": {"friendly": ["[smile]I'm right here, pilot. What do you need?"]}},
 	"tutor": {"name": "Kim", "role": "Tech Officer", "color": Color(0.4, 0.75, 1.0),   # v1.7r: the owner's tutorial guide (name to come); no "system" = reachable anywhere
@@ -3755,7 +3764,7 @@ const RECALL_CLIMB := 30.0      # m/s up and down
 const PARK_LAND_SIDE := 12.0    # m beside you it lands (inside ENTER_REACH)
 const PARK_BEAM_H := 400.0      # m: the beam over your parked ship / mech while you're on foot
 const PARK_BEAM_COLOR := Color(0.35, 0.85, 1.0)
-const PARK_TELL_AT := [150.0, 400.0, 1000.0, 2500.0]   # m: Evee says how far your ship is as you pass each
+const PARK_TELL_AT := [150.0, 400.0, 1000.0, 2500.0]   # m: Aurora says how far your ship is as you pass each
 const PARK_TELL_RESET := 60.0   # m: back by it, she starts over
 const ESCAPE_CAM := [0.5, 0.84, 0.5, 6.0]   # v13.69 (owner): the breakout camera, in pilot heights: right of him, eye height, behind; it looks at the point this many heights ahead (the guns' aim)
 const ESCAPE_PILOT_H := PILOT_H # m: the breakout pilot (was 13, drawn at the mech's size; v13.279 owner: people-sized, a little smaller in the stations too)
@@ -3767,7 +3776,7 @@ const ESCAPE_CHASERS := 20
 const BREAKOUT_SHELL_SHOWN := false   # v12.49 (owner: "it was there just as a guide ... bulky, blocking the view"): the station model only shapes the layout
 const LANDING_FILM_MIN := 4.0   # v12.52: s the landing film runs at least ...
 const LANDING_FILM_MAX := 14.0  # ... and at most (while the ground under you is built)
-## v12.52: Evee's notes on a sector you've been to before (by biome key)
+## v12.52: Aurora's notes on a sector you've been to before (by biome key)
 const PLANET_HINTS := {
 	"ocean": "Mostly open water: land is scarce, watch your altitude.", "coast": "Coastline and city: friendly ground, good for a pad.",
 	"canyon": "Deep red canyons: tight walls, easy to clip a wing.", "forest": "It's lush: dense forest, plenty of cover, trees burn.",

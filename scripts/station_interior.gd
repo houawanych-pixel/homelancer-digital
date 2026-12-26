@@ -655,7 +655,7 @@ func _physics_process(dt: float) -> void:
 
 # ---------------------------------------------------------------- v13.169 the cards (the five-deck plans)
 ## Owner: "do the card locks ... tap the computer screen or step on the pressure pad to enter the password ... moving
-## off takes you off the menu ... a wrong one tells you ... when you get the keys Evee says good job". A plan from
+## off takes you off the menu ... a wrong one tells you ... when you get the keys Aurora says good job". A plan from
 ## tools/trace/station_to_int.py (it has a "chain") has card doors: YELLOW 1, ORANGE 2, RED 3, PURPLE 4. A card lies in
 ## its room (walk in: it's yours); a higher card opens the lower doors too. Every card door has a floor pad and a
 ## computer beside it on the way side: stand on the pad, or tap the computer and walk up to it, and the keypad comes up.
@@ -677,7 +677,7 @@ var _toast: Label
 var _toast_t := 0.0
 var _evee: PanelContainer
 var _evee_t := 0.0
-var evee_said: Array = []    # (tests) what Evee said
+var evee_said: Array = []    # (tests) what Aurora said
 
 func carded() -> bool: return data.has("chain")
 func _gkey(g: Dictionary) -> String: return "%d_%.1f_%.1f" % [int(g["level"]), (g["pos"] as Vector3).x, (g["pos"] as Vector3).z]
@@ -784,12 +784,12 @@ func toast(t: String, sec := 2.0) -> void:
 	_toast.visible = true
 	_toast_t = sec
 
-## Evee, on the comms (her face and the line), for a few seconds.
+## Aurora, on the comms (her face and the line), for a few seconds.
 func evee(line: String) -> void:
 	evee_said.append(line)
 	if not is_instance_valid(_evee):
 		_evee = PanelContainer.new()
-		_evee.name = "Evee"
+		_evee.name = "Aurora"
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.02, 0.06, 0.1, 0.9)
 		sb.border_color = Color(1.0, 0.82, 0.25)
@@ -814,7 +814,7 @@ func evee(line: String) -> void:
 		hb.add_child(lb)
 		_evee.position = Vector2(20, 90)
 		add_child(_evee)
-	(_evee.find_child("Line", true, false) as Label).text = "EVEE: " + line
+	(_evee.find_child("Line", true, false) as Label).text = "AURORA: " + line
 	_evee.visible = true
 	_evee_t = 6.0
 

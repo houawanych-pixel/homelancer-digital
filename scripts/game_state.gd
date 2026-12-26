@@ -76,7 +76,7 @@ func see_sector(pid: String, t: int) -> void:
 	if not (t in a):
 		a.append(t)
 		planet_seen[pid] = a
-## v12.61: a tip learned: Evee won't give it again
+## v12.61: a tip learned: Aurora won't give it again
 func learn_tip(id: String) -> void:
 	if not (id in tips_known): tips_known.append(id)
 ## Mark every square within `r` of a point as seen. Returns true when something new was seen.
@@ -142,14 +142,14 @@ var death_streak := 0        # v13.526: times you went down in a row (a docking 
 var rep := {}                # v1.4r: reputation, one number per rival pair (Factions.axis_key -> -200..200); empty = everyone at their base
 var cast := {}               # v1.4r: named characters' state: character_id -> {alive, current_system, custody}
 var mine_kind := "blast"         # v1.5x: which mine you drop: "blast" or "magnetic" (switched at the Equipment screen)
-var planet_visits := {}     # v12.52: planet id -> landings (Evee's briefing; a fresh world each time)
+var planet_visits := {}     # v12.52: planet id -> landings (Aurora's briefing; a fresh world each time)
 var respawn := {}           # v12.60: the last dock: {sys, id, surface, planet, tile}; you're towed back there when you die
 var respawn_prev := {}      # v12.61: the home point before the last one (when the last turns hostile, you go here)
 var home_pinned := false    # v12.61: SET HOME POINT in your quarters pins it (docks no longer move it)
 var planet_seen := {}       # v12.61: planet id -> sectors (tile numbers) you have flown over (the planet map's fog)
 var atlases: Array = []     # v12.61: planets whose atlas you bought (their whole map is charted)
-var tips_on := true         # v12.61: Evee's tips (until you know them)
-var tips_known: Array = []  # v12.61: tips you have shown you know (Evee stops giving them)
+var tips_on := true         # v12.61: Aurora's tips (until you know them)
+var tips_known: Array = []  # v12.61: tips you have shown you know (Aurora stops giving them)
 var loadouts := {}          # v12.67: frame ("mech" / "ship") -> its loadout (see Loadout): weapon sets, armor parts
 var loadout_presets: Array = []   # v12.67: saved loadouts (text)
 var weapon_state := {}      # v12.67: weapon id -> {ammo, heat, locked} (kept across swaps)

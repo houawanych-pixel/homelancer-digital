@@ -2,7 +2,7 @@ class_name Breakout
 extends Control
 ## v9.2 (owner): the hub lockdown. Dock where your standing is HOSTILE or worse and the alarm goes off: the station's
 ## people hunt you through the hub and you are locked out of launching until you fight your way to the hangar.
-## Evee is not with you here.
+## Aurora is not with you here.
 ##
 ## v9.6 (owner's rules for the mini game):
 ## - No cover. Every guard wears a FORCE FIELD; it only drops while they fire (the aim and the shot), so that is when

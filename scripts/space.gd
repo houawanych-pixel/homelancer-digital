@@ -1424,7 +1424,7 @@ func _tile_wild_capital(force := false) -> Dictionary:
 	for f in spawn_mission_group(Vector3(x, _ground(x, z) + 450.0, z), fac, 6, Data.PATROL_MAX_SLOT, "", -8):
 		f["aggro"] = true
 		f["provoked"] = true
-	message.emit("Evee: \"A %s battleship's holding over this sector. Strip its shield and we can board it.\"" % fac)
+	message.emit("Aurora: \"A %s battleship's holding over this sector. Strip its shield and we can board it.\"" % fac)
 	return e
 
 ## a patrol under fire calls for backup (once per sector): it arrives a few seconds later
@@ -2851,7 +2851,7 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 		root.add_child(bc)
 		bc.global_position = tp + Vector3(0, 15.0, 0)
 		fl["beacon"] = bc
-		bc.visible = false   # v13.130 (owner: "the player has to figure it out"): shown only when Evee marks it
+		bc.visible = false   # v13.130 (owner: "the player has to figure it out"): shown only when Aurora marks it
 	var _t2 := Time.get_ticks_msec()
 	if Boarding.STACKED:
 		_fleet_decks(root)
@@ -3224,9 +3224,9 @@ func _fleet_card(k: int, at: Vector3) -> void:
 	message.emit("%s CARD TAKEN: the %s doors open for you now." % [ShipInterior.KEY_NAME[k], ShipInterior.KEY_NAME[k].to_lower()])
 	hail_face = "evee"
 	var nxt := fleet_route()   # v13.185 (owner: "when you complete the task she gives a small reminder of what to do next")
-	hail.emit("Evee", evee_card_line(k) + ((" Next: " + _evee_step_line(nxt[0])) if not nxt.is_empty() else ""), false)   # v13.169 (owner: "when you get the keys Evee could say good job")
+	hail.emit("Aurora", evee_card_line(k) + ((" Next: " + _evee_step_line(nxt[0])) if not nxt.is_empty() else ""), false)   # v13.169 (owner: "when you get the keys Aurora could say good job")
 
-## Evee when you get a card: "Good job! Now you've got the level 2 access key."
+## Aurora when you get a card: "Good job! Now you've got the level 2 access key."
 static func evee_card_line(k: int) -> String:
 	return "Good job! Now you've got the level %d access key, the %s card. The %s doors open for you." % [k, ShipInterior.KEY_NAME[k].to_lower(), ShipInterior.KEY_NAME[k].to_lower()]
 
@@ -3280,7 +3280,7 @@ func fleet_pick(key: String) -> String:
 	fleet_waypoint()
 	return "Waypoint: %s." % label.capitalize()
 
-## v13.130 (owner: "if you don't know where you're going, call Evee: she sets a waypoint ... once you complete that one
+## v13.130 (owner: "if you don't know where you're going, call Aurora: she sets a waypoint ... once you complete that one
 ## you call again and she directs you to the next"): the next step only, until you reach it.
 func fleet_waypoint() -> String:
 	if not board.has("fleet"): return ""
@@ -3295,10 +3295,10 @@ func fleet_waypoint() -> String:
 		(bc as Node3D).global_position = (steps[0]["at"] as Vector3) + Vector3(0, 15.0, 0)
 	var line: String = {"YELLOW CARD": "A guard's carrying the yellow card. I've marked him.", "ORANGE CARD": "The orange card's behind the yellow doors. Marked.",
 		"RED CARD": "Red card's with a guard behind the orange doors. Marked.", "WAY OUT": "That way's your way out. Move!"}.get(str(steps[0]["label"]), "There. That's your target. Marked on your map.")
-	return "Evee: \"%s\"" % _evee_step_line(steps[0])
+	return "Aurora: \"%s\"" % _evee_step_line(steps[0])
 
 ## v13.185 (owner: "a simple guide to where to go ... who is the keyholder ... a small reminder of what to do next"):
-## Evee's one line for a route step
+## Aurora's one line for a route step
 func _evee_step_line(st: Dictionary) -> String:
 	var lab := str(st["label"])
 	if st.has("deck"): return "Take the lift %s to the %s. I've marked it." % ["up" if bool(st.get("up", true)) else "down", str(st["deck"])]
@@ -3331,7 +3331,7 @@ func _fleet_tick(dt: float) -> void:
 	if not pk.is_empty() and Boarding.room_at(player.global_position) == str(pk["key"]):
 		fl.erase("pick")
 		message.emit("Arrived: %s." % str(pk["label"]).capitalize())
-	if bool(fl.get("wp_on", false)):   # v13.130: Evee's waypoint goes when you have got there (call her for the next)
+	if bool(fl.get("wp_on", false)):   # v13.130: Aurora's waypoint goes when you have got there (call her for the next)
 		var st := fleet_route()
 		if st.is_empty() or str(st[0]["label"]) != str(fl.get("wp_label", "")):
 			# v13.185 (owner): once she's guiding, she leads you on to the next point (the lift, the floor, the keyholder)
@@ -7978,14 +7978,14 @@ var parked: Node3D
 var parked_form := ""
 # ---------------------------------------------------------------- v13.299 (owner: "on foot outside, a marker to show
 # where my ship is so I can find it, and a way to call your ship so it flies to you, like an autopilot; same with the
-# mech. And Evee tells me how far I've left it"): CALL SHIP / CALL MECH flies the parked ship or mech to you (up to a
+# mech. And Aurora tells me how far I've left it"): CALL SHIP / CALL MECH flies the parked ship or mech to you (up to a
 # safe height, across, then down beside you), a beam stands over it while you're on foot (the HUD marks it too), and
-# Evee says how far away it is as you walk off.
+# Aurora says how far away it is as you walk off.
 var recall := ""          # "" | "up" | "fly" | "down"
 var parked_dy := 0.0      # its origin over the ground origin, as it was parked
 var recalls_done := 0     # (tests)
 var _park_beam: Node3D = null
-var _park_told := 0       # how many of Data.PARK_TELL_AT Evee has said
+var _park_told := 0       # how many of Data.PARK_TELL_AT Aurora has said
 var evee_park_lines: Array = []   # (tests)
 func call_ok() -> bool:
 	return on_foot and not driving and is_instance_valid(parked) and not fleet_mech() and not near_parked()
@@ -8005,7 +8005,7 @@ static func _dist_words(d: float) -> String:
 func _ground_origin(x: float, z: float, y_hint: float) -> float:
 	var bf := _block_field_at(x, z)
 	return (bf.ground_for(x, y_hint, z) if bf != null else _ground(x, z)) + 6.0
-## Each frame on foot: the beam over the parked ship / mech, Evee's distance calls, and the recall flight.
+## Each frame on foot: the beam over the parked ship / mech, Aurora's distance calls, and the recall flight.
 func _update_parked(dt: float) -> void:
 	var show := on_foot and is_instance_valid(parked) and not fleet_mech()
 	if not show:
@@ -8036,14 +8036,14 @@ func _update_parked(dt: float) -> void:
 		parked.get_parent().add_child(_park_beam)
 	_park_beam.global_position = parked.global_position
 	_park_beam.visible = recall == "" and parked_distance() > Data.ENTER_REACH * 2.0
-	# Evee: how far you've left it (each step further once; back by it and she starts over)
+	# Aurora: how far you've left it (each step further once; back by it and she starts over)
 	var d := parked_distance()
 	if d < Data.PARK_TELL_RESET: _park_told = 0
 	elif _park_told < Data.PARK_TELL_AT.size() and d > float(Data.PARK_TELL_AT[_park_told]) and recall == "":
 		var line := "Your %s is %s away now. Tap CALL %s and I'll fly it to you." % [parked_name(), _dist_words(float(Data.PARK_TELL_AT[_park_told])), parked_name().to_upper()]
 		_park_told += 1
 		evee_park_lines.append(line)
-		hail.emit("Evee", line, false)
+		hail.emit("Aurora", line, false)
 	if recall == "": return
 	var pp := parked.global_position
 	var me := player.global_position
@@ -8076,7 +8076,7 @@ func _update_parked(dt: float) -> void:
 				recalls_done += 1
 				_park_told = 0
 				Sfx.play("pickup", -6.0, 0.7)
-				hail.emit("Evee", "Your %s is here, pilot. Hop in: ENTER." % parked_name(), false)
+				hail.emit("Aurora", "Your %s is here, pilot. Hop in: ENTER." % parked_name(), false)
 	parked.global_position = pp
 	if int(time * 20.0) % 3 == 0: _spark_v(pp - Vector3(0, 2.0, 0), Vector3(0, -12.0, 0), Color(0.5, 0.85, 1.0), 2.5, 0.3)   # (thrusters)
 
@@ -13473,7 +13473,7 @@ var lights_on := 0
 func _reshow(root: Node3D) -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(root): return
-	var ms: Array = root.find_children("*", "GeometryInstance3D", true, false).filter(func(m): return (m as VisualInstance3D).visible)   # (v13.131: what was hidden stays hidden, e.g. Evee's waypoint)
+	var ms: Array = root.find_children("*", "GeometryInstance3D", true, false).filter(func(m): return (m as VisualInstance3D).visible)   # (v13.131: what was hidden stays hidden, e.g. Aurora's waypoint)
 	for m in ms: (m as VisualInstance3D).visible = false
 	await get_tree().process_frame
 	if not is_instance_valid(root): return
@@ -18546,7 +18546,7 @@ func _surface_update(_dt: float) -> void:
 	_update_regions()
 	_update_wildlife(_dt)
 	_update_city_life(_dt)   # v13.276
-	_update_parked(_dt)   # v13.299: the parked ship / mech: its beam, Evee, CALL
+	_update_parked(_dt)   # v13.299: the parked ship / mech: its beam, Aurora, CALL
 	var bfp := _block_field_at(p.x, p.z)
 	var on_blocks := bfp != null
 	var floor_y := (bfp.ground_for(p.x, p.y - 6.0, p.z) if on_blocks else _ground(p.x, p.z)) + 6.0   # v1.5y: tunnel floors

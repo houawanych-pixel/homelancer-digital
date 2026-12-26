@@ -23,7 +23,7 @@ var _seen_n := -1
 var adj := {}            # room key -> [neighbour keys] (rooms whose rects touch: walkable joins)
 var route_root: Node3D
 var _route_key := ""
-var lit := {}            # v13.138: the rooms Evee lights up (yellow) on the way to her waypoint
+var lit := {}            # v13.138: the rooms Aurora lights up (yellow) on the way to her waypoint
 var _state := ""
 var plan_mi: MeshInstance3D
 var _plan_shown := ""
@@ -407,7 +407,7 @@ func set_route(from: Vector3, steps: Array) -> void:
 	for i in steps.size():
 		var st: Dictionary = steps[i]
 		var pts := _path(at, st["at"])
-		for q in pts:   # v13.138 (owner: "ask Evee lights up the cubes in yellow"): the rooms on her way, lit yellow
+		for q in pts:   # v13.138 (owner: "ask Aurora lights up the cubes in yellow"): the rooms on her way, lit yellow
 			var rk := Boarding.room_at(q, 6.0)
 			if rk != "": lit2[rk] = true
 		for j in range(pts.size() - 1):   # (and the halls between them)

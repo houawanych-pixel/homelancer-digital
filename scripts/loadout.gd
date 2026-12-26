@@ -164,7 +164,7 @@ const PARTS := {
 		},
 	},
 	"pilot": {   # v12.68; v12.74 / v12.75 (owner's PILOT GEAR STORE + his armor sheets + "DYNAMIC PILOT EQUIPMENT CAMERA"):
-		# the pieces are drawn by PilotGear (look, col, acc); fit: any / male (Hovick) / female (Judy, Evee); desc: the store line
+		# the pieces are drawn by PilotGear (look, col, acc); fit: any / male (Hovick) / female (Judy, Aurora); desc: the store line
 		"helmet": {
 			"hm_none": {"name": "No Helmet", "look": "none", "price": 0, "desc": "Bare-headed: your face, your hair, no protection."},
 			"hm_flight": {"name": "Flight Helmet", "look": "flight", "armor": 4.0, "shield": 2.0, "weight": 1.5, "heat": 6.0, "col": Color(0.9, 0.92, 0.95), "acc": Color(0.3, 0.75, 1.0), "price": 3000, "desc": "Open-face pilot's helmet with a tinted visor and comm pods."},
@@ -221,7 +221,7 @@ static func part(frame: String, slot: String, id: String) -> Dictionary:
 ## v12.74: who the pilot is (the body the suits are cut for)
 const PILOT_BODIES := {"hovick": {"name": "Hovick", "sex": "male", "glb": "res://assets/pilot/hl_hova.glb", "head": "res://assets/pilot/hl_hova_head.glb", "body": "res://assets/pilot/hl_hova_body.glb", "suit": "White Flight Suit", "yaw": PI / 2},
 	"judy": {"name": "Judy", "sex": "female", "glb": "res://assets/pilot/hl_judy.glb", "head": "res://assets/pilot/hl_judy_head.glb", "body": "res://assets/pilot/hl_judy_body.glb", "suit": "Green Flight Suit", "yaw": PI},
-	"evee": {"name": "Evee", "sex": "female", "glb": "res://assets/pilot/hl_evee.glb", "head": "res://assets/pilot/hl_evee_head.glb", "body": "", "suit": ""}}   # (owner: "next Evee and Judy"; Evee's 3D model still to be made)
+	"evee": {"name": "Aurora", "sex": "female", "glb": "res://assets/pilot/hl_evee.glb", "head": "res://assets/pilot/hl_evee_head.glb", "body": "", "suit": ""}}   # (owner: "next Aurora and Judy"; Aurora's 3D model still to be made)
 ## v12.76 (owner: "maybe do head change, easier"): you are a HEAD (who you are) on a BODY SUIT (what you wear). The
 ## suits are headless bodies (the owner's armor sheets are drawn headless); the head sits on the neck. A Tripo suit
 ## model (AssetRegistry kind "suit") joins the list when it is in.

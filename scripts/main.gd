@@ -1207,7 +1207,7 @@ func _on_hud(id: String) -> void:
 			if fi < fd.size():
 				hud.fmap_view = str(fd[fi][1])
 				if hud.map3d != null: hud.map3d.pan = Vector3.ZERO
-		"pmap_call":   # v13.382 (owner: "the comms right there where you can call Evee, because she's the one that tells you where to go")
+		"pmap_call":   # v13.382 (owner: "the comms right there where you can call Aurora, because she's the one that tells you where to go")
 			if hud.on_call_evee(): hud.close_comms()
 			else: call_character("assistant")
 		"pmap_zin": hud.pmap_zoom = clampf(hud.pmap_zoom * 1.25, 0.6, Data.PLAN_MAP_ZOOM_MAX)
@@ -1217,9 +1217,9 @@ func _on_hud(id: String) -> void:
 			hud.pmap_yaw = 0.0
 			if hud.map3d != null: hud.map3d.pan = Vector3.ZERO
 		"pmap_tilt": hud.pmap_pitch = 1.45 if hud.pmap_pitch < 1.3 else 0.9
-		"pmap_evee":   # v13.130 (owner): Evee sets the next waypoint (the gold line and the light column to it)
+		"pmap_evee":   # v13.130 (owner): Aurora sets the next waypoint (the gold line and the light column to it)
 			var said: String = space.fleet_waypoint()
-			hud.flash_message(said if said != "" else "Evee: \"Nothing left to mark, pilot.\"")   # v13.129: the fleet ship map: 3D model / the deck plan picture
+			hud.flash_message(said if said != "" else "Aurora: \"Nothing left to mark, pilot.\"")   # v13.129: the fleet ship map: 3D model / the deck plan picture
 		"log":
 			if hud.comms_mode == "roster": hud.close_roster()
 			else: hud.open_log()
@@ -1487,19 +1487,19 @@ func call_character(id: String, incoming := false) -> void:
 	var pool: Array = c["lines"].get(m, c["lines"].values()[0])
 	var line: String = pool[randi() % pool.size()]
 	if (id == "vale" or id == "amari") and not incoming: line = _comms_line()
-	if id == "assistant" and not incoming:   # v13.169 (owner: "when I ask Evee she should set me a waypoint, to know where I'm going")
+	if id == "assistant" and not incoming:   # v13.169 (owner: "when I ask Aurora she should set me a waypoint, to know where I'm going")
 		var wp := evee_waypoint()
 		if wp != "": line = wp
 	hud.open_comms("%s — %s" % [c["name"], c["role"]], line, "incoming" if incoming else "talk", m == "enraged",
 		c.get("face", ""), float(c.get("voice", 1.0)), bool(c.get("female", false)), id)
 
-## Evee marks where to go next: aboard a ship, the next step of the job (the gold column and the line on the map);
+## Aurora marks where to go next: aboard a ship, the next step of the job (the gold column and the line on the map);
 ## flying, the current mission's next stop becomes your course (the waypoint on the HUD; no autopilot). "" = nothing to mark.
 func evee_waypoint() -> String:
 	if not is_instance_valid(space): return ""
 	if space.boarding:
 		var said: String = space.fleet_waypoint()
-		return "[normal]" + said.replace("Evee: ", "").trim_prefix("\"").trim_suffix("\"") if said != "" else ""
+		return "[normal]" + said.replace("Aurora: ", "").trim_prefix("\"").trim_suffix("\"") if said != "" else ""
 	if state != "flight": return ""
 	var mw: Dictionary = space.mission_waypoint()
 	if mw.is_empty(): return ""
@@ -1729,7 +1729,7 @@ func dock(n: Node3D) -> void:
 		fx.sub = "DOCKING BAY"
 		board_station("visit")
 		return
-	if paid == "" and home_free == "":   # v12.61: Evee's tip for this dock (the home point; the atlas on a world)
+	if paid == "" and home_free == "":   # v12.61: Aurora's tip for this dock (the home point; the atlas on a world)
 		if evee_tip("dock") == "" and docked_node_kind == "planet": evee_tip("planet_dock")
 	var tw2 := create_tween()
 	tw2.tween_property(fx, "fade", 0.0, 0.6)
@@ -2289,7 +2289,7 @@ func record_home(info: Dictionary, pin: bool) -> void:
 	GS.respawn = nh
 	if pin: GS.home_pinned = true
 
-## v12.61 (owner: "Evee gives you tips until you know them"): the first tip for this moment you haven't shown you know
+## v12.61 (owner: "Aurora gives you tips until you know them"): the first tip for this moment you haven't shown you know
 ## (and not too soon after the last one). Docked she says it in the station, in flight on the comms.
 var _tip_t := -1000.0
 func evee_tip(where: String) -> String:
@@ -2484,14 +2484,14 @@ func enter_atmosphere(planet_node: Node3D) -> void:
 		space.autodock_target = space.set_surface_goal(nb2)
 		hud.flash_message("Autopilot: on to %s to dock." % nb2["name"])
 	if not Surface.is_sun(pid):
-		say_as("assistant", planet_brief(pid, t, visits))   # v12.52: Evee on what this world is
+		say_as("assistant", planet_brief(pid, t, visits))   # v12.52: Aurora on what this world is
 		get_tree().create_timer(14.0).timeout.connect(func(): if state == "flight" and is_instance_valid(space) and space.surface_mode: evee_tip("planet"))   # v12.61
 
 var landing_film_s := 0.0   # (tests)
 var landing_film_min: float = Data.LANDING_FILM_MIN
 var landing_film_max: float = Data.LANDING_FILM_MAX
-## v12.52 (owner: "Evee ... this planet is lush ... or its data is unknown until you visit; you've been here before"):
-## what Evee says as you come out of the clouds
+## v12.52 (owner: "Aurora ... this planet is lush ... or its data is unknown until you visit; you've been here before"):
+## what Aurora says as you come out of the clouds
 func planet_brief(pid: String, t: int, visits: int) -> String:
 	var nm: String = str(Surface.PLANETS[pid]["name"])
 	var key: String = str(Surface.PLANETS[pid]["tiles"][t])
@@ -2734,9 +2734,9 @@ func _pause_input(id: String) -> void:
 		GS.low_profile = not GS.low_profile
 		GS.changed.emit()
 		hud.flash_message("Low profile ON: your gear is hidden." if GS.low_profile else "Full power: everything you have is showing.")
-	elif id == "pm_tips":   # v12.61: Evee's tips on / off
+	elif id == "pm_tips":   # v12.61: Aurora's tips on / off
 		GS.tips_on = not GS.tips_on
-		hud.flash_message("Evee's tips: %s" % ("ON (until you know them)" if GS.tips_on else "OFF"))
+		hud.flash_message("Aurora's tips: %s" % ("ON (until you know them)" if GS.tips_on else "OFF"))
 	elif id == "pm_prev_pick":   # v13.411: the next ship with decks built (the Imperium's first)
 		var ids: Array = preview_ships()
 		if not ids.is_empty(): hud.preview_pick = str(ids[(ids.find(hud.preview_pick) + 1) % ids.size()])

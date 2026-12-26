@@ -1,6 +1,6 @@
 extends Control
 class_name StationCrew
-## v11.14 (owner: "they should appear just like Evee, they're in the game somewhere"): a faction's crew stand in its
+## v11.14 (owner: "they should appear just like Aurora, they're in the game somewhere"): a faction's crew stand in its
 ## station rooms as moving people (magenta-screen clips keyed in the game): they walk in, stand idle, now and then
 ## walk a few steps to the side, and talk when you tap them (their own voice for the hello, then the call on the
 ## right like everyone on your side). They move between their faction's rooms over time (Data.CREW).
@@ -118,7 +118,7 @@ func room_changed(key: String) -> void:
 		who = {}
 		return
 	# v11.60 (owner: "use them to cover the seams ... in good spots"): they stand on a seam of the moving room (the
-	# second worst one; Evee covers the worst), sized to the biggest people in the picture
+	# second worst one; Aurora covers the worst), sized to the biggest people in the picture
 	yaw = -1.0
 	var sm: Array = hub.seams_by_badness(key) if not c.get("fixer", false) else []   # (v13.341: the Fixer comes up where you are looking)
 	if sm.size() >= 2: yaw = float(sm[1])

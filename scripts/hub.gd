@@ -136,10 +136,10 @@ func _ready() -> void:
 	asst_hit.mouse_filter = Control.MOUSE_FILTER_STOP
 	asst_hit.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not (e as InputEventMouseButton).pressed) \
-				or (e is InputEventScreenTouch and not (e as InputEventScreenTouch).pressed): asst_tap())
+				or (e is InputEventScreenTouch and not (e as InputEventScreenTouch).pressed): asst_talk())
 	add_child(asst)
 	add_child(asst_hit)
-	crew = StationCrew.new()   # v11.14 (owner): the faction's crew stand in the rooms like Evee
+	crew = StationCrew.new()   # v11.14 (owner): the faction's crew stand in the rooms like Aurora
 	add_child(crew)
 	crew.setup(self)
 	crowd = Crowd3D.new()   # v11.84 (owner): a crowd of the rigged 3D characters (toon shaded) on the room's floor
@@ -515,7 +515,7 @@ func _ready() -> void:
 	if Data.DEV_TOOLS:   # v13.78 (owner: "the crowd edit button needs to be moved onto the bottom column ... I can't even click on it")
 		look_bar.offset_left = -360   # (shifted left: FULL SCREEN sits just right of the middle)
 		look_bar.offset_right = 110
-	for b in [["Panels", "◉ PANELS"], ["Lock", "LOCK"], ["Call", "CALL EVEE"]] + ([["Crowd", "CROWD EDIT"]] if Data.DEV_TOOLS else []):
+	for b in [["Panels", "◉ PANELS"], ["Lock", "LOCK"], ["Call", "CALL AURORA"]] + ([["Crowd", "CROWD EDIT"]] if Data.DEV_TOOLS else []):
 		var bb := Button.new()
 		bb.name = b[0]
 		bb.text = b[1]
@@ -995,7 +995,7 @@ void fragment() {
 ## v3.7: she shows on HOME (when her clips are in) and stands at her spot in the room.
 ## v4.6 (owner): she stands on every station page (not in the hangar bay, where the shop is), at the right edge.
 func _asst_on(s: String) -> bool:
-	if lockdown: return false   # v9.2 (owner): Evee is not with you in a lockdown
+	if lockdown: return false   # v9.2 (owner): Aurora is not with you in a lockdown
 	if not evee_here: return false   # v13.340: she comes when you call her
 	return (not full_page(s) or panels_hidden) and Packs.is_ready("assistant") and ResourceLoader.exists("res://assets/assistant/idle_a.ogv")
 
@@ -1089,7 +1089,7 @@ var asst_ref := {}       # v8.0: the person she is matched to (tests)
 const ASST_THIGH := {"top": 0.029, "body": 1.548, "aspect": 320.0 / 486.0}   # (the frame stops mid-thigh, 63 % down her body)
 const ASST_FULL := {"top": 0.021, "body": 0.948, "aspect": 270.0 / 480.0}
 
-## v8.0 (owner): the nearest person standing by Evee's spot, from RoomPeople: {top, feet} as fractions of the
+## v8.0 (owner): the nearest person standing by Aurora's spot, from RoomPeople: {top, feet} as fractions of the
 ## panorama's height (feet worked out from the room's perspective when the bottom of the picture cuts them off).
 func asst_match(key: String, yaw: float) -> Dictionary:
 	key = people_key(key)
@@ -1124,7 +1124,7 @@ func _asst_place() -> void:
 		if asst_yaw < 0.0: asst_yaw = fposmod(room_yaw + (_asst_x() - 0.5) * vw0, 1.0)
 		var mt := asst_match(room_key, asst_yaw)
 		var rn := room_key.substr(room_key.find("_") + 1)
-		if Data.ASST_ROOM_STAND.has(rn):   # v11.4 (owner: "Evee is too short in the lounge"): everyone there sits; she stands on the floor in front
+		if Data.ASST_ROOM_STAND.has(rn):   # v11.4 (owner: "Aurora is too short in the lounge"): everyone there sits; she stands on the floor in front
 			var st: Array = Data.ASST_ROOM_STAND[rn]
 			mt = {"top": float(st[0]), "feet": float(st[1]), "x": asst_yaw, "h": float(st[1]) - float(st[0])}
 		if not mt.is_empty():
@@ -1187,7 +1187,7 @@ func _asst_place_default(S: Vector2) -> void:
 	asst_hit.position = Vector2(x - w * 0.19, y + h * 0.12)
 
 ## v5.6 (owner): one call screen look for the whole game: the same width, portrait, name strip and line on glass as the
-## flight comms. v11.4 (owner): like flight, the people on YOUR side (this station's people, Evee) come up on the RIGHT,
+## flight comms. v11.4 (owner): like flight, the people on YOUR side (this station's people, Aurora) come up on the RIGHT,
 ## anyone else on the LEFT; one person per side; "—" folds it to a small tab, "X" hangs up. With no call on the right a
 ## small COMMS tab stays there (tap = your contacts). The comms bar (CONTACTS, LOG, MIC, HANDS, TYPE) sits under the call.
 func call_w() -> float:
@@ -1233,7 +1233,7 @@ func _call_open(sd: String) -> bool:
 	return not calls[sd].is_empty() and not calls[sd].get("min", false) and not panels_hidden
 
 func open_call(sd: String, who: String, sub: String, line: String, face: String, fold_after := 0.0, extra := {}) -> void:
-	calls[sd] = {"from": who, "sub": sub, "line": line, "face": face, "min": false, "fold": fold_after, "id": "assistant" if who == "Evee" else ""}
+	calls[sd] = {"from": who, "sub": sub, "line": line, "face": face, "min": false, "fold": fold_after, "id": "assistant" if who == "Aurora" else ""}
 	calls[sd].merge(extra, true)
 	talk_side = sd
 	_log(who.to_upper(), line)
@@ -1262,7 +1262,7 @@ func _place_calls() -> void:
 		c.position = r.position
 		c.size = r.size
 		c.queue_redraw()
-	if _call_open("r") and str(calls["r"].get("id", "")) == "assistant":   # Evee is on the call: her standing figure steps aside
+	if _call_open("r") and str(calls["r"].get("id", "")) == "assistant":   # Aurora is on the call: her standing figure steps aside
 		asst.visible = false
 	# the comms bar under the call you are talking to
 	var ts := talk_side if _call_open(talk_side) else ("r" if _call_open("r") else ("l" if _call_open("l") else ""))
@@ -1338,7 +1338,7 @@ func _draw_call(c: Control, sd: String) -> void:
 	var d: Dictionary = calls[sd]
 	var r := Rect2(Vector2.ZERO, c.size)
 	var font := ThemeDB.fallback_font
-	if d.is_empty():   # v11.4: the COMMS tab (no call on the right): Evee's face, tap = your contacts
+	if d.is_empty():   # v11.4: the COMMS tab (no call on the right): Aurora's face, tap = your contacts
 		_tech_box(c, r, CYAN, 0.85)
 		var et := _call_face("res://assets/portraits/evee_normal.png")
 		if et != null: c.draw_texture_rect(et, Rect2(4, 4, 44, 44), false)
@@ -1509,7 +1509,7 @@ func _contact_row(lst: VBoxContainer, id: String, nm: String, sub: String, face:
 	lst.add_child(b)
 
 func _fill_contacts(lst: VBoxContainer) -> void:
-	_contact_row(lst, "assistant", "Evee", "Always with you", "res://assets/portraits/evee_normal.png", true, func(): asst_tap())
+	_contact_row(lst, "assistant", "Aurora", "Always with you", "res://assets/portraits/evee_normal.png", true, func(): asst_tap())
 	for who in Factions.people_at(base, Data.SYSTEMS[GS.system_id]):
 		var p: Dictionary = who["pilot"]
 		var line := _greeting(who)
@@ -1548,22 +1548,81 @@ func asst_tap() -> void:
 	if not asst_greeted:
 		asst_greeted = true
 		_asst_voice()
-		said.text = "Hi, pilot. It's Evee. I'm right here with you. Ask me anything."
+		said.text = "Hi, pilot. It's Aurora. I'm right here with you. Ask me anything."
 	else: said.text = "Yes, pilot?"
 	if screen == "ship" and Data.EVEE_IN_QUARTERS:   # v13.572: in your quarters a tap gets her guide lines, one after the other
 		said.text = str(Data.EVEE_GUIDE[asst_guide % Data.EVEE_GUIDE.size()])
 		asst_guide += 1
-		_log("EVEE", said.text)
+		_log("AURORA", said.text)
 		if Sfx.voice_on(): Sfx.read_aloud(said.text, "", 1.15, true)
-	open_call("r", "Evee", "Your companion · live", said.text, "res://assets/portraits/evee_normal.png", 0.0, {"id": "assistant"})   # v5.6: the same call screen as in flight
+	open_call("r", "Aurora", "Your companion · live", said.text, "res://assets/portraits/evee_normal.png", 0.0, {"id": "assistant"})   # v5.6: the same call screen as in flight
 
-## v12.61: Evee says something to you in the station (a tip): her call, her line, the log
+## v13.580 (owner: "when I tap on her she doesn't disappear into a little mini comm ... when I click on her it's like you're
+## activating her mic button, and then you have an open mic to talk to her, instead of a little tablet on the side, unless
+## you're in a ship"): tapping her body in a room opens the mic to her. She stays where she stands; what she hears and
+## says shows in one caption line; tap her again to close the mic. The call tablet is still what CALL and CONTACTS open.
+var asst_direct := false     # the open mic to her is on (no tablet)
+var asst_caption: Label
+func asst_talk() -> void:
+	if _call_open("r") and str(calls["r"].get("id", "")) == "assistant": close_call("r")
+	asst_direct = not asst_direct
+	_asst_caption_make()
+	if not asst_direct:
+		asst_free = false
+		if OS.has_feature("web"): JavaScriptBridge.eval("window.hlStopListen && window.hlStopListen()")
+		asst_caption.visible = false
+		return
+	_asst_play("talk")
+	asst_caption.visible = true
+	if not asst_greeted:
+		asst_greeted = true
+		_asst_voice()
+	if not OS.has_feature("web"):   # (no mic outside the browser game: she gives her guide lines instead)
+		_asst_caption(str(Data.EVEE_GUIDE[asst_guide % Data.EVEE_GUIDE.size()]))
+		asst_guide += 1
+		return
+	asst_free = true   # the mic stays open between lines; it pauses while she talks (see _poll_speech)
+	JavaScriptBridge.eval("window.hlListen && window.hlListen(true)")
+	_asst_caption("Mic open. Ask me anything, pilot.", true)
+
+func _asst_caption_make() -> void:
+	if is_instance_valid(asst_caption): return
+	asst_caption = Label.new()
+	asst_caption.name = "AuroraCaption"
+	asst_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	asst_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	asst_caption.add_theme_font_size_override("font_size", 20)
+	asst_caption.add_theme_color_override("font_color", Color(0.85, 0.97, 1.0))
+	asst_caption.add_theme_color_override("font_outline_color", Color(0, 0.05, 0.1, 0.95))
+	asst_caption.add_theme_constant_override("outline_size", 6)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.07, 0.12, 0.78)
+	sb.border_color = Color(0.3, 0.8, 1.0, 0.9)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(10)
+	asst_caption.add_theme_stylebox_override("normal", sb)
+	asst_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	asst_caption.anchor_left = 0.24
+	asst_caption.anchor_right = 0.76
+	asst_caption.anchor_top = 0.84
+	asst_caption.anchor_bottom = 0.84
+	asst_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	asst_caption.visible = false
+	add_child(asst_caption)
+
+func _asst_caption(line: String, listening := false) -> void:
+	_asst_caption_make()
+	asst_caption.text = ("● " if listening or asst_free else "") + "AURORA:  " + line
+	asst_caption.visible = asst_direct
+
+## v12.61: Aurora says something to you in the station (a tip): her call, her line, the log
 func evee_say(line: String) -> void:
 	_asst_play("talk")
 	var said: Label = asst_chat.find_child("Said", true, false)
 	if said != null: said.text = line
-	open_call("r", "Evee", "Your companion · tip", line, "res://assets/portraits/evee_normal.png", 0.0, {"id": "assistant"})
-	_log("EVEE", line)
+	open_call("r", "Aurora", "Your companion · tip", line, "res://assets/portraits/evee_normal.png", 0.0, {"id": "assistant"})
+	_log("AURORA", line)
 	if Sfx.voice_on(): Sfx.read_aloud(line, "", 1.15, true)
 
 func _asst_voice() -> void:
@@ -1573,9 +1632,9 @@ func _asst_voice() -> void:
 	ap.finished.connect(ap.queue_free)
 	ap.play()
 
-## Say something to whoever you are talking to (Evee, or the person on the call): the brain answers (the rule engine
+## Say something to whoever you are talking to (Aurora, or the person on the call): the brain answers (the rule engine
 ## for now; Echo Vision's brain plugs in through Brain.responder).
-## v13.340 (owner: "on my phone I tap Evee and call her; I ask her to come, she says 'All right, I'll be there right
+## v13.340 (owner: "on my phone I tap Aurora and call her; I ask her to come, she says 'All right, I'll be there right
 ## away', hangs up, and walks over"). She is on your phone when you dock; asking her to come brings her into the room.
 var evee_here := true
 var evee_walk := -1.0   # seconds into her walk over (-1: not walking)
@@ -1592,7 +1651,7 @@ func evee_come() -> void:
 	if not calls["r"].is_empty():
 		calls["r"]["line"] = line
 		call_ctl["r"].queue_redraw()
-	_log("EVEE", line)
+	_log("AURORA", line)
 	if Sfx.voice_on() or asst_free or _spoke: Sfx.read_aloud(line, "", 1.15, true)
 	_spoke = false
 	if evee_here: return
@@ -1638,12 +1697,13 @@ func asst_ask(t: String) -> void:
 	if not _call_open(talk_side):
 		if _call_open("r"): talk_side = "r"
 		elif _call_open("l"): talk_side = "l"
-		else: asst_tap()
+		elif not asst_direct: asst_tap()
 	var sd := talk_side
-	var d: Dictionary = calls[sd]
+	var d: Dictionary = calls[sd] if not (asst_direct and not _call_open(sd)) else {"id": "assistant", "from": "Aurora"}
 	var id := str(d.get("id", "assistant"))
 	if id == "": id = "assistant"
 	_log("YOU", t.strip_edges())
+	if asst_direct and id == "assistant": _asst_caption("\"%s\" ..." % t.strip_edges())
 	if id == "assistant" and wants_come(t):   # v13.340
 		ed.text = ""
 		evee_come()
@@ -1655,10 +1715,11 @@ func asst_ask(t: String) -> void:
 		clean = clean.strip_edges()
 		if clean != "": clean = clean[0].to_upper() + clean.substr(1)
 		(asst_chat.find_child("Said", true, false) as Label).text = clean
+		if asst_direct and id == "assistant": _asst_caption(clean)
 		if not calls[sd].is_empty():
 			calls[sd]["line"] = clean
 			call_ctl[sd].queue_redraw()
-		_log(str(d.get("from", "Evee")).to_upper(), clean)
+		_log(str(d.get("from", "Aurora")).to_upper(), clean)
 		var loud := Sfx.voice_on() or asst_free or _spoke
 		if id == "assistant":
 			_asst_play("talk")
@@ -1713,7 +1774,7 @@ func asst_heard(t: String) -> void:
 	asst_ask(t)
 
 func _poll_speech(dt: float) -> void:
-	if not OS.has_feature("web") or not asst_chat.visible: return
+	if not OS.has_feature("web") or not (asst_chat.visible or asst_direct): return
 	_speech_t += dt
 	if _speech_t < 0.2: return
 	_speech_t = 0.0
@@ -1931,7 +1992,7 @@ func _room_sound_levels(dt: float) -> void:
 	for p in room_snd:
 		var pl := p as AudioStreamPlayer
 		var want: float = third_level(room_yaw, int(pl.get_meta("third")), vw) if (room_view.visible and visible) else 0.0
-		if Sfx.voice_busy(): want *= Data.ROOM_SND_DUCK   # v13.142 (owner): Evee, the NPCs, comms and briefings speak at full; the room drops to a quarter
+		if Sfx.voice_busy(): want *= Data.ROOM_SND_DUCK   # v13.142 (owner): Aurora, the NPCs, comms and briefings speak at full; the room drops to a quarter
 		var now := db_to_linear(pl.volume_db)
 		pl.volume_db = linear_to_db(maxf(lerpf(now, want, clampf(dt * 8.0, 0.0, 1.0)), 0.0001))
 
@@ -2407,7 +2468,7 @@ func fixer_pay(f: String) -> String:
 	GS.changed.emit()
 	return "THE FIXER: \"Done. %s forgets about you.\" %s -> %s (%d cr)." % [str(Factions.def(f).get("display_name", f)), was, Factions.band(f).to_upper(), cost]
 
-## v13.341 (owner: "the Fixer in the lounge walks up like Evee does; you pay him, your standing resets, and that
+## v13.341 (owner: "the Fixer in the lounge walks up like Aurora does; you pay him, your standing resets, and that
 ## faction's missions come back"): what he says when you tap him.
 func fixer_line() -> String:
 	var fs := fixer_factions()
@@ -2417,7 +2478,7 @@ func fixer_line() -> String:
 
 ## v13.343 (owner: "a little more whole scale; put him where he blends in with good perspective, a place where he's
 ## isolated"): the clearest bit of floor in view (between your device and your phone), as far from the room's people
-## and from Evee as it gets; the whole room when nothing in view is clear.
+## and from Aurora as it gets; the whole room when nothing in view is clear.
 func fixer_spot(key: String) -> float:
 	if Data.FIXER_SPOT.has(key): return float(Data.FIXER_SPOT[key][0])   # (picked by eye: open floor, nobody near)
 	var xs: Array = []
@@ -3431,13 +3492,13 @@ func _equipment_page() -> void:
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	menu.add_child(sp)
-	if ResourceLoader.exists("res://assets/portraits/evee_normal.png"):   # v5.2 (owner): call Evee from the hangar
+	if ResourceLoader.exists("res://assets/portraits/evee_normal.png"):   # v5.2 (owner): call Aurora from the hangar
 		var ec := Button.new()
-		ec.name = "EveeCall"
+		ec.name = "AuroraCall"
 		ec.icon = load("res://assets/portraits/evee_normal.png")
 		ec.expand_icon = true
 		ec.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		ec.text = "EVEE\nTALK"
+		ec.text = "AURORA\nTALK"
 		ec.clip_text = true
 		ec.custom_minimum_size = Vector2(0, 74)
 		ec.add_theme_font_size_override("font_size", Data.ts(13))
@@ -3703,9 +3764,9 @@ func _mech_bay(bay: Control) -> bool:
 	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP
 	bay.add_child(ov)
-	if Packs.is_ready("assistant") and ResourceLoader.exists("res://assets/assistant/full_idle.ogv"):   # v5.1 (owner): Evee stands beside your mech, for size
+	if Packs.is_ready("assistant") and ResourceLoader.exists("res://assets/assistant/full_idle.ogv"):   # v5.1 (owner): Aurora stands beside your mech, for size
 		var pe := VideoStreamPlayer.new()
-		pe.name = "PadEvee"
+		pe.name = "PadAurora"
 		pe.stream = load("res://assets/assistant/full_idle.ogv")
 		pe.loop = true
 		pe.autoplay = true
@@ -3756,7 +3817,7 @@ func _stand_model(art: Control, bay: Control) -> void:
 		var by_h: float = maxf(hi.y - lo.y, 0.1) * vs.y / maxf(minf(art.size.y * Data.SHIP_ON_PAD * 0.55, feet * 0.85) * k, 20.0)
 		cam.size = maxf(by_w, by_h)
 	var ty: float = feet * k   # where its base goes
-	var pe: Control = bay.find_child("PadEvee", true, false)
+	var pe: Control = bay.find_child("PadAurora", true, false)
 	if pe != null and mech:   # v5.1: she stands on the pad beside it, her head a little under its knee
 		var mh: float = (hi.y - lo.y) * vs.y / cam.size / k   # the mech's height on screen
 		var mw: float = (hi.x - lo.x) * vs.y / cam.size / k

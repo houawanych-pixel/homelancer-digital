@@ -283,7 +283,7 @@ func msglog_rect() -> Rect2:   # v1.8s: the text screen takes the call list's pl
 
 ## v1.8r (owner): who is on the call list: people you have met who are still on speaking terms with you (not enraged,
 ## and their faction, if they have one, yellow or better). Lose their good will and they drop off the list.
-func call_list() -> Array:   # v5.0 (owner): Evee rides with you, so she is always first on the list
+func call_list() -> Array:   # v5.0 (owner): Aurora rides with you, so she is always first on the list
 	return ["assistant"] + GS.met.filter(func(id): return id != "assistant").filter(func(id): return Data.CHARACTERS.has(id) and GS.mood.get(id, "neutral") != "enraged" and not (Data.CHARACTERS[id].has("faction") and Factions.hostile(str(Data.CHARACTERS[id]["faction"]))))
 
 var contact_scroll := 0   # the first person shown (UP / DOWN in the list's header)
@@ -804,7 +804,7 @@ func _layout() -> void:
 			buttons.clear()
 			buttons.merge(keep)
 			buttons["pmap_close"] = Rect2(mr.end.x - 106, mr.end.y - 50, 96, 42)   # v12.0 (owner: FULL SCREEN covered CLOSE): bottom right
-			if space.boarding and fmap_full():   # v13.382: the system map's buttons, and COMMS to call Evee
+			if space.boarding and fmap_full():   # v13.382: the system map's buttons, and COMMS to call Aurora
 				var g := _fmap_geo(mr)
 				buttons.erase("pmap_close")
 				for id in g["btn"]: buttons[id] = g["btn"][id]
@@ -813,7 +813,7 @@ func _layout() -> void:
 				return
 			if space.boarding and _fleet_map_open():
 				buttons["pmap_view"] = Rect2(mr.end.x - 176, mr.position.y + 70, 160, 42)   # v13.129: 3D / PLAN
-				if pmap_3d: buttons["pmap_evee"] = Rect2(mr.end.x - 176, mr.position.y + 118, 160, 42)   # v13.130: Evee marks the next step
+				if pmap_3d: buttons["pmap_evee"] = Rect2(mr.end.x - 176, mr.position.y + 118, 160, 42)   # v13.130: Aurora marks the next step
 			if space.boarding:   # (the dungeon map: CLOSE and a tab per deck)
 				var dks := deck_list()
 				if dks.size() > 1:
@@ -904,7 +904,7 @@ func _pause_buttons() -> void:
 	# v13.411 (owner: "a preview check button. It'll be faster"): pick a ship (tap = the next one) and walk its decks as a guest
 	buttons["pm_prev_pick"] = Rect2(r.position.x + 12.0, r.end.y - 136.0, r.size.x - 24.0 - 190.0, 50.0)
 	buttons["pm_prev_go"] = Rect2(r.end.x - 12.0 - 180.0, r.end.y - 136.0, 180.0, 50.0)
-	buttons["pm_tips"] = Rect2(r.position.x + 12.0, r.end.y - 74.0, minf(150.0, r.size.x * 0.5 - 136.0), 56.0)   # v12.61: Evee's tips on / off
+	buttons["pm_tips"] = Rect2(r.position.x + 12.0, r.end.y - 74.0, minf(150.0, r.size.x * 0.5 - 136.0), 56.0)   # v12.61: Aurora's tips on / off
 
 func _draw_pause() -> void:
 	var r := pause_rect()
@@ -3528,7 +3528,7 @@ func _fleet_map3d(inner: Rect2) -> void:
 	map3d.mapped = fl.get("mapped", {})   # v13.536: fog of war / map rooms
 	map3d.map_rooms = fl.get("map_rooms", {})
 	map3d.refresh(fl.get("seen", {}), fmap_view_y() if fmap_full() else Boarding.deck_y(pp), pp, -space.player.global_basis.z, goal, pmap_yaw, pmap_pitch, pmap_zoom, space.escape_pilot)
-	var steps: Array = space.fleet_route() if bool(fl.get("wp_on", false)) else []   # v13.130: only Evee's next step
+	var steps: Array = space.fleet_route() if bool(fl.get("wp_on", false)) else []   # v13.130: only Aurora's next step
 	if not steps.is_empty(): steps = [steps[0]]
 	map3d.set_route(pp, steps)
 	var side := minf(inner.size.x, inner.size.y)
@@ -3567,8 +3567,8 @@ func _fleet_map3d(inner: Rect2) -> void:
 		ly += 20.0
 	_text(Vector2(inner.position.x + 4.0, inner.end.y - 52.0), "tap a room: go there  ·  drag: move  ·  pinch: zoom" if DisplayServer.is_touchscreen_available() else "click a room: go there  ·  drag: move  ·  wheel: zoom  ·  R reset", 11, Color(CYAN_HI, 0.7))
 	var sy := inner.position.y + 150.0   # the steps, in order (the gold line on the model joins them)
-	_pill("pmap_evee", "ASK EVEE", false, Color(1.0, 0.82, 0.25))
-	_text(Vector2(lx, sy), "EVEE'S WAYPOINT" if not steps.is_empty() else "", 12, Color(1.0, 0.82, 0.25))
+	_pill("pmap_evee", "ASK AURORA", false, Color(1.0, 0.82, 0.25))
+	_text(Vector2(lx, sy), "AURORA'S WAYPOINT" if not steps.is_empty() else "", 12, Color(1.0, 0.82, 0.25))
 	for i in steps.size():
 		sy += 18.0
 		_text(Vector2(lx, sy), "%s  %s" % [char(65 + i), str(steps[i]["label"])], 11, steps[i].get("col", WHITE))
@@ -3849,9 +3849,9 @@ func _fleet_map(mr: Rect2) -> void:
 
 # ------------------------------------------------------------------ v13.382: the ship map, the system map's look
 ## Owner (Dec 1 2026): "it needs to have the overall interface ... the letters so you can pinpoint exactly where
-## you're at on the grid ... the only thing different: the comms right there where you can call Evee, because she's
+## you're at on the grid ... the only thing different: the comms right there where you can call Aurora, because she's
 ## the one that tells you where to go." The 3D ship map fills the screen like the system map: the title and your
-## square up top with COMMS · CALL EVEE, PLAN and CLOSE; the room list (GPS: tap a room to go) on the left; the
+## square up top with COMMS · CALL AURORA, PLAN and CLOSE; the room list (GPS: tap a room to go) on the left; the
 ## lettered A-J / 1-10 grid in gold on the deck; OVERHEAD and -, +, FIT along the bottom.
 var _fmap_list: Array = []    # the room keys of the list, in the order drawn
 
@@ -3934,7 +3934,7 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	draw_rect(mr, Color(CYAN, 0.5), false, 2.0)
 	var pic: Rect2 = g["pic"]
 	_pmap_pic = pic
-	_fleet_map3d(pic)   # the model, room names, your marker, Evee's line (and the map's own legend / cards are moved off: see below)
+	_fleet_map3d(pic)   # the model, room names, your marker, Aurora's line (and the map's own legend / cards are moved off: see below)
 	if map3d == null: return
 	# the lettered grid on the deck
 	var sq: Rect2 = map3d.grid_square()
@@ -3988,7 +3988,7 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	var mtag := "" if not Data.SHIP_MAP_FOG else ("  ·  MAPPED" if (fl.get("mapped", {}) as Dictionary).has(vdeck) else "  ·  FIND THE MAP ROOM")
 	_text(mr.position + Vector2(18, 56), vdeck + ((("  ·  YOU ARE IN " + cell) if cell != "" else "") if on_deck else "  ·  VIEWING") + mtag, 15, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	_fmap_floor_tabs(g, fl)
-	_pill("pmap_call", "COMMS · CALL EVEE", on_call_evee(), Color(1.0, 0.82, 0.25), "she tells you where to go")
+	_pill("pmap_call", "COMMS · CALL AURORA", on_call_evee(), Color(1.0, 0.82, 0.25), "she tells you where to go")
 	_pill("pmap_view", "PLAN", false, CYAN)
 	_pill("pmap_close", "CLOSE", false, CYAN)
 	# the room list (GPS)
@@ -4005,7 +4005,7 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	var gr := Rect2(lst.position + Vector2(6, 6), Vector2(lst.size.x - 12, 50))
 	draw_rect(gr, Color(1.0, 0.82, 0.25, 0.16 if going != "" else 0.05))
 	_text(gr.position + Vector2(8, 20), ("GOING TO: " + going) if going != "" else "NO WAYPOINT", 14, WHITE if going != "" else Color(WHITE, 0.6), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 16)
-	_text(gr.position + Vector2(8, 41), "GPS  ·  TAP A ROOM TO GO" if going == "" or not pick.is_empty() else "Evee's waypoint  ·  tap a room to go", 11, Color(CYAN_HI, 0.8), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 16)
+	_text(gr.position + Vector2(8, 41), "GPS  ·  TAP A ROOM TO GO" if going == "" or not pick.is_empty() else "Aurora's waypoint  ·  tap a room to go", 11, Color(CYAN_HI, 0.8), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 16)
 	for i in mini(rows.size(), int(g["rows"])):
 		var rr: Rect2 = buttons.get("pmap_room%d" % i, Rect2())
 		if rr.size.x <= 0.0: continue

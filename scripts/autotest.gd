@@ -1803,7 +1803,7 @@ func _showcase() -> void:
 ## An env flag, or on the web the same name in the page address (?autotest&HL_V19Z) to run one job in the browser.
 var _shots_done := {}
 ## v13.169 (owner: "do the card locks ... step on the pressure pad or tap the computer to enter the password ... moving
-## off takes you off the menu ... a wrong one tells you ... Evee says good job, now you've got the level 2 access key").
+## off takes you off the menu ... a wrong one tells you ... Aurora says good job, now you've got the level 2 access key").
 func _station_cards_test(s: StationInterior) -> void:
 	s.place("D1", s.room_point("D1", str(s.level()["rooms"][0]["name"])))
 	await _wait(0.4)
@@ -1827,12 +1827,12 @@ func _station_cards_test(s: StationInterior) -> void:
 	await _wait(0.4)
 	var ok: bool = s.keypad_enter(str(Data.DOOR_MASTER[1]))
 	_check("v13.169: the right password opens that door for good", ok and s.may_pass(lock) and s.kp_gate.is_empty())
-	# the yellow card's room: walk in, it's yours, and Evee says so
+	# the yellow card's room: walk in, it's yours, and Aurora says so
 	var card_room := ""
 	for r in s.level()["rooms"]: if int(r.get("card", 0)) == 1: card_room = str(r["name"])
 	s.place("D1", s.room_point("D1", card_room))
 	await _wait(0.5)
-	_check("v13.169: walking into %s takes the yellow card; Evee: good job, level 1 access key" % card_room, s.cards == 1 and s.evee_said.size() > 0 and str(s.evee_said[-1]).containsn("level 1 access key"), str(s.evee_said))
+	_check("v13.169: walking into %s takes the yellow card; Aurora: good job, level 1 access key" % card_room, s.cards == 1 and s.evee_said.size() > 0 and str(s.evee_said[-1]).containsn("level 1 access key"), str(s.evee_said))
 	await _shot("stdeck_card_evee")
 	# the lift: COMMAND needs the RED card
 	var pad := {}
@@ -2359,7 +2359,7 @@ func _run() -> void:
 		main.hub.asst_tap()
 		await _wait(0.6)
 		var l2 := str((main.hub.asst_chat.find_child("Said", true, false) as Label).text)
-		_check("v13.572: Evee stands in your quarters from the start; a tap gets a guide line, the next tap the next one; closing her window does not send her away", main.hub.evee_here and still and l1 == str(Data.EVEE_GUIDE[0]) and l2 == str(Data.EVEE_GUIDE[1]), "here %s still %s '%s' / '%s'" % [main.hub.evee_here, still, l1.left(30), l2.left(30)])
+		_check("v13.572: Aurora stands in your quarters from the start; a tap gets a guide line, the next tap the next one; closing her window does not send her away", main.hub.evee_here and still and l1 == str(Data.EVEE_GUIDE[0]) and l2 == str(Data.EVEE_GUIDE[1]), "here %s still %s '%s' / '%s'" % [main.hub.evee_here, still, l1.left(30), l2.left(30)])
 		await _capture("dockstart_evee")
 		await _until(func(): return is_instance_valid(main.space) and main.space.station_model != null, 120.0)
 		var loaded_docked: bool = main.state == "hub" and main.space.station_model != null
@@ -3495,7 +3495,7 @@ func _run() -> void:
 			_check("the cards are on different floors (%s)" % str(cd), decks_set.size() >= mini(cd.size(), 2), "")
 			var rt: Array = s.fleet_route()
 			var said: String = s.fleet_waypoint()
-			_check("Evee leads you floor by floor: first step %s (%s)" % [rt[0]["label"] if not rt.is_empty() else "-", said], not rt.is_empty() and (str(rt[0]["label"]).begins_with("LIFT TO") or Boarding.deck_y(rt[0]["at"]) == Boarding.deck_y(s.player.global_position)), "")
+			_check("Aurora leads you floor by floor: first step %s (%s)" % [rt[0]["label"] if not rt.is_empty() else "-", said], not rt.is_empty() and (str(rt[0]["label"]).begins_with("LIFT TO") or Boarding.deck_y(rt[0]["at"]) == Boarding.deck_y(s.player.global_position)), "")
 		var n := 0
 		var tinted := 0
 		var keyed := 0
@@ -4431,7 +4431,7 @@ func _run() -> void:
 			s.player.global_position = Vector3((float(R["r"][0]) + float(R["r"][1])) * 0.5, float(R["y"][0]) + 6.0, (float(R["r"][2]) + float(R["r"][3])) * 0.5)
 			await _wait(1.0)
 		_check("v13.380 ship map: getting to the picked room clears its waypoint ('Arrived')", not pick.is_empty() and not fl.has("pick"), "pick left %s msg '%s'" % [fl.has("pick"), got])
-		# v13.382 (owner: "one universal look ... the letters ... comms where you can call Evee")
+		# v13.382 (owner: "one universal look ... the letters ... comms where you can call Aurora")
 		await _wait(0.5)
 		var full: bool = hb.fmap_full() and hb.planet_map_rect().size.x > hb.S.x * 0.9
 		var cell: String = hb.map3d.grid_cell(s.player.global_position)
@@ -4451,7 +4451,7 @@ func _run() -> void:
 		await _wait(0.6)
 		var called: bool = hb.on_call_evee() and main.on_call == "assistant" and hb.planet_map and hb.fmap_full() and hb.planet_map_rect().end.x <= hb.side_rect("r").position.x
 		await _capture("shipmap_universal")
-		_check("v13.382 ship map: COMMS · CALL EVEE calls her (her window beside the map, the map stays open)", called, "on %s call %s map %s" % [hb.on_call_evee(), main.on_call, hb.planet_map])
+		_check("v13.382 ship map: COMMS · CALL AURORA calls her (her window beside the map, the map stays open)", called, "on %s call %s map %s" % [hb.on_call_evee(), main.on_call, hb.planet_map])
 		main._on_hud("pmap_tilt")
 		await _wait(0.4)
 		await _capture("shipmap_overhead")
@@ -4601,7 +4601,7 @@ func _run() -> void:
 					s.player.global_position = Vector3((float(sb0[0]) + float(sb0[1])) * 0.5, 6.0, (float(sb0[2]) + float(sb0[3])) * 0.5)
 					s._fleet_show_deck()
 					await _wait(0.3)
-			if kind == "sabotage" and s.fleet_exit_key() != "sbay":   # v13.130: Evee's waypoint
+			if kind == "sabotage" and s.fleet_exit_key() != "sbay":   # v13.130: Aurora's waypoint
 				var hidden0: bool = not bool(b["fleet"].get("wp_on", false)) and not (b["fleet"]["beacon"] as Node3D).visible
 				var said: String = s.fleet_waypoint()
 				var first: String = str(s.fleet_route()[0]["label"])
@@ -4615,7 +4615,7 @@ func _run() -> void:
 				var off: bool = (not bool(b["fleet"]["wp_on"]) and not (b["fleet"]["beacon"] as Node3D).visible) \
 					or str(b["fleet"].get("wp_label", "")) != first   # v13.185: she leads on to the next point instead
 				b["fleet"]["cards"] = [true, false, false, false]
-				_check("%s: no guide line until you ASK EVEE; she marks the next step (%s: %s); got it, it goes or moves on" % [fid, first, said], hidden0 and said != "" and shown and off, "%s %s %s" % [hidden0, shown, off])
+				_check("%s: no guide line until you ASK AURORA; she marks the next step (%s: %s); got it, it goes or moves on" % [fid, first, said], hidden0 and said != "" and shown and off, "%s %s %s" % [hidden0, shown, off])
 			if kind == "sabotage":
 				await _capture("fb_%s_start" % fid)
 				main.hud.planet_map = true
@@ -4825,7 +4825,7 @@ func _run() -> void:
 		_check("deck web probe done", true)
 		_finish_group()
 		return
-	if _flag("HL_LANDFILM"):   # v12.52 (owner): the landing film while the ground loads, Evee's briefing, a fresh world on a return
+	if _flag("HL_LANDFILM"):   # v12.52 (owner): the landing film while the ground loads, Aurora's briefing, a fresh world on a return
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -4847,7 +4847,7 @@ func _run() -> void:
 		var first_ok: bool = main.landing_film_s >= Data.LANDING_FILM_MIN - 0.1 and s.cine_t < 0.0 and int(GS.planet_visits.get(pid0, 0)) == 1 and main.on_call == "assistant"
 		var built: bool = s.ground_ready() or main.landing_film_s >= Data.LANDING_FILM_MAX - 0.1
 		await _capture("landing_out")
-		_check("v12.52 (owner): coming down, a film of your ship in the clouds while the ground loads (%.1f s), then the chase view; Evee briefs you (first visit)" % main.landing_film_s, first_ok and built, "film %.1f cine %.1f visits %s call %s ready %s" % [main.landing_film_s, s.cine_t, GS.planet_visits, main.on_call, s.ground_ready()])
+		_check("v12.52 (owner): coming down, a film of your ship in the clouds while the ground loads (%.1f s), then the chase view; Aurora briefs you (first visit)" % main.landing_film_s, first_ok and built, "film %.1f cine %.1f visits %s call %s ready %s" % [main.landing_film_s, s.cine_t, GS.planet_visits, main.on_call, s.ground_ready()])
 		# up and back down: a second visit, a fresh world
 		GS.block_deltas[pid0 + "|0|0|0"] = [[0, 0, 0, "gun"]]
 		main.leave_atmosphere()
@@ -4864,7 +4864,7 @@ func _run() -> void:
 		await _wait(1.0)
 		var again: bool = int(GS.planet_visits.get(pid0, 0)) == 2 and int(BlockField.visit_salt.get(pid0, 0)) == 1 and not GS.block_deltas.has(pid0 + "|0|0|0") and main.on_call == "assistant"
 		await _capture("landing_again")
-		_check("v12.52 (owner): back on a world you've been to: nothing kept from last time, a new seed, and Evee knows it (visit %d)" % int(GS.planet_visits.get(pid0, 0)), again, "visits %s salt %s deltas kept %s" % [GS.planet_visits, BlockField.visit_salt, GS.block_deltas.has(pid0 + "|0|0|0")])
+		_check("v12.52 (owner): back on a world you've been to: nothing kept from last time, a new seed, and Aurora knows it (visit %d)" % int(GS.planet_visits.get(pid0, 0)), again, "visits %s salt %s deltas kept %s" % [GS.planet_visits, BlockField.visit_salt, GS.block_deltas.has(pid0 + "|0|0|0")])
 		_finish_group()
 		return
 	if OS.get_environment("HL_ESCAPE") == "" and not _flag("HL_BREAKOUT") and not _flag("HL_CUTTER") and not _flag("HL_MOVES"): main.hub.escape_3d = false   # v12.30: the older lockdown checks test the panorama fight (HL_ESCAPE tests the 3D one)
@@ -6413,7 +6413,7 @@ func _run() -> void:
 			var y_before := s.body.global_position.y
 			await _wait(0.5)
 			_check("v13.168: %s: you stand on the deck" % mk, absf(s.body.global_position.y - y_before) < 1.0, "%.2f %.2f" % [y_before, s.body.global_position.y])
-			if mk == "HL_Station_Elyza_Military_retopo":   # v13.169: the card locks, the door keypad, Evee
+			if mk == "HL_Station_Elyza_Military_retopo":   # v13.169: the card locks, the door keypad, Aurora
 				await _station_cards_test(s)
 			s.close()
 			await _wait(0.4)
@@ -7109,7 +7109,7 @@ func _run() -> void:
 		for b in main.hub.find_children("Take_*", "Button", true, false):
 			if (b as Button).text.begins_with("ACCEPT"): btn = b; break
 		_check("v12.60: on the board the ACCEPT shows with a job held (%s)" % (btn.text.replace("\n", " ") if btn != null else "none"), btn != null and not btn.disabled, "")
-		# v12.61: the ATLAS in the supplies room; SET HOME POINT in your quarters; Evee's tips until you know them
+		# v12.61: the ATLAS in the supplies room; SET HOME POINT in your quarters; Aurora's tips until you know them
 		GS.credits = maxi(GS.credits, 5000)
 		GS.atlases = []
 		main.hub.show_screen("supplies")
@@ -7133,7 +7133,7 @@ func _run() -> void:
 		main.record_home({"id": "somewhere_else"}, false)   # (docking elsewhere doesn't move a pinned home)
 		var stays: bool = str(GS.respawn.get("id", "")) == str(dock["id"])
 		await _capture("quarters_home")
-		_check("v12.61 (owner): the ATLAS bought in SUPPLIES (%s); Evee's tip on docking (%s), gone once you SET HOME POINT in your quarters (pinned %s, tip now '%s', stays put %s)" % [bought, tip1, pinned, tip2, stays], bought and tip1 == "home" and pinned and tip2 != "home" and stays, "")
+		_check("v12.61 (owner): the ATLAS bought in SUPPLIES (%s); Aurora's tip on docking (%s), gone once you SET HOME POINT in your quarters (pinned %s, tip now '%s', stays put %s)" % [bought, tip1, pinned, tip2, stays], bought and tip1 == "home" and pinned and tip2 != "home" and stays, "")
 		# the home point turns hostile: the one before it
 		GS.home_pinned = false
 		GS.respawn_prev = GS.respawn.duplicate()
@@ -8355,7 +8355,7 @@ func _run() -> void:
 			mech_right and mech_left_of_mid and foot and fpv and back)
 		_finish_group()
 		return
-	if _flag("HL_CALLSHIP"):   # v13.299 (owner: "on foot, a marker to my ship, CALL it and it flies to me; same with the mech; Evee says how far")
+	if _flag("HL_CALLSHIP"):   # v13.299 (owner: "on foot, a marker to my ship, CALL it and it flies to me; same with the mech; Aurora says how far")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -8398,7 +8398,7 @@ func _run() -> void:
 			if form == "ship": await _shot("call_ship_here", 0.3)
 			var here: bool = s.near_parked() and s.recall == ""
 			var flew: bool = float(up_y[0]) > park0.y + Data.RECALL_ALT * 0.5
-			_check("v13.299: on foot (%s): Evee says how far it is (%s), the marker beam and CALL %s show (%s, %s), it flies to you %.0f m in %.1f s, up over the ground, and lands beside you" % [form, str(told), form.to_upper(), beam, call_shown, far, secs, ], out_ok and told.size() >= 2 and beam and call_shown and far > 400.0 and here and flew, "")
+			_check("v13.299: on foot (%s): Aurora says how far it is (%s), the marker beam and CALL %s show (%s, %s), it flies to you %.0f m in %.1f s, up over the ground, and lands beside you" % [form, str(told), form.to_upper(), beam, call_shown, far, secs, ], out_ok and told.size() >= 2 and beam and call_shown and far > 400.0 and here and flew, "")
 			main._on_hud("enter")
 			await _wait(1.0)
 			_check("v13.299: ENTER gets you back in the %s it brought" % form, not s.on_foot and GS.form == form, "")
@@ -9540,7 +9540,44 @@ func _run() -> void:
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
-	if _flag("HL_EVEECOME"):   # v13.340 (owner: "I tap Evee and call her; I ask her to come, she answers, hangs up and walks over")
+	if _flag("HL_AURORATALK"):   # v13.580 (owner: tap her = an open mic to her, no tablet; she knows the game; her name is Aurora)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 15.0)
+		await _wait(1.0)
+		main.dock(_sp().station)
+		await _until(func(): return main.state == "hub", 15.0)
+		await _wait(1.0)
+		main.hub.show_screen("ship")   # MY QUARTERS
+		await _wait(2.0)
+		var hb2 = main.hub
+		for sd2 in ["l", "r"]:
+			if hb2._call_open(sd2): hb2.close_call(sd2)
+		await _wait(0.3)
+		hb2.asst_talk()
+		await _wait(0.5)
+		_check("v13.580: tapping Aurora opens the talk line, not the tablet (direct %s, tablet open %s, caption '%s')" % [hb2.asst_direct, hb2._call_open("r"), hb2.asst_caption.text], hb2.asst_direct and not hb2._call_open("r") and hb2.asst_caption.visible and hb2.asst.visible, "")
+		await _capture("aurora_talk_open")
+		var asked := "How do I open a locked door on a ship?"
+		hb2.asst_heard(asked)
+		await _until(func(): return not hb2.asst_caption.text.contains(asked), 20.0)
+		await _wait(0.3)
+		_check("v13.580: what the mic hears is answered in the caption, still no tablet ('%s')" % hb2.asst_caption.text.left(120), hb2.asst_caption.text.begins_with("AURORA:") or hb2.asst_caption.text.begins_with("● AURORA:"), "tablet %s" % hb2._call_open("r"))
+		_check("v13.580: ... and no tablet opened", not hb2._call_open("r"), "")
+		await _capture("aurora_talk_answer")
+		var sysm: String = str(AiBrain.messages("assistant", asked, {})[0]["content"])
+		_check("v13.580: her brain is told how the game works (key cards, scanners, EJECT, Mission Board) and her name is Aurora", sysm.contains("key cards") and sysm.contains("scanner") and sysm.contains("EJECT") and sysm.contains("Mission Board") and sysm.contains("You are Aurora") and not sysm.contains("Evee"), sysm.left(80))
+		_check("v13.580: another character is not given the guide", not str(AiBrain.messages("vale", asked, {})[0]["content"]).contains("BOARDING A SHIP"), "")
+		if OS.get_environment("HL_AIBRAIN") != "":
+			print("AURORATALK brain answered %d, last error '%s', reply: %s" % [(Brain.responder.get_object() as AiBrain).answered if Brain.responder.is_valid() else -1, (Brain.responder.get_object() as AiBrain).last_error if Brain.responder.is_valid() else "?", hb2.asst_caption.text])
+		hb2.asst_talk()
+		await _wait(0.2)
+		_check("v13.580: tapping her again closes the mic", not hb2.asst_direct and not hb2.asst_caption.visible, "")
+		hb2.asst_tap()
+		await _wait(0.3)
+		_check("v13.580: CALL still opens the tablet, named Aurora", hb2._call_open("r") and str(hb2.calls["r"].get("from", "")) == "Aurora", str(hb2.calls["r"].get("from", "")))
+		_finish_group()
+		return
+	if _flag("HL_EVEECOME"):   # v13.340 (owner: "I tap Aurora and call her; I ask her to come, she answers, hangs up and walks over")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -9579,12 +9616,12 @@ func _run() -> void:
 		hb.show_screen("market")
 		await _frames(3)
 		var stays: bool = hb.asst.visible
-		_check("v13.340: Evee is on your phone when you dock (%s); CONTACTS -> Evee calls her (%s), COME HERE shows (%s); she answers \"%s\" (%s), hangs up and walks over (%s): smaller far off (%d px), full size when she arrives (%d px) (%s); she stays on the next page (%s); \"come here\" words (%s)" % [away, called, cb_on, Data.EVEE_COME_LINE, answered, hung, mid_h, end_h, arrived, stays, words],
+		_check("v13.340: Aurora is on your phone when you dock (%s); CONTACTS -> Aurora calls her (%s), COME HERE shows (%s); she answers \"%s\" (%s), hangs up and walks over (%s): smaller far off (%d px), full size when she arrives (%d px) (%s); she stays on the next page (%s); \"come here\" words (%s)" % [away, called, cb_on, Data.EVEE_COME_LINE, answered, hung, mid_h, end_h, arrived, stays, words],
 			away and called and cb_on and answered and hung and arrived and stays and words, "")
 		for r in results: print("[route] ", r)
 		get_tree().quit()
 		return
-	if _flag("HL_FIXERWALK"):   # v13.341 (owner: "the Fixer in the lounge walks up like Evee; pay him, standing resets, that faction's missions come back")
+	if _flag("HL_FIXERWALK"):   # v13.341 (owner: "the Fixer in the lounge walks up like Aurora; pay him, standing resets, that faction's missions come back")
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
 		await _wait(1.0)
@@ -14447,13 +14484,13 @@ func _run() -> void:
 		await _until(func(): return main.state == "flight", 10.0)
 		var got := [""]
 		var hooked: bool = Brain.responder.is_valid()
-		var msgs: Array = AiBrain.messages("assistant", "How are you, Evee?", {"system": GS.system_id})
-		var sys_ok: bool = str(msgs[0]["content"]).find("Evee") >= 0 and str(msgs[-1]["content"]) == "How are you, Evee?"
-		Brain.ask("assistant", "How are you, Evee?", {"system": GS.system_id}, func(l: String): got[0] = l)
+		var msgs: Array = AiBrain.messages("assistant", "How are you, Aurora?", {"system": GS.system_id})
+		var sys_ok: bool = str(msgs[0]["content"]).find("Aurora") >= 0 and str(msgs[-1]["content"]) == "How are you, Aurora?"
+		Brain.ask("assistant", "How are you, Aurora?", {"system": GS.system_id}, func(l: String): got[0] = l)
 		await _until(func(): return got[0] != "", Data.AI_BRAIN_TIMEOUT + 4.0)
 		var ab: AiBrain = main.find_children("*", "AiBrain", true, false)[0] if not main.find_children("*", "AiBrain", true, false).is_empty() else null
 		var cl: bool = AiBrain.clean("<think>hmm</think>Hello pilot.") == "[normal]Hello pilot." and AiBrain.clean("[smile]Hi.") == "[smile]Hi."
-		_check("v13.379 AI brain: Evee asks Echo Vision's brain relay (persona, memory, the last lines), cleans the reply, and if the relay can't answer the rule engine does",
+		_check("v13.379 AI brain: Aurora asks Echo Vision's brain relay (persona, memory, the last lines), cleans the reply, and if the relay can't answer the rule engine does",
 			hooked and sys_ok and cl and got[0].begins_with("["), "hooked %s prompt %s clean %s reply '%s' (model answers %d, last error '%s')" % [hooked, sys_ok, cl, got[0], ab.answered if ab else -1, ab.last_error if ab else "?"])
 		for r in results: print("[route] ", r)
 		get_tree().quit()
@@ -15016,7 +15053,7 @@ func _run() -> void:
 	var left_list: bool = hq.contacts_rect().end.x < hq.S.x * 0.5 and not hq.buttons.has("type") and hq.buttons["met_0"].end.x < hq.S.x * 0.5 and hq.side_rect("r").position.x > hq.S.x * 0.5
 	var met_keep: Array = GS.met.duplicate()
 	var mood_keep: Dictionary = GS.mood.duplicate()
-	var first_id: String = hq.contact_at(1) if hq.contact_at(0) == "assistant" else hq.contact_at(0)   # (v5.0: Evee is always on the list)
+	var first_id: String = hq.contact_at(1) if hq.contact_at(0) == "assistant" else hq.contact_at(0)   # (v5.0: Aurora is always on the list)
 	GS.mood[first_id] = "enraged"
 	var dropped: bool = not (first_id in hq.call_list()) and first_id in GS.met
 	GS.mood = mood_keep
@@ -16412,12 +16449,12 @@ func _job_v99_hub() -> void:
 		"clear %s list %s up %s back %s fs %s (%s, hidden %s, vis %s, fs %s hide %s) boxed %d/%d" % [clear, list_clear, went_up, back, fs_ok, fs.text if fs else "none", hb.panels_hidden, fs.visible if fs else false, fs.get_global_rect() if fs else Rect2(), hb.show_btn.get_global_rect(), boxed, hb.subtabs.get_child_count()])
 	hb.visible = false
 
-## v11.4 (owner, station screenshots): the station comms work like flight: your side (this station's people, Evee) on
+## v11.4 (owner, station screenshots): the station comms work like flight: your side (this station's people, Aurora) on
 ## the RIGHT, anyone else on the LEFT, one person per side, "—" folds and "X" hangs up; a COMMS tab when nobody is on;
 ## the comms bar (CONTACTS, LOG, MIC, HANDS, TYPE) under the call; CONTACTS and the LOG come up on the left, FULL brings
 ## the log big into the middle. The page tablets sit clear of the calls and never spill; the board is a big 3:2
-## landscape; the shipyard has two 2 x 3 tablets; Evee stands tall in the lounge.
-## v11.14 (owner): the faction crew stand in the rooms like Evee: Orion's four walk in, idle, walk aside, talk.
+## landscape; the shipyard has two 2 x 3 tablets; Aurora stands tall in the lounge.
+## v11.14 (owner): the faction crew stand in the rooms like Aurora: Orion's four walk in, idle, walk aside, talk.
 func _job_v1114() -> void:
 	var hb = main.hub
 	hb.open(Data.SYSTEMS[GS.system_id]["station"])
@@ -16478,7 +16515,7 @@ func _job_v1114() -> void:
 	hb._end_lockdown()
 	if hb.breakout != null: hb.breakout.set_process(true)
 	_check("v11.17 (owner): a TEST ALARM button on the station page (and a red ALARM button on every station screen, v11.18) starts the lockdown fight on demand (Orion's fighters)", alarm_ok, "button %s red %s" % [has_btn, red_ok])
-	_check("v11.14 (owner): Orion's crew stand in its rooms like Evee (each spends time in their home room and visits others): Lyra walks in at the %s, walks aside, and on a tap talks in her own voice with her call on the right" % room,
+	_check("v11.14 (owner): Orion's crew stand in its rooms like Aurora (each spends time in their home room and visits others): Lyra walks in at the %s, walks aside, and on a tap talks in her own voice with her call on the right" % room,
 		homes_ok and here and walked and talk, "homes %s here %s walked %s talk %s (%s)" % [homes_ok, here, walked, talk, str(hb.crew.crew_log)])
 
 ## v11.25 (owner): the NUKE (3x a super missile, twice the blast, a second bigger blast), START / SELECT (pause and swap
@@ -16791,7 +16828,7 @@ func _job_v114() -> void:
 	await _frames(2)
 	var lt: Label = hb.comms_panel.find_child("LogText", true, false)
 	var small: Rect2 = hb.comms_panel.get_global_rect()
-	var log_ok: bool = lt != null and lt.text.contains("YOU: hello") and lt.text.contains("EVEE:") and (small.position.x < S.x * 0.3 or (Data.HUB_DEVICES and small.position.x > S.x * 0.7))   # (v13.339: on your phone)
+	var log_ok: bool = lt != null and lt.text.contains("YOU: hello") and lt.text.contains("AURORA:") and (small.position.x < S.x * 0.3 or (Data.HUB_DEVICES and small.position.x > S.x * 0.7))   # (v13.339: on your phone)
 	(hb.comms_panel.find_child("CommsFull", true, false) as Button).pressed.emit()
 	await _frames(2)
 	var big: Rect2 = hb.comms_panel.get_global_rect()
@@ -16839,7 +16876,7 @@ func _job_v114() -> void:
 	hb.show_screen("lounge")
 	await _frames(4)
 	var ev_ok: bool = not hb.room_key.ends_with("pilots_lounge") or (hb.asst.visible and hb.asst.size.y > S.y * 0.7)
-	# v11.6 (owner: "put Evee right on top of the seam to hide the defect", closest view): in a moving room she stands on its worst seam
+	# v11.6 (owner: "put Aurora right on top of the seam to hide the defect", closest view): in a moving room she stands on its worst seam
 	var ws: float = hb.worst_seam(hb.room_key)
 	var seam_ok: bool = ws < 0.0 or (hb.asst_seam and is_equal_approx(hb.asst_yaw, ws) and not hb.asst_full and hb.asst.size.y > S.y * 0.9)
 	await _shot("v114_lounge_evee", 0.4)
@@ -16851,7 +16888,7 @@ func _job_v114() -> void:
 	_check("v11.4 (owner): station comms like flight: your side's greeting on the RIGHT, the comms bar (CONTACTS, LOG, MIC, HANDS, TYPE) under the call, CONTACTS and LOG on the left (FULL = big in the middle), \"—\" folds, X hangs up, a COMMS tab opens your contacts",
 		greet_r and bar_ok and contacts_ok and one_r and type_ok and log_ok and big_ok and fold_ok and hang_ok and tab_ok,
 		"greet %s bar %s contacts %s (%d rows) evee %s type %s log %s full %s fold %s hang %s tab %s" % [greet_r, bar_ok, contacts_ok, rows, one_r, type_ok, log_ok, big_ok, fold_ok, hang_ok, tab_ok])
-	_check("v11.4 (owner): the page tablets sit clear of the calls and never spill (they scroll), the MISSION BOARD is a big landscape window, the SHIPYARD has two 2 x 3 tablets (the left one moves clear of a call on the left), Evee stands tall in the lounge",
+	_check("v11.4 (owner): the page tablets sit clear of the calls and never spill (they scroll), the MISSION BOARD is a big landscape window, the SHIPYARD has two 2 x 3 tablets (the left one moves clear of a call on the left), Aurora stands tall in the lounge",
 		clear_r and page_ok and two_ok and moved and board_ok and ev_ok and seam_ok,
 		"clear %s page %s two %s (%s %s) moved %s board %s (%s) evee %s (%s %s) seam %s (%.3f)" % [clear_r, page_ok, two_ok, lw, rw, moved, board_ok, bp, ev_ok, hb.room_key, hb.asst.size, seam_ok, ws])
 
@@ -24513,7 +24550,7 @@ func _job_v19w() -> void:
 ## SLOT INFO, a shop grid with filters, the frame's specs; the mech blueprint shows the same slots (arms = wings).
 ## v3.5 (owner): every page stands you in a 360 room (Liberator's are in): the top bar, a left window, the page in a
 ## right window, HIDE PANELS to look round; drag looks round; the lounge lists who is here.
-## v9.2 (owner): dock where they are HOSTILE to you: the alarm, no launching, Evee stays away, and a cover fight in
+## v9.2 (owner): dock where they are HOSTILE to you: the alarm, no launching, Aurora stays away, and a cover fight in
 ## each room to the hangar (five soldiers and a squad leader); duck or side-step to dodge, the sight fires on its own.
 ## v11.15 (owner): Orion's lockdown: every guard is its helmeted soldier; one boss, the marshal with a blade, only at the hangar.
 func _breakout_orion_check() -> void:
@@ -24719,7 +24756,7 @@ func _job_v92_breakout() -> void:
 	hb.show_screen("equipment")
 	await _frames(2)
 	out_ok = out_ok and swap_ok
-	_check("v9.2 / v9.6 (owner): docking where they are hostile starts a lockdown (alarm, LAUNCH locked, Evee away); the station's own people (cut out, roster names) walk in, 5 at a time, each pacing its own zone; force fields stop your shots until a guard fires; hits by rank (1-6); duck / side-step dodge their shots; a rush means blades: step away from the strike (duck a high one) to counter; waves, then a boss, room by room through %d rooms to the hangar" % Data.BREAKOUT_ROOMS.size(),
+	_check("v9.2 / v9.6 (owner): docking where they are hostile starts a lockdown (alarm, LAUNCH locked, Aurora away); the station's own people (cut out, roster names) walk in, 5 at a time, each pacing its own zone; force fields stop your shots until a guard fires; hits by rank (1-6); duck / side-step dodge their shots; a rush means blades: step away from the strike (duck a high one) to counter; waves, then a boss, room by room through %d rooms to the hangar" % Data.BREAKOUT_ROOMS.size(),
 		lock_ok and room_ok and art_ok and cast_ok and zone_ok and duck_ok and side_ok and hit_ok and field_ok and fire_ok and rank_ok and blade_ok and boss_seen == Data.BREAKOUT_ROOMS.size() and hangar_waves == 2 and out_ok,
 		"own %s lock %s room %s art %s cast %s %s zone %s duck %s side %s hit %s field %s fire %s rank %s blade %s bosses %d hangar waves %d out %s (rooms %d)" % [own, lock_ok, room_ok, art_ok, cast_ok, cast_names, zone_ok, duck_ok, side_ok, hit_ok, field_ok, fire_ok, rank_ok, blade_ok, boss_seen, hangar_waves, out_ok, rooms_seen])
 	GS.rep = rep0
@@ -25279,7 +25316,7 @@ func _job_v35() -> void:
 	hb.panels_hidden = false
 	hb.show_screen("hub")
 	await _frames(3)
-	_check("v8.0 (owner): Evee stands as tall as the nearest person by her spot: same head line, same floor line (full body, thigh-up or upper body as the screen cuts her)", match_ok and shots >= 2, "rooms %d" % shots)
+	_check("v8.0 (owner): Aurora stands as tall as the nearest person by her spot: same head line, same floor line (full body, thigh-up or upper body as the screen cuts her)", match_ok and shots >= 2, "rooms %d" % shots)
 	hb.room_yaw = Data.ASST_YAW
 	await _frames(2)
 	hb.asst_tap()
@@ -25288,7 +25325,7 @@ func _job_v35() -> void:
 	hb.asst_ask("hello")
 	await _frames(2)
 	var said: String = (hb.asst_chat.find_child("Said", true, false) as Label).text
-	var asked: bool = said != "" and not said.begins_with("Hi, pilot") and Brain.PERSONAS["assistant"]["about"].begins_with("Evee")
+	var asked: bool = said != "" and not said.begins_with("Hi, pilot") and Brain.PERSONAS["assistant"]["about"].begins_with("Aurora")
 	await _shot("v37_assistant", 0.5)
 	# v3.8: talk by voice (what the mic hears goes to her), a hands-free switch, and a log that folds away
 	var log_closed: bool = not hb.comms_panel.visible   # (v11.4: the log comes up on the left)
@@ -25299,7 +25336,7 @@ func _job_v35() -> void:
 	var lt0: Label = hb.comms_panel.find_child("LogText", true, false)
 	var log_txt: String = lt0.text if lt0 != null else ""
 	var voice_ok: bool = log_closed and hb.find_child("MicButton", true, false) != null and hb.find_child("HandsFree", true, false) != null \
-		and log_txt.contains("YOU: where is the shipyard") and log_txt.count("EVEE:") >= 2
+		and log_txt.contains("YOU: where is the shipyard") and log_txt.count("AURORA:") >= 2
 	await _shot("v38_assistant_log", 0.3)
 	hb.set_log_open(false)
 	_check("v3.8 (owner): she has a MIC button and HANDS-FREE talk; what you say goes to her and she answers; the chat log is folded away until you open it", voice_ok, log_txt.replace("\n", " | "))
@@ -25389,7 +25426,7 @@ func _job_v35() -> void:
 		med_ok and wpn_ok and sup_ok and bay_ok and used.size() == 10, "med %s, weapons %s, supplies %s, bay %s, rooms %d" % [med_ok, wpn_ok, sup_ok, bay_ok, used.size()])
 	hb.eq_tab = "weapon"
 	var on_comms: bool = main.hud.call_list().size() > 0 and main.hud.call_list()[0] == "assistant" and main.hud.in_range("assistant") and main.hud._face_tex("evee", "normal") != null
-	# v5.6 (owner): the same call screens as in flight (v11.4: your side's people and Evee on the RIGHT, one at a time; fold / hang up)
+	# v5.6 (owner): the same call screens as in flight (v11.4: your side's people and Aurora on the RIGHT, one at a time; fold / hang up)
 	hb.open(Data.SYSTEMS["solara"]["station"])
 	await _frames(3)
 	var folk_r: bool = not hb.calls["r"].is_empty() and str(hb.calls["r"].get("id", "")) != "assistant" and hb.calls["l"].is_empty()
@@ -25407,10 +25444,10 @@ func _job_v35() -> void:
 	await _frames(2)
 	var folded2: bool = hb.calls["r"].get("min", false) and hb.call_ctl["r"].size.y < 60.0
 	await _shot("v56_calls_folded", 0.2)
-	_check("v5.6 / v11.4 (owner): the station's person greets you on the RIGHT (your side), Evee takes that screen when you call her (one per side), the flight call size; \"—\" folds it to a tab",
+	_check("v5.6 / v11.4 (owner): the station's person greets you on the RIGHT (your side), Aurora takes that screen when you call her (one per side), the flight call size; \"—\" folds it to a tab",
 		folk_r and cr_ok and same_w and folded2, "greet right %s, evee %s, same size %s, fold %s" % [folk_r, cr_ok, same_w, folded2])
 	hb.close_call("r")
-	_check("v5.0 (owner): Evee rides in your ship: always first on the comms call list, reachable anywhere, with her own face", on_comms)
+	_check("v5.0 (owner): Aurora rides in your ship: always first on the comms call list, reachable anywhere, with her own face", on_comms)
 	hb.room_override = ""
 	hb.show_screen("hub")
 	await _frames(2)
@@ -25512,8 +25549,8 @@ func _job_v19x() -> void:
 	await Packs.wait("assistant", 30.0)
 	hb.show_screen("equipment")
 	await _wait(0.4)
-	var pev: Control = hb.find_child("PadEvee", true, false)
-	_check("v5.1 (owner): Evee stands on the pad beside your mech, a little under its knee, for size", pev != null and pev.size.y > 20.0 and pev.size.y < hb.find_child("MountMap", true, false).size.y * 0.5)
+	var pev: Control = hb.find_child("PadAurora", true, false)
+	_check("v5.1 (owner): Aurora stands on the pad beside your mech, a little under its knee, for size", pev != null and pev.size.y > 20.0 and pev.size.y < hb.find_child("MountMap", true, false).size.y * 0.5)
 	mmap = hb.find_child("MountMap", true, false)
 	bart = hb.find_child("BayArt", true, false)
 	await _shot("v24_mech_bay", 0.3)
