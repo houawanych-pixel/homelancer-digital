@@ -831,6 +831,18 @@ func _bump_ships() -> void:
 	for e in enemies:
 		var n: Node3D = e["node"]
 		if not is_instance_valid(n): continue
+		# v13.597: on foot aboard, a guard is a person to walk round, not a ship's hull: his box and the ship-sized room round
+		# you stopped the pilot 9 m away from him (a guard in a hall shut the whole hall)
+		if boarding and escape_pilot and (bool(e.get("soldier", false)) or bool(e.get("walker", false))):
+			var gap: float = Data.BOARD_PERSON_GAP if bool(e.get("soldier", false)) else Data.BOARD_MECH_GAP   # (a mech: his feet)
+			var off := Vector2(player.global_position.x - n.global_position.x, player.global_position.z - n.global_position.z)
+			if absf(n.global_position.y - p.y) < 12.0 and off.length() < gap:
+				var on := off.normalized() if off.length() > 0.05 else Vector2(1, 0)
+				var deep := gap - off.length()
+				var lead := Vector2(vel.x, vel.z)   # (walking at him you slide round his side: he never shuts a doorway)
+				var sidew := Vector2(-on.y, on.x) * (1.0 if lead.dot(Vector2(-on.y, on.x)) >= 0.0 else -1.0)
+				player.global_position += Vector3(on.x + sidew.x * 0.8, 0, on.y + sidew.y * 0.8) * deep
+			continue
 		if not n.has_meta("ship_box"): _solid_box(n)
 		if n.global_position.distance_to(p) > maxf(float(e["def"].get("hit_r", 60.0)) * 4.0 + 200.0, _box_reach(n)): continue   # v13.71: a battleship's far end counts too
 		if n.has_meta("ship_box") and _bump_ship_shape(n, "ship"): ship_bumps += 1
@@ -2730,6 +2742,7 @@ func _breakout_guards(fac: String) -> void:
 		var waiting: Array = []
 		for k in spawn_ground_mechs(Vector3((float(r2[0]) + float(r2[1])) * 0.5, 0, (float(r2[2]) + float(r2[3])) * 0.5), fac, int(R2["guards"]), -42, 0):
 			var q := Vector3(_rng.randf_range(float(r2[0]) + 30.0, float(r2[1]) - 30.0), 0, _rng.randf_range(float(r2[2]) + 30.0, float(r2[3]) - 30.0))
+			if R2.has("card"): q = CardRooms.spot(rk, _rng)   # v13.597: on open floor, not in the furniture
 			(k["node"] as Node3D).global_position = Vector3(q.x, Boarding.floor_of(rk, q.x, q.z) + Data.WALKER_STAND, q.z)
 			k["home"] = (k["node"] as Node3D).global_position
 			k["orbit"] = _rng.randf() * TAU
@@ -2804,6 +2817,15 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 				for c2 in (core["node"] as Node3D).get_children():
 					if c2 is Node3D: (c2 as Node3D).visible = false
 				(core["node"] as Node3D).add_child(_core_look(Factions.def(fac).get("primary_color", Color(0.9, 0.7, 0.3))))
+				var rr0: Dictionary = Boarding.ROOMS[str(T[kind]["room"])]
+				if rr0.has("card"):   # v13.597: the reactor of the room's own piece is the generator: the glow stands in it, sized to it
+					var md := CardRooms.centrepiece(str(T[kind]["room"]), tp)
+					(core["node"] as Node3D).global_position = Vector3(md.x, tp.y + 6.0, md.y)
+					core["def"] = (core["def"] as Dictionary).duplicate()
+					core["def"]["hit_r"] = md.z + 4.0
+					var lk := (core["node"] as Node3D).get_child(-1) as Node3D
+					lk.scale = Vector3(0.32, 0.2, 0.32)
+					for c3 in lk.get_children(): if c3 is Light3D: (c3 as Light3D).visible = false   # (the rooms carry their own light)
 				(core["node"] as Node3D).name = "Generator"
 				core["locked"] = false
 				core["board_core"] = true
@@ -2920,7 +2942,7 @@ func _fleet_decks(root: Node3D) -> void:
 		for si in stops.size() - 1:   # the shaft between each deck and the next
 			var top := float(stops[si][1]) + float(Boarding.ROOMS[str(stops[si][0])]["h"])
 			var nxt := float(stops[si + 1][1])
-			if nxt - top < 0.5: continue
+			if nxt - top < 0.5 or Boarding.INFO.has("cards"): continue   # (v13.597: no shaft: each car is its own finished room)
 			for wb in [[x0 - 2, x0, z0 - 2, z1 + 2], [x1, x1 + 2, z0 - 2, z1 + 2], [x0, x1, z0 - 2, z0], [x0, x1, z1, z1 + 2]]:
 				var wm := MeshInstance3D.new()
 				var bm := BoxMesh.new()
@@ -2935,6 +2957,7 @@ func _fleet_decks(root: Node3D) -> void:
 		pl.mesh = pm
 		pl.material_override = _glow_mat(Color(1.0, 0.75, 0.25))
 		pl.name = "Lift car"
+		if Boarding.INFO.has("cards"): pl.visible = false
 		root.add_child(pl)
 		pl.global_position = Vector3((x0 + x1) * 0.5, ylo - 1.0, (z0 + z1) * 0.5)
 		_elev.append({"lo": lo, "hi": hi, "ylo": ylo, "yhi": yhi, "y": ylo, "target": ylo, "ride": false, "t_on": 0.0, "rode": false, "stops": stops,
@@ -3169,6 +3192,17 @@ func _fleet_elev(dt: float) -> bool:
 			var past: bool = absf(float(e["y"]) - float(e["target"])) <= absf(half_y - float(e["target"]))
 			var cc: Vector2 = ct if past else cf
 			player.global_position = Vector3(cc.x, float(e["y"]) + 6.0, cc.y)
+			if Boarding.INFO.has("cards"):   # v13.597: the cars of a tabletop ship are finished rooms, all alike: you stand in yours with the door shut, and halfway it is the next floor's
+				player.global_position.y = (float(e["target"]) if past else float(e.get("y_from", e["y"]))) + 6.0
+				if past and not bool(e.get("swapped", false)):
+					e["swapped"] = true
+					for st in e["stops"]:
+						if is_equal_approx(float(st[1]), float(e["target"])) and Boarding.ROOMS[str(st[0])].has("cdoors"):
+							var cd: Array = Boarding.ROOMS[str(st[0])]["cdoors"][0]
+							var um: float = (float(cd[2]) + float(cd[3])) * 0.5
+							var dp := Vector2(float(cd[1]), um) if str(cd[0]) == "x" else Vector2(um, float(cd[1]))
+							_face(Vector3(dp.x - ct.x, 0.0, dp.y - ct.y).normalized())   # (facing the way out)
+					_stream_update(0.0, true)
 			if is_instance_valid(e["node"]): (e["node"] as Node3D).global_position = Vector3(cc.x, float(e["y"]) - 1.0, cc.y)
 			vel = Vector3.ZERO
 			if is_equal_approx(float(e["y"]), float(e["target"])):
@@ -3195,7 +3229,7 @@ func _fleet_elev(dt: float) -> bool:
 						_lift_start(e, to_y)
 			elif not near:
 				e["t_on"] = 0.0
-				e["rode"] = false
+				if not Boarding.INFO.has("cards"): e["rode"] = false   # (v13.597: a finished car is a small room: it runs again when you have been out of it, not when you take a step inside)
 		else:
 			e["t_on"] = 0.0
 			e["rode"] = false
@@ -3216,6 +3250,7 @@ func _lift_start(e: Dictionary, to_y: float) -> void:
 		if is_equal_approx(float(st[1]), to_y): e["c_to"] = _stop_c(str(st[0]))
 		if is_equal_approx(float(st[1]), float(e["y"])): e["c_from"] = _stop_c(str(st[0]))
 	_ensure_deck(to_y)   # v13.227
+	e["swapped"] = false
 	e["ride"] = true
 	e["target"] = to_y
 	_fleet_show_deck(true)
@@ -3507,6 +3542,7 @@ func _fleet_room_pick(rr: RandomNumberGenerator, level: int, used: Array, card :
 	if card:
 		if not board.has("fleet_card_ys"): board["fleet_card_ys"] = []
 		board["fleet_card_ys"].append(float(Boarding.ROOMS[k]["y"][0]))
+	if Boarding.ROOMS[k].has("card"): return CardRooms.spot(k)   # v13.597
 	var c: Vector2 = cen.call(k)
 	return Vector3(c.x, Boarding.floor_of(k, c.x, c.y), c.y)
 
@@ -3977,11 +4013,12 @@ func _board_doors(dt: float) -> void:
 		var need := int(d.get("key", 0))   # v13.89: a key-card door (fleet decks): shut until you carry that card
 		var no_card: bool = need > 0 and not _fleet_has(need) and not bool(d.get("code_ok", false))   # v13.144: or its code was punched in
 		var shut: bool = bool(d["locked"]) or bool(d["sealed"]) or no_card
-		var near: bool = Vector2(pp.x - (d["center"] as Vector3).x, pp.z - (d["center"] as Vector3).z).length() < Boarding.DOOR_OPEN_AT
+		var near: bool = Vector2(pp.x - (d["center"] as Vector3).x, pp.z - (d["center"] as Vector3).z).length() < float(Boarding.INFO.get("door_open_at", Boarding.DOOR_OPEN_AT))
 		if Time.get_ticks_msec() < int(d.get("civ_until", 0)): near = true   # v13.163: the crew walking through open it too
 		if no_card and near and Vector2(pp.x - (d["center"] as Vector3).x, pp.z - (d["center"] as Vector3).z).length() < 60.0 and float(board.get("card_msg", 0.0)) <= 0.0:
 			board["card_msg"] = 4.0
 			message.emit("%s CARD NEEDED: a guard on this ship carries it%s." % [ShipInterior.KEY_NAME[need], " (or punch the code in at the floor pad)" if d.has("pads") else ""])
+		if near and Boarding.INFO.has("cards") and _elev.any(func(e2): return bool(e2["ride"])): near = false   # v13.597: the car's door stays shut while it runs
 		var want := 0.0 if shut or not near else 1.0
 		if card_scene.is_empty() and want > 0.0 and float(d["open"]) < 0.05 and not d.has("card_seen") and (escape_pilot or on_foot) and pilot_rig != null and controls \
 				and Vector2(pp.x - (d["center"] as Vector3).x, pp.z - (d["center"] as Vector3).z).length() < Data.PILOT_H * 5.0 \
@@ -4325,6 +4362,7 @@ func _mech_guards(fac: String, ship_id: String) -> void:
 		var r: Array = Boarding.ROOMS[rk]["r"]
 		var at := Vector3((float(r[0]) + float(r[1])) * 0.5, 0.0, (float(r[2]) + float(r[3])) * 0.5)
 		at.y = Boarding.floor_of(rk, at.x, at.z)   # (v13.186: its own deck)
+		if Boarding.ROOMS[rk].has("card"): at = CardRooms.spot(rk)   # v13.597
 		var want := int(mix[i])   # the class's level; the nearest the faction has art for
 		var lv: int = lvs[0]
 		for l in lvs: if absi(int(l) - want) < absi(lv - want): lv = int(l)
@@ -4690,7 +4728,12 @@ func board_los(n: Node3D) -> bool:
 	var f := Engine.get_process_frames()
 	var c: Array = _los_cache.get(n.get_instance_id(), [-99, true])
 	if f - int(c[0]) < Data.BOARD_LOS_FRAMES: return bool(c[1])
-	var ok := board_wall_t(player.global_position + Vector3(0, Data.BOARD_LOS_Y, 0), n.global_position + Vector3(0, Data.BOARD_LOS_Y, 0)) >= 1.0
+	var eye := player.global_position + Vector3(0, Data.BOARD_LOS_Y, 0)
+	var his := n.global_position + Vector3(0, Data.BOARD_LOS_Y, 0)
+	if escape_pilot and Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card"):   # v13.597: people among real furniture: eye to eye, so what you can lock is what you can hit
+		eye.y = Boarding.floor_at(player.global_position) + Data.FOOT_H * 0.85
+		his.y = Boarding.floor_at(n.global_position) + Data.FOOT_H * 0.85
+	var ok := board_wall_t(eye, his) >= 1.0
 	_los_cache[n.get_instance_id()] = [f, ok]
 	return ok
 
@@ -4701,7 +4744,7 @@ func _build_wall_grid() -> void:
 	_wall_grid = {}
 	for bx: Array in surf_boxes:
 		var h: Node3D = bx[0]
-		var bb: AABB = (h.global_transform if is_instance_valid(h) and h.is_inside_tree() else Transform3D.IDENTITY) * (bx[1] as AABB)
+		var bb: AABB = (h.global_transform if is_instance_valid(h) and h.is_inside_tree() else Transform3D.IDENTITY) * CardRooms.real_box(bx)
 		for gx in range(int(floor(bb.position.x / WALL_CELL)), int(floor(bb.end.x / WALL_CELL)) + 1):
 			for gz in range(int(floor(bb.position.z / WALL_CELL)), int(floor(bb.end.z / WALL_CELL)) + 1):
 				var c := Vector2i(gx, gz)
@@ -8267,7 +8310,11 @@ func _fleet_eject() -> String:
 	ground_mode = true
 	vel = Vector3.ZERO
 	set_player_model()
-	player.global_position += player.global_basis.x * Data.SHIP_EJECT_STEP
+	var rk0 := Boarding.room_at(player.global_position)
+	if rk0 != "" and Boarding.ROOMS[rk0].has("card"):   # v13.597: down onto open floor beside the mech, never into a wall or the furniture
+		var st := CardRooms.beside(rk0, player.global_position, player.global_basis.x, 10.0)
+		player.global_position = Vector3(st.x, player.global_position.y, st.z)
+	else: player.global_position += player.global_basis.x * Data.SHIP_EJECT_STEP
 	_update_camera(1.0, true)
 	message.emit("EJECTED. On foot you fit the low PILOT rooms (blue on the map). Walk back to the mech and ENTER.")
 	return "out"
@@ -9674,6 +9721,7 @@ void fragment() {
 """
 func shield_hit(at: Vector3) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(model): return
+	if boarding and escape_pilot: return   # v13.597: the skin is grown for a ship: on the pilot it was a white cloud filling half the screen (the HUD still shows the hit)
 	# v13.362 (owner: "all ships' shields should be with the silhouette, a little bit bigger ... not a sphere around it"):
 	# a hit lights your shield as a skin the shape of your own ship (or mech), not a ball
 	if not is_instance_valid(_pshell) or _pshell.get_parent() != model:
@@ -10453,6 +10501,9 @@ func _fire_guns() -> void:
 		var mz: Vector3 = pilot_rig.muzzle_world() if pilot_rig != null and is_instance_valid(pilot_rig.body) else Vector3.INF
 		if mz != Vector3.INF:   # v13.162 (owner: "fix the firing to match"): on foot every shot leaves his own gun's muzzle
 			from = mz
+			if boarding and Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card"):   # v13.597: up against a counter his gun's muzzle was inside it and every shot died there: then it goes from his eye, over it
+				var eye := Vector3(player.global_position.x, Boarding.floor_at(player.global_position) + Data.FOOT_H * 0.92, player.global_position.z)
+				if board_wall_t(eye, mz) < 1.0 or board_wall_t(mz, mz + fwd * 3.0) < 1.0: from = eye
 		elif g is String:   # the core: straight out of the nose (level 2+: two side by side; level 3: and one under the belly)
 			var off := Vector3.ZERO
 			if GS.core_slots().size() > 1 and ck in [-1, -5]: off = player.global_basis.x * _ship_half_width() * (0.3 if ck == -5 else -0.3)   # v8.6 (owner: see every gun): wider apart
@@ -12197,6 +12248,7 @@ func _damage_enemy(e: Dictionary, dmg: float, hit := Vector3.INF, sf := -1.0) ->
 	if to_hull <= 0.0: return
 	var side := "core"
 	if hit != Vector3.INF: side = Sections.side_of_hit(e["vis"], e["node"], hit, 7.5)
+	if bool(e.get("soldier", false)): side = "core"   # v13.597: a guard is a person: he has no wings to shoot off first (they soaked up the pilot's whole energy)
 	if side != "core" and float(e[side]) > 0.0:
 		e[side] = float(e[side]) - to_hull
 		_spark(at, Color(1.0, 0.6, 0.25), 3.5, 0.3)
@@ -12509,7 +12561,10 @@ func _update_enemies(dt: float) -> void:
 			e["vel"] = ((e["stuck_at"] as Vector3) - n.global_position) * Data.MAG_MINE_PULL
 		if walker and _sea_at(n.global_position.x + e["vel"].x * dt * 8.0, n.global_position.z + e["vel"].z * dt * 8.0) and not _sea_at(n.global_position.x, n.global_position.z): e["vel"] = Vector3.ZERO   # it does not walk into the sea
 		n.global_position += e["vel"] * dt
-		if walker and surface_mode: n.global_position.y = _ground(n.global_position.x, n.global_position.z) + Data.WALKER_STAND * float(e.get("stand_k", 1.0))   # (v1.9i: a boss stands taller)
+		# v13.597: aboard a ship with floors a guard stands on HIS floor: the ground under them all is floor 1's, so everybody upstairs was
+		# down there for half of every frame: your shots went through them, and theirs came up through the decks
+		if walker and boarding and Boarding.STACKED: n.global_position.y = Boarding.floor_at(n.global_position) + Data.WALKER_STAND * float(e.get("stand_k", Data.MECH_BOSS_SCALE if e.get("boss_mech", false) else 1.0))
+		elif walker and surface_mode: n.global_position.y = _ground(n.global_position.x, n.global_position.z) + Data.WALKER_STAND * float(e.get("stand_k", 1.0))   # (v1.9i: a boss stands taller)
 		if surface_mode and e.get("planet_invader", false):   # v13.384 (owner: "they're way too low ... above the city"): it holds its height over the ground
 			n.global_position.y = maxf(n.global_position.y, _ground(n.global_position.x, n.global_position.z) + Data.PLANET_BS_ALT * 0.85)
 		var sees := not boarding or board_los(n)   # v13.169: inside, nobody locks on or fires at you through a wall
@@ -14477,6 +14532,11 @@ func _cam_clip(rel: Vector3) -> Vector3:
 	var pivot: Vector3 = P + pivot_rel
 	var c: Vector3 = P + rel
 	var seg := rel - pivot_rel
+	var card: bool = boarding and escape_pilot and not fleet_mech_driving() and Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card")
+	if card:   # v13.597: a card ship's people rooms are 9 m high: the old pivot (over the frame's middle) was in the ceiling, so you saw the room from its roof. It is his shoulders now
+		pivot_rel = player.global_basis.y * (-6.0 + Data.FOOT_H * 0.85)
+		pivot = P + pivot_rel
+		seg = rel - pivot_rel
 	var full := seg.length()
 	if full < 0.01: return rel
 	var f := 1.0
@@ -14499,7 +14559,16 @@ func _cam_clip(rel: Vector3) -> Vector3:
 			if hp == null: continue
 			if tbk != null and not tbk.cuts.is_empty() and tbk.passable(hp): continue
 			f = minf(f, pivot.distance_to(hp) / full)
-	if boarding:   # v12.0 (owner: "the camera goes outside the wall"): inside, the camera stops at the walls, roof and deck
+	if card:   # (against the room's real walls, furniture and ceiling, with a hand's width to spare)
+		f = CardRooms.cam_free(pivot, seg, surf_boxes)
+		var d2 := maxf(0.0, full * f - 0.3)
+		cam_clipped = full - d2
+		var hide2 := d2 < 1.2
+		if is_instance_valid(model) and hide2 != _cam_hid:
+			model.visible = not hide2
+			_cam_hid = hide2
+		return pivot_rel + seg.normalized() * d2 if f < 1.0 else rel
+	elif boarding:   # v12.0 (owner: "the camera goes outside the wall"): inside, the camera stops at the walls, roof and deck
 		var nb := 20
 		for i in range(1, nb + 1):
 			var kb := float(i) / float(nb)

@@ -28,7 +28,8 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.596"
+const VERSION := "v13.597"
+const CARD_ROOM_LIGHT := Color(1.8, 1.8, 1.8)   # v13.597: the tabletop rooms' baked light, turned up for a phone screen (1 = as it comes)
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -3873,7 +3874,8 @@ const DOOR_LANE_PAST := 24.0     # v13.395: a doorway's clear lane runs this far
 const BOARD_MECH_PAD := 5.0    # v13.395 (owner: "I got stuck ... the mech was a little too big"): the mech's own room round it against walls aboard (it used the ship's 8 m: a 16 m hall fit it only dead centre)
 # v13.398 (owner: our ship insides "look like a bunch of cardboard boxes put together ... use Kenney's kit"): ships whose decks
 # are dressed with the Kenney Space Station Kit (CC0, kenney.nl). The deck plan, map, doors, keys and collision stay as they are.
-const KIT_SHIPS := ["imperium_capital", "unity_capital"]   # v13.402: + Unity capital (the owner's panel art on its walls)
+const KIT_SHIPS := ["unity_capital"]   # v13.597: the Imperium capital is the tabletop's finished rooms now
+#const KIT_SHIPS_WAS := ["imperium_capital", "unity_capital"]   # v13.402: + Unity capital (the owner's panel art on its walls)
 const KIT_TILE_MECH := 25.0      # one kit tile in a mech room / hall (m): walls stack in rows of this height
 const KIT_TILE_PILOT := 6.0      # one kit tile in a pilot room (m)
 const KIT_FLOOR_K := 2.0         # floor tiles are this many wall tiles wide
@@ -3973,6 +3975,8 @@ const KIT_ISLAND_EVERY := 7.0    # islands of props out on a big room's floor, o
 const KIT_ISLAND_W := 2.2        # an island piece is this many tiles wide
 const KIT_ISLAND_WALL := 3.0     # an island keeps this many tiles off the room's walls
 const KIT_ISLAND_DOOR := 6.0     # ... and this many from a doorway
+const BOARD_PERSON_GAP := 2.2  # v13.597: on foot aboard: how near the pilot and a guard can stand, middle to middle (m)
+const BOARD_MECH_GAP := 4.5    # ... and a guard mech
 const BOARD_PILOT_PAD := 1.6   # v13.156: the pilot's own room round him against walls aboard (the ship's 8 m shut him out of pilot doors)
 const ROOM_SPAWN_AREA := 9000.0   # v13.156: one guard per this much floor (u²) in a room, when its door first opens
 const ROOM_SPAWN_MAX := 4         # ... at most this many per room

@@ -203,7 +203,7 @@ static func _tidy_fleet() -> void:
 			by[rk].append(d)
 	for k in ROOMS:
 		var R: Dictionary = ROOMS[k]
-		if not R.has("poly"): continue
+		if not R.has("poly") or R.has("card"): continue
 		var lanes := door_lanes(R, by.get(k, []))
 		if lanes.is_empty(): continue
 		var r: Array = R["r"]
@@ -293,6 +293,7 @@ static func open_joint(d: Dictionary) -> bool:
 static func interior_packs(id: String) -> Array:
 	var out: Array = [PilotRig.PACK, "mechs", "crowd3d", "props_tripo"]   # (v13.574: + the door devices)
 	# (v13.585: the Imperium capital is built from the room library now, tools/shipgen: no traced room models to fetch)
+	if id == "imperium_capital": out.append("tabletop_imperium")   # v13.597: the tabletop's finished rooms
 	return out
 
 ## v13.536 (owner: "you can get the map data like Metroid: you go to a certain room and download the map"): one MAP
@@ -1212,6 +1213,10 @@ static func joint(a: String, b: String) -> Dictionary:
 	var A: Array = ROOMS[a]["r"]
 	var B: Array = ROOMS[b]["r"]
 	if STACKED and absf(float(ROOMS[a]["y"][0]) - float(ROOMS[b]["y"][0])) > 1.0: return {}   # (v13.96: another deck)
+	if ROOMS[a].has("cdoors"):   # v13.597: a tabletop room: its doors are written down, two rooms side by side join nowhere else
+		for d in ROOMS[a]["cdoors"]:
+			if str(d[5]) == b: return {"axis": str(d[0]), "at": float(d[1]), "lo": float(d[2]), "hi": float(d[3]), "base": float(ROOMS[a]["y"][0]), "h": float(d[4]), "card": true}
+		return {}
 	for pair in [[A[1], B[0]], [A[0], B[1]]]:
 		if absf(float(pair[0]) - float(pair[1])) < 0.5:
 			var lo := maxf(float(A[2]), float(B[2]))
@@ -1495,6 +1500,9 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 		var h: float = R["h"]
 		var ylo: float = minf(float(R["y"][0]), float(R["y"][1]))
 		var yhi: float = maxf(float(R["y"][0]), float(R["y"][1]))
+		if R.has("card"):   # v13.597: a finished room of the tabletop: its own piece, its own solids, nothing of ours
+			CardRooms.build(root, boxes, _segs_out, k, R)
+			continue
 		if R.has("lift"): _lift_build(root, k, deck_m, roof_m, trim, lifts)
 		else:
 			if not shaft_hi.has(k): _ramp(root, k, -WALL, deck_m)   # the deck (sloping on a ramp)
@@ -1626,12 +1634,16 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 				h2 = op[3]
 			else:
 				h2 = minf(h2, (Data.KIT_DOOR_H_MECH if w / Imp2Rooms.S >= 10.0 else Data.KIT_DOOR_H_PILOT) * Imp2Rooms.S)
+		var thick := WALL * 0.8
+		if bool(d.get("card", false)):   # v13.597: the leaves fill the piece's own frame
+			h2 = float(d["h"]) + 0.2
+			thick = 1.0
 		var base: float = d["base"]
 		var panels: Array = []
 		for sgn in [-1.0, 1.0]:
 			var mi := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(WALL * 0.8, h2, w * 0.5) if d["axis"] == "x" else Vector3(w * 0.5, h2, WALL * 0.8)
+			bm.size = Vector3(thick, h2, w * 0.5) if d["axis"] == "x" else Vector3(w * 0.5, h2, thick)
 			mi.mesh = bm
 			var dv: int = absi(hash(str(d.get("rooms", "")) + str(d["at"]))) % 4
 			mi.set_meta("door_v", dv)
@@ -1640,7 +1652,8 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var stripe := MeshInstance3D.new()   # green: it will open; red: locked / sealed (the space code sets it)
 			var sb := BoxMesh.new()
-			sb.size = Vector3(WALL, 2.0, w * 0.5 - 2.0) if d["axis"] == "x" else Vector3(w * 0.5 - 2.0, 2.0, WALL)
+			var sth := 2.0 if not bool(d.get("card", false)) else 0.3   # (v13.597: a thin light bar on a people-size door)
+			sb.size = Vector3(thick * 1.25, sth, w * 0.5 - 2.0) if d["axis"] == "x" else Vector3(w * 0.5 - 2.0, sth, thick * 1.25)
 			stripe.mesh = sb
 			stripe.position = Vector3(0, h2 * 0.1, 0)
 			stripe.material_override = ShipFactory.mat(Color(0.3, 1.0, 0.45), true)
@@ -1654,6 +1667,7 @@ static func build(root: Node3D, tint: Color, deck_y := INF) -> Dictionary:
 			root.add_child(mi)
 			panels.append(mi)
 		var a := Vector3(float(d["at"]) - WALL * 0.5, base, float(d["lo"])) if d["axis"] == "x" else Vector3(float(d["lo"]), base, float(d["at"]) - WALL * 0.5)
+		if bool(d.get("card", false)): h2 = 60.0   # (a shut door stops a shot and a look at any height, like the walls)
 		var b := Vector3(float(d["at"]) + WALL * 0.5, base + h2, float(d["hi"])) if d["axis"] == "x" else Vector3(float(d["hi"]), base + h2, float(d["at"]) + WALL * 0.5)
 		d["panels"] = panels
 		d["box"] = [root, AABB(a, b - a)]

@@ -109,7 +109,7 @@ static func _split_mesh(mesh: ArrayMesh, xf: Transform3D, cx: float, cut: float)
 # ---------------------------------------------------------------- shared
 ## Hide (destroyed) or show (repaired) one side: "l" or "r".
 static func set_side_visible(v: Dictionary, side: String, on: bool) -> void:
-	if v.is_empty(): return
+	if v.is_empty() or not v.has("mech"): return
 	if v["mech"]:
 		var sk: Skeleton3D = v["skel"]
 		var b: int = v["LeftUpperArm" if side == "l" else "RightUpperArm"]
@@ -121,7 +121,7 @@ static func set_side_visible(v: Dictionary, side: String, on: bool) -> void:
 
 ## World position of a side (arm/shoulder or wing middle), for explosions and sparks.
 static func side_point(v: Dictionary, side: String, model: Node3D) -> Vector3:
-	if v.is_empty(): return model.global_position
+	if v.is_empty() or not v.has("mech"): return model.global_position   # (v13.597: the pilot on foot has no wings or arms to spark)
 	if v["mech"]:
 		var sk: Skeleton3D = v["skel"]
 		var b: int = v["LeftShoulder" if side == "l" else "RightShoulder"]
@@ -140,7 +140,7 @@ static func side_of_hit(v: Dictionary, unit: Node3D, hit: Vector3, radius: float
 ## Mech flight posture: arms swing back with speed/boost/warp (degrees), returning smoothly to neutral.
 ## tuck 0..1 folds the mech into a compact block (arms forward over the chest, knees up) for the transformation.
 static func pose_mech(v: Dictionary, back_deg: float, dt: float, tuck := 0.0, arms_only := false) -> void:
-	if v.is_empty() or not v["mech"]: return
+	if v.is_empty() or not v.get("mech", false): return
 	if v.get("anim_hold", false): return   # v13.158: a sword move is playing on the body (space.gd _animate_moves)
 	var sk: Skeleton3D = v["skel"]
 	if not is_instance_valid(sk): return
@@ -414,7 +414,7 @@ static func mech_fold(v: Dictionary, dt: float, k: float) -> bool:
 
 ## v1.8n: a walking stride: the legs swing opposite ways by `deg` (0 = standing).
 static func stride(v: Dictionary, deg: float) -> void:
-	if v.is_empty() or not v["mech"]: return
+	if v.is_empty() or not v.get("mech", false): return
 	if v.get("anim_hold", false): return
 	var sk: Skeleton3D = v["skel"]
 	if not is_instance_valid(sk): return

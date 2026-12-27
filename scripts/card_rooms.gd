@@ -1,0 +1,184 @@
+class_name CardRooms
+## v13.597 (owner, Dec 27 2026: "put your 3D rooms into the real game"): a ship made of the Homelancer Tabletop's own finished
+## rooms (docs/HANDOFF_TABLETOP_ROOMS.md). tools/shipgen/from_tabletop.py lays the cards out and tools/shipgen/tabletop_pieces.gd
+## makes the light meshes. The boarding engine still runs the ship (rooms, doors, lifts, guards, map); this file shows a room's
+## piece in place of the engine's own walls and makes it solid: its outline is a line you can't cross, and the furniture and
+## everything outside the walls are boxes (they stop shots too). The light is baked into the pieces, so they cost no lamps.
+
+static var _mats := {}
+static var _pending: Array = []   # [node, path] waiting for the pack
+static var _hooked := false
+static var placed := 0            # (tests)
+
+static func pack_of(R: Dictionary) -> String: return str(R["glb"]).get_base_dir().get_file()
+
+static func build(root: Node3D, boxes: Array, segs: Array, k: String, R: Dictionary) -> void:
+	var y := float(R["y"][0])
+	var n := MeshInstance3D.new()
+	n.name = "Card_" + k
+	n.position = Vector3(float(R["at"][0]), y, float(R["at"][1]))
+	n.rotation.y = -PI * 0.5 * float(R.get("turn", 0))
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_meta("room", k)
+	n.set_meta("card", str(R["card"]))
+	root.add_child(n)
+	_show(n, str(R["glb"]))
+	for d in R.get("cdoors", []): _frame_light(root, k, d, y)
+	for d in R.get("plugs", []): _plug(root, boxes, k, d, y)
+	# solid: every edge of the outline but the doorways, then the boxes
+	var ol := Boarding.outline(k)
+	for i in ol.size():
+		var a := ol[i]
+		var b := ol[(i + 1) % ol.size()]
+		if _is_door(R, a, b): continue
+		segs.append([root, a, b, y - 2.0, y + 60.0])
+	for s in R.get("solid", []):
+		# [what holds it, the box you can't walk through (always tall: he stands with his middle 6 m up), its real top: a shot, a look and the camera go over a low table]
+		boxes.append([root, AABB(Vector3(float(s[0]), y - 4.0, float(s[2])), Vector3(float(s[1]) - float(s[0]), 64.0 if float(s[4]) > 20.0 else 40.0, float(s[3]) - float(s[2]))), y + float(s[4])])
+
+static func _is_door(R: Dictionary, a: Vector2, b: Vector2) -> bool:
+	for d in R.get("cdoors", []):
+		var at := float(d[1])
+		var lo := float(d[2]) - 0.3
+		var hi := float(d[3]) + 0.3
+		if str(d[0]) == "x" and absf(a.x - at) < 0.3 and absf(b.x - at) < 0.3 and minf(a.y, b.y) >= lo and maxf(a.y, b.y) <= hi: return true
+		if str(d[0]) == "z" and absf(a.y - at) < 0.3 and absf(b.y - at) < 0.3 and minf(a.x, b.x) >= lo and maxf(a.x, b.x) <= hi: return true
+	return false
+
+static func _show(n: MeshInstance3D, path: String) -> void:
+	if not ResourceLoader.exists(path):   # (the pack isn't down yet: the room appears the moment it lands)
+		_pending.append([n, path])
+		if not _hooked:
+			_hooked = true
+			Packs.pack_ready.connect(_on_pack)
+		Packs.request(path.get_base_dir().get_file())
+		return
+	var mesh = load(path)
+	if not (mesh is ArrayMesh): return
+	n.mesh = mesh
+	for s in (mesh as ArrayMesh).get_surface_count():
+		n.set_surface_override_material(s, _mat(path.get_base_dir(), (mesh as ArrayMesh).surface_get_name(s)))
+	placed += 1
+
+static func _on_pack(_name: String) -> void:
+	var still: Array = []
+	for it in _pending:
+		if not is_instance_valid(it[0]): continue
+		if ResourceLoader.exists(str(it[1])): _show(it[0], str(it[1]))
+		else: still.append(it)
+	_pending = still
+
+static func reset() -> void: _pending = []
+
+## the picture times the light baked on the corners; "flat" has its colours on the corners as well
+static func _mat(dir: String, pic: String) -> Material:
+	if _mats.has(pic): return _mats[pic]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Data.CARD_ROOM_LIGHT
+	if pic != "flat":
+		m.albedo_texture = load(dir + "/tex/" + pic)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mats[pic] = m
+	return m
+
+## the light strips on a door's frame: green is open to everyone, else the colour of the card it needs
+static func _frame_light(root: Node3D, k: String, d: Array, y: float) -> void:
+	var need := int(d[6])
+	var col: Color = ShipInterior.KEY_COL[need] if need > 0 else Color(0.62, 0.77, 0.91)
+	var ax: bool = str(d[0]) == "x"
+	var r: Array = Boarding.ROOMS[k]["r"]
+	var c := (float(r[0]) + float(r[1])) * 0.5 if ax else (float(r[2]) + float(r[3])) * 0.5
+	var face := float(d[1]) + (2.92 if c > float(d[1]) else -2.92)   # (just proud of the frame, on this room's side)
+	var lo := float(d[2])
+	var hi := float(d[3])
+	var h := float(d[4])
+	for q in [[lo + 0.14, h * 0.5, 0.26, h * 0.78], [hi - 0.14, h * 0.5, 0.26, h * 0.78], [(lo + hi) * 0.5, h + 0.42, (hi - lo) * 0.5, 0.24]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.12, float(q[3]), float(q[2])) if ax else Vector3(float(q[2]), float(q[3]), 0.12)
+		mi.mesh = bm
+		mi.material_override = ShipFactory.mat(col, true)
+		mi.position = Vector3(face, y + float(q[1]), float(q[0])) if ax else Vector3(float(q[0]), y + float(q[1]), face)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("room", k)
+		root.add_child(mi)
+
+## a doorway of the card that leads nowhere on this ship: shut for good (the door picture, no light: it never opens)
+static func _plug(root: Node3D, boxes: Array, k: String, d: Array, y: float) -> void:
+	var ax: bool = str(d[0]) == "x"
+	var lo := float(d[2])
+	var hi := float(d[3])
+	var h := float(d[4])
+	for side in 2:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.2, h + 0.4, (hi - lo) * 0.5) if ax else Vector3((hi - lo) * 0.5, h + 0.4, 1.2)
+		mi.mesh = bm
+		mi.material_override = Boarding.door_hatch(side)
+		var u := lerpf(lo, hi, 0.25 + 0.5 * side)
+		mi.position = Vector3(float(d[1]), y + h * 0.5, u) if ax else Vector3(u, y + h * 0.5, float(d[1]))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("room", k)
+		root.add_child(mi)
+	boxes.append([root, AABB(Vector3(float(d[1]) - 0.8, y - 2.0, lo - 1.0), Vector3(1.6, 60.0, hi - lo + 2.0)) if ax else AABB(Vector3(lo - 1.0, y - 2.0, float(d[1]) - 0.8), Vector3(hi - lo + 2.0, 60.0, 1.6))])
+
+## A place to stand in a card room, clear of its walls, furniture and doorways: the one nearest its middle, or any of them.
+static func spot(k: String, rng: RandomNumberGenerator = null) -> Vector3:
+	var R: Dictionary = Boarding.ROOMS[k]
+	var fr: Array = R["free"]
+	var p: Array = fr[0] if rng == null else fr[rng.randi() % fr.size()]
+	return Vector3(float(p[0]), float(R["y"][0]), float(p[1]))
+
+## how far (0..1) a camera can go from the pilot's shoulders along `seg` before a wall, a shut door, furniture or the ceiling
+static func cam_free(from: Vector3, seg: Vector3, boxes: Array) -> float:
+	const N := 24
+	const PAD := 0.45
+	var room := Boarding.room_at(from)
+	if room == "": return 0.0
+	var near: Array = []
+	var span := AABB(from, Vector3.ZERO).expand(from + seg).grow(PAD)
+	for b in boxes:
+		if is_instance_valid(b[0]) and (b[1] as AABB).intersects(span): near.append(real_box(b).grow(PAD))
+	for i in range(1, N + 1):
+		var p := from + seg * (float(i) / N)
+		var stop := false
+		var k := Boarding.room_at(p)
+		if k == "" or not Boarding.ROOMS[k].has("card"): stop = true
+		elif p.y > float(Boarding.ROOMS[k]["y"][0]) + float(Boarding.ROOMS[k]["h"]) - 0.7 or p.y < float(Boarding.ROOMS[k]["y"][0]) + 0.5: stop = true
+		elif k != room and p.y > float(Boarding.ROOMS[k]["y"][0]) + 5.0: stop = true   # (through a doorway only as high as the doorway)
+		else:
+			for b in near:
+				if b.has_point(p) and not b.has_point(from): stop = true; break
+		if stop: return float(i - 1) / N
+	return 1.0
+
+## the big thing in a room's middle (the reactor): x, z and its half width
+static func centrepiece(k: String, near: Vector3) -> Vector3:
+	var out := Vector3(near.x, near.z, 8.0)
+	var best := 0.0
+	for b in Boarding.ROOMS[k]["solid"]:
+		if float(b[4]) > 20.0: continue
+		var w := minf(float(b[1]) - float(b[0]), float(b[3]) - float(b[2]))
+		if w > best:
+			best = w
+			out = Vector3((float(b[0]) + float(b[1])) * 0.5, (float(b[2]) + float(b[3])) * 0.5, w * 0.5)
+	return out
+
+## open floor about `far` metres from a point, on the given side if there is room there
+static func beside(k: String, at: Vector3, side: Vector3, far: float) -> Vector3:
+	var want := at + side * far
+	var best := Vector3(at.x, 0, at.z)
+	var bd := INF
+	for f in Boarding.ROOMS[k]["free"]:
+		var p := Vector3(float(f[0]), at.y, float(f[1]))
+		var d := p.distance_to(want) + maxf(0.0, 8.0 - p.distance_to(at)) * 4.0
+		if d < bd: bd = d; best = p
+	return best
+
+## a solid as high as it really is (see build)
+static func real_box(b: Array) -> AABB:
+	var bb: AABB = b[1]
+	if b.size() > 2: bb.size.y = float(b[2]) - bb.position.y
+	return bb

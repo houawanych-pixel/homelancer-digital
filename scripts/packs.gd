@@ -454,6 +454,7 @@ const PACKS := {
 	"fleet_solarion": {"folders": ["res://assets/ships/fleet"], "match": "solarion_", "probe": "res://assets/ships/fleet/solarion_battleship.glb"},
 	"fleet_unity": {"folders": ["res://assets/ships/fleet"], "match": "unity_", "probe": "res://assets/ships/fleet/unity_battleship.glb"},
 	"fleet_hl": {"folders": ["res://assets/ships/fleet"], "match": "HL_", "probe": "res://assets/ships/fleet/HL_Solrath_Bomber.glb"},
+	"tabletop_imperium": {"folders": ["res://assets/ships/tabletop_imperium", "res://assets/ships/tabletop_imperium/tex"], "probe": "res://assets/ships/tabletop_imperium/S01M.res"},   # v13.597: the tabletop's finished Imperium rooms (about 7 MB), fetched when a job aboard is taken
 	"imp2_main": {"folders": ["res://assets/ships/imperium_capital_v2/main", "res://assets/ships/imperium_capital_v2/tex"], "probe": "res://assets/ships/imperium_capital_v2/main/main_0.glb"},   # v13.524: the Imperium Capital v2 kit rooms, a pack per deck
 	"imp2_upper": {"folders": ["res://assets/ships/imperium_capital_v2/upper"], "probe": "res://assets/ships/imperium_capital_v2/upper/upper_0.glb"},
 	"imp2_lower": {"folders": ["res://assets/ships/imperium_capital_v2/lower"], "probe": "res://assets/ships/imperium_capital_v2/lower/lower_0.glb"},

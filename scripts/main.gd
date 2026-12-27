@@ -633,14 +633,6 @@ func _board_job_step(dt: float) -> void:
 			var mw0: Dictionary = space.mission_waypoint()
 			if not mw0.is_empty(): space.set_destination(mw0["node"])
 	if is_instance_valid(space): space.board_ready = false
-	if not j.is_empty() and str(j.get("id", "")).begins_with("imperium_capital"):   # v13.538 (owner: "it needs to already be developing ... when I get there, it's already built"): the main deck's rooms load in the background from the moment you take the job, wherever you are
-		if not _imp2_warmed and Packs.is_ready("imp2_main"):
-			_imp2_warmed = true
-			Imp2Rooms.warm("main")
-		Imp2Rooms.warm_tick()
-	elif j.is_empty() and _imp2_warmed:
-		_imp2_warmed = false
-		Imp2Rooms.unwarm()
 	if j.is_empty() or state != "flight" or not is_instance_valid(space) or space.surface_mode or str(j["sys"]) != str(space.sys_id) or space.sys_id != GS.system_id:
 		if j.is_empty() and is_instance_valid(board_ship): board_ship.queue_free()
 		return
@@ -780,7 +772,6 @@ func board_damage(dmg: float) -> void:
 	if pw <= 50.0:
 		_board_cd = 0.0
 		hud.flash_message("SHIELD DOWN: the ship is at 50% power and can't raise it again. Fly to the hull to board.")
-var _imp2_warmed := false
 func _board_job_spawn(j: Dictionary) -> void:
 	var e: Dictionary = FleetCatalog.get_entry(str(j["id"]))
 	if e.is_empty() or not is_instance_valid(space.station): return
@@ -3233,6 +3224,15 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 			fx.sub = "%s  ·  BUILDING THE MAIN DECK  %d / 46" % [nm.to_upper(), Imp2Rooms.warmed]
 			await get_tree().process_frame
 			wt += get_process_delta_time()
+	var cards_pk := str((L.get("info", {}) as Dictionary).get("cards", ""))
+	if cards_pk != "":   # v13.597: a ship of the tabletop's finished rooms: they are all in before you step aboard
+		CardRooms.reset()
+		Packs.request(cards_pk)
+		var cw := 0.0
+		while not Packs.is_ready(cards_pk) and Packs.state.get(cards_pk, "") == "loading" and cw < 120.0:
+			fx.sub = "%s  ·  LOADING THE ROOMS  %d%%" % [nm.to_upper(), int(Packs.progress(cards_pk) * 100.0)]
+			await get_tree().process_frame
+			cw += get_process_delta_time()
 	bt.call("main deck rooms")
 	fx.sub = "%s  ·  BUILDING THE DECKS..." % nm.to_upper()
 	await get_tree().process_frame

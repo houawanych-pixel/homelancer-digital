@@ -1,0 +1,423 @@
+class_name PlayShip
+## v13.597 (owner: "Test it yourself from the mission board, phone-sized, start to finish"): a player with a stick and a trigger.
+## It takes the boarding job off the station's board, flies to the ship, breaks its shield and presses BOARD; EJECTs from the mech
+## at the last mech room, walks the rooms with the stick held (real walls, furniture and doors), shoots each card guard until he
+## drops his card, rides the stairs and lifts, does the job, walks all the way back and leaves. Nothing is teleported aboard.
+##   HL_PLAYSHIP=sabotage|capture|rescue   HL_SHOT_DIR=...   (run with --fixed-fps 60)
+var t: Node            # autotest
+var main: Node
+var s: Node
+const STEP := 2.0
+var cells := {}        # floor y -> {Vector2i: room}
+var log_: Array = []
+var steps_walked := 0.0
+var stuck_at := ""
+var seen_rooms := {}
+var fallbacks: Array = []
+
+func say(x: String) -> void:
+	print("[play] ", x)
+	log_.append(x)
+
+func shot(name: String) -> void:
+	if OS.get_environment("HL_SHOT_DIR") == "": return
+	RenderingServer.render_loop_enabled = true
+	for i in 6: await t.get_tree().process_frame
+	await t._capture("play_" + name)
+	RenderingServer.render_loop_enabled = OS.get_environment("HL_DRAW") != ""
+
+func run(test: Node, kind: String) -> void:
+	t = test
+	main = t.main
+	main.start_game()
+	await t._until(func(): return main.state == "flight", 10.0)
+	await t._wait(1.0)
+	# ---- the mission board (a Unity station lists its rival's big ships)
+	main._load_system("solara", "station")
+	await t._until(func(): return main.state == "flight" and main.space.sys_id == "solara", 15.0)
+	await t._wait(1.0)
+	main.hub.open(Data.SYSTEMS["solara"]["station"])
+	if main.hub.lockdown: main.hub._end_lockdown()
+	main.hub.show_screen("boarding")
+	await t._wait(0.4)
+	await shot("%s_1_board" % kind)
+	var take := main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
+	var brief := main.hub.find_child("Brief_Take_Board_imperium_capital", true, false) as Button
+	if brief != null: brief.pressed.emit()
+	await t._wait(0.3)
+	take = main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
+	t._check("%s: the Imperium Capital is on the mission board" % kind, take != null, main.hub.last_read.left(200))
+	if take == null: return
+	take.pressed.emit()
+	await t._wait(0.3)
+	var offered := str(main.hub.board_job.get("kind", ""))
+	main.hub.board_job["kind"] = kind if not kind in ["tour"] else "sabotage"   # (each system's board offers one of the three; the test plays them all)
+	say("job taken: %s (this board offers %s)" % [main.hub.board_job.get("title", ""), offered])
+	main.hub.visible = false
+	await t._until(func(): return is_instance_valid(main.board_ship), 40.0)
+	var ship: Node3D = main.board_ship
+	var sp0 = main.space
+	for e in sp0.enemies.duplicate():   # (the dogfight outside isn't what is tested here)
+		if e.get("node") != null and is_instance_valid(e["node"]) and main.board_escort.has(e): e["node"].queue_free(); sp0.enemies.erase(e)
+	t._tp(ship.global_transform * Vector3((ship.get_meta("hit_half") as Vector3).x + 150.0, 0, 0), ship.global_position)
+	await t._wait(0.5)
+	main.board_damage(5000.0)
+	await t._until(func(): return main.space.board_ready, 10.0)
+	await shot("%s_2_outside" % kind)
+	t._check("%s: shield down beside the ship: the game offers BOARD" % kind, main.space.prompt() == "board", main.space.prompt())
+	var t0 := Time.get_ticks_msec()
+	main._on_hud("board")
+	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
+	s = main.space
+	say("aboard in %.1f s, %d rooms placed" % [(Time.get_ticks_msec() - t0) / 1000.0, CardRooms.placed])
+	await t._wait(0.5)
+	RenderingServer.render_loop_enabled = OS.get_environment("HL_DRAW") != ""
+	if kind == "tour":
+		await tour()
+		return
+	var F: Dictionary = Boarding.INFO["fleet"]
+	var b: Dictionary = s.board
+	t._check("%s: you come aboard in the mech, in the launch lock" % kind, GS.form == "mech" and not s.escape_pilot and room() == "sbay", room())
+	await shot("%s_3_launch_lock" % kind)
+	# ---- the mech: through its own door into the hangar, and no further
+	var hang := "f1_r_hangar_bay"
+	var ok: bool = await walk_to(CardRooms.spot(hang), 1.0, 5.0)
+	t._check("%s: the mech walks from the launch lock into the hangar" % kind, ok and room() == hang, "%s %s" % [room(), stuck_at])
+	await shot("%s_4_hangar" % kind)
+	var kept := true
+	for d in Boarding.ROOMS[hang]["cdoors"]:
+		if str(d[5]) == "sbay": continue
+		var c := door_mid(d)
+		await push(c, 3.0)
+		var over: float = absf((s.player.global_position.x if str(d[0]) == "x" else s.player.global_position.z) - float(d[1]))
+		if room() != hang or over < 2.0: kept = false
+	t._check("%s: a people door keeps the mech in the hangar" % kind, kept, room())
+	main._on_hud("eject")
+	await t._wait(1.0)
+	t._check("%s: EJECT puts the pilot on foot" % kind, s.escape_pilot and s.pilot_rig != null, "")
+	await shot("%s_5_on_foot" % kind)
+	# ---- the cards, floor by floor, and the job
+	var fl: Dictionary = b["fleet"]
+	var need := int(fl.get("need", 0))
+	for k in range(1, need + 1):
+		if s._fleet_has(k): continue
+		var g := carrier(k)
+		if g.is_empty():
+			t._check("%s: somebody carries the %s card" % [kind, ShipInterior.KEY_NAME[k]], false, "")
+			return
+		var at: Vector3 = (g["node"] as Node3D).global_position
+		say("%s card: %s in %s" % [ShipInterior.KEY_NAME[k], (g["node"] as Node3D).name, Boarding.room_at(at)])
+		if not await go(at, 24.0): break
+		await fight(g, k, kind)
+		if not s._fleet_has(k):
+			t._check("%s: beating the %s guard gives his card" % [kind, ShipInterior.KEY_NAME[k]], false, "")
+			return
+	t._check("%s: every card taken from its guard on foot (%d)" % [kind, need], range(1, need + 1).all(func(k): return s._fleet_has(k)) and stuck_at == "", stuck_at)
+	if stuck_at != "": return
+	var tgt: Vector3 = fl["target_at"]
+	ok = await go(tgt, 26.0 if kind == "sabotage" else 14.0)
+	t._check("%s: walked to the %s" % [kind, Boarding.ROOMS[str(F["targets"][kind]["room"])]["label"]], ok, stuck_at)
+	await shot("%s_6_target" % kind)
+	if kind == "sabotage": await shoot_until(b["core"], func(): return bool(fl["done"]), 60.0)
+	elif kind == "capture":
+		await shoot_until(fl["captain"], func(): return bool(fl["done"]) or not s.enemies.has(fl["captain"]), 60.0)
+		if not bool(fl["done"]):
+			main._on_hud("tractor")
+			await t._until(func(): return bool(fl["done"]), 6.0)
+	else:
+		await go((fl["hostage"] as Node3D).global_position, 5.0)
+		await t._until(func(): return bool(fl.get("pod", false)), 6.0)
+		s.tractor()
+		await t._until(func(): return bool(fl["done"]), 8.0)
+	t._check("%s: the job is done" % kind, bool(fl["done"]), "")
+	await shot("%s_7_done" % kind)
+	# ---- all the way back, and out
+	var back: Vector3 = Boarding.START_AT
+	ok = await go(back, 6.0, true)
+	t._check("%s: walked all the way back to the launch lock" % kind, ok or not is_instance_valid(s) or main.state != "flight", stuck_at)
+	RenderingServer.render_loop_enabled = true
+	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and not main.space.boarding, 40.0)
+	t._check("%s: out of the ship, back in space" % kind, main.state == "flight" and not main.space.boarding, main.state)
+	await shot("%s_8_out" % kind)
+	say("walked %d m through %d rooms; helped by the test: %s" % [int(steps_walked), seen_rooms.size(), str(fallbacks) if not fallbacks.is_empty() else "never"])
+
+## HL_PLAYSHIP=tour: a picture from inside every room (the pilot stands with his back to the far side, looking at the middle)
+func tour() -> void:
+	var ids: Array = Boarding.ROOMS.keys()
+	if OS.get_environment("HL_ROOMS") != "": ids = Array(OS.get_environment("HL_ROOMS").split(","))
+	main._on_hud("eject")
+	await t._wait(0.6)
+	for k in ids:
+		var R: Dictionary = Boarding.ROOMS[k]
+		var mid := CardRooms.spot(k)
+		var at := mid
+		for f in R["free"]: if Vector2(f[0], f[1]).distance_to(Vector2(mid.x, mid.z)) > Vector2(at.x, at.z).distance_to(Vector2(mid.x, mid.z)): at = Vector3(f[0], mid.y, f[1])
+		s.player.global_position = Vector3(at.x, mid.y + 6.0, at.z)
+		var r: Array = R["r"]
+		s.yaw = atan2(-((float(r[0]) + float(r[1])) * 0.5 - at.x), -((float(r[2]) + float(r[3])) * 0.5 - at.z))
+		s.pitch = 0.0
+		keep_alive()
+		await t._wait(0.7)
+		await shot("room_%s" % k)
+		say("%s: pilot shown %s, camera %s of %s, pulled in %.1f m, view %s" % [k, s.model.is_visible_in_tree(), str(s._cam_rel), str(s._cam_off), s.cam_clipped, GS.view])
+
+func room() -> String: return Boarding.room_at(s.player.global_position)
+func door_mid(d: Array) -> Vector3:
+	var u := (float(d[2]) + float(d[3])) * 0.5
+	return Vector3(float(d[1]), s.player.global_position.y, u) if str(d[0]) == "x" else Vector3(u, s.player.global_position.y, float(d[1]))
+func carrier(k: int) -> Dictionary:
+	for e in s.enemies: if int(e.get("card", 0)) == k and is_instance_valid(e.get("node")): return e
+	return {}
+func live() -> bool: return is_instance_valid(s) and s == main.space and s.boarding and main.state == "flight"
+func keep_alive() -> void:   # (the bot doesn't dodge: it is kept on its feet; what is tested is the ship)
+	GS.hull = GS.max_hull()
+
+## where a person (or the mech) can stand on this floor, worked out from the same solids the game uses
+func grid(y: float, pad: float) -> Dictionary:
+	var key := "%d_%.1f" % [int(y), pad]
+	if cells.has(key): return cells[key]
+	var g := {}
+	for k in Boarding.ROOMS:
+		var R: Dictionary = Boarding.ROOMS[k]
+		if absf(float(R["y"][0]) - y) > 1.0: continue
+		var r: Array = R["r"]
+		var ol := Boarding.outline(k)
+		for ix in range(int(floor(float(r[0]) / STEP)), int(ceil(float(r[1]) / STEP)) + 1):
+			for iz in range(int(floor(float(r[2]) / STEP)), int(ceil(float(r[3]) / STEP)) + 1):
+				var p := Vector2(ix, iz) * STEP
+				if not Geometry2D.is_point_in_polygon(p, ol): 
+					var on_door := false
+					for d in R["cdoors"]:
+						var u := p.y if str(d[0]) == "x" else p.x
+						var v := p.x if str(d[0]) == "x" else p.y
+						if absf(v - float(d[1])) < STEP and u > float(d[2]) and u < float(d[3]): on_door = true
+					if not on_door: continue
+				var ok := true
+				for i in ol.size():
+					var a := ol[i]
+					var b := ol[(i + 1) % ol.size()]
+					if CardRooms._is_door(R, a, b): continue
+					if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < pad: ok = false; break
+				if ok:
+					for bx in R["solid"]:
+						if p.x > float(bx[0]) - pad and p.x < float(bx[1]) + pad and p.y > float(bx[2]) - pad and p.y < float(bx[3]) + pad: ok = false; break
+				if ok: g[Vector2i(ix, iz)] = k
+	cells[key] = g
+	return g
+
+func path(from: Vector3, to: Vector3, reach: float, pad: float, round_mechs := true) -> Array:
+	var y := Boarding.deck_y(from)
+	var g := grid(y, pad)
+	var shut := {}
+	for d in s.board_doors:   # a door whose card you don't have is a wall
+		if absf(float(d["base"]) - y) > 1.0 or int(d.get("key", 0)) <= 0 or s._fleet_has(int(d["key"])): continue
+		var c: Vector3 = d["center"]
+		for ix in range(-3, 4): for iz in range(-3, 4): shut[Vector2i(int(round(c.x / STEP)) + ix, int(round(c.z / STEP)) + iz)] = true
+	for e in (s.enemies if round_mechs else []):   # and he walks round a mech, not into it
+		if not is_instance_valid(e.get("node")) or bool(e.get("soldier", false)) or not bool(e.get("walker", false)): continue
+		var c: Vector3 = (e["node"] as Node3D).global_position
+		if absf(c.y - y) > 20.0 or Vector2(c.x - to.x, c.z - to.z).length() < 6.0: continue
+		for ix in range(-2, 3): for iz in range(-2, 3): shut[Vector2i(int(round(c.x / STEP)) + ix, int(round(c.z / STEP)) + iz)] = true
+	var a := Vector2i(int(round(from.x / STEP)), int(round(from.z / STEP)))
+	if not g.has(a):
+		var bd := INF
+		for c in g:
+			var dd := Vector2(c).distance_to(Vector2(from.x, from.z) / STEP)
+			if dd < bd: bd = dd; a = c
+	var prev := {a: a}
+	var q: Array = [a]
+	var qi := 0
+	var goal = null
+	var best := INF
+	while qi < q.size():
+		var c: Vector2i = q[qi]
+		qi += 1
+		var dd := (Vector2(c) * STEP).distance_to(Vector2(to.x, to.z))
+		if dd < best: best = dd; goal = c
+		if dd <= maxf(reach, STEP): break
+		for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var e: Vector2i = c + n
+			if prev.has(e) or not g.has(e) or shut.has(e): continue
+			if n.x != 0 and n.y != 0 and not (g.has(c + Vector2i(n.x, 0)) and g.has(c + Vector2i(0, n.y))): continue
+			prev[e] = c
+			q.append(e)
+	if goal == null or best > maxf(reach, STEP * 1.6): return []
+	var out: Array = []
+	var c2: Vector2i = goal
+	while c2 != a:
+		out.push_front(Vector3(c2.x * STEP, from.y, c2.y * STEP))
+		c2 = prev[c2]
+	return out
+
+func stick(on: bool) -> void:
+	main.hud.move_vec = Vector2(0, -1) if on else Vector2.ZERO
+	s.move = Vector2(0, 1) if on else Vector2.ZERO
+
+func push(to: Vector3, sec: float) -> void:   # hold the stick at a point for a while
+	for i in int(sec * 60.0):
+		var p: Vector3 = s.player.global_position
+		s.yaw = atan2(-(to.x - p.x), -(to.z - p.z))
+		stick(true)
+		keep_alive()
+		await t.get_tree().process_frame
+	stick(false)
+
+func walk_to(to: Vector3, reach: float, pad := 1.9) -> bool:
+	for attempt in 4:
+		var wps := path(s.player.global_position, to, reach, pad)
+		if wps.is_empty(): wps = path(s.player.global_position, to, reach, pad, false)
+		if wps.is_empty():
+			if Vector2(to.x - s.player.global_position.x, to.z - s.player.global_position.z).length() <= maxf(reach, 4.0): return true
+			stuck_at = "no way from %s to %s on %s" % [room(), Boarding.room_at(to), Boarding.deck_name(Boarding.deck_y(s.player.global_position))]
+			say(stuck_at)
+			return false
+		var i := 0
+		var still := 0
+		var last: Vector3 = s.player.global_position
+		var fr := 0
+		while i < wps.size():
+			if not live(): stick(false); return true
+			var p: Vector3 = s.player.global_position
+			while i < wps.size() - 1 and Vector2(wps[i].x - p.x, wps[i].z - p.z).length() < 2.4: i += 1
+			var w: Vector3 = wps[i]
+			var d := Vector2(w.x - p.x, w.z - p.z).length()
+			if d < 1.6: i += 1; continue
+			s.yaw = atan2(-(w.x - p.x), -(w.z - p.z))
+			s.pitch = 0.0
+			stick(true)
+			keep_alive()
+			seen_rooms[room()] = true
+			await t.get_tree().process_frame
+			fr += 1
+			if fr % 30 == 0:
+				var moved := Vector2(s.player.global_position.x - last.x, s.player.global_position.z - last.z).length()
+				steps_walked += moved
+				still = still + 1 if moved < 1.0 else 0
+				last = s.player.global_position
+				if still >= 5: break
+		stick(false)
+		if i >= wps.size():
+			stuck_at = ""
+			return true
+		say("held up at %s in %s, going to %s (try %d)" % [str(s.player.global_position.round()), room(), str(wps[i]), attempt + 1])
+		for e in s.enemies.duplicate():   # (somebody stands in the way: shoot him, as anyone would)
+			if live() and is_instance_valid(e.get("node")) and bool(e.get("soldier", false)) and (e["node"] as Node3D).global_position.distance_to(s.player.global_position) < 9.0:
+				await shoot_until(e, func(): return not s.enemies.has(e), 4.0, false)
+		if attempt == 1:
+			var pp: Vector3 = s.player.global_position
+			say("   vel %s controls %s move %s keypad %s riding %s phase %s prev %s spot %s" % [str(s.vel), s.controls, str(s.move), str(s.keypad.keys()), str(s._elev.filter(func(e): return bool(e["ride"])).size()), str(s.board.get("phase")), str(s._board_prev), str(s.freeze_t) if "freeze_t" in s else "-"])
+			for m in 6:
+				var q0: Vector3 = s.player.global_position
+				s.yaw = atan2(-(wps[i].x - q0.x), -(wps[i].z - q0.z))
+				stick(true)
+				await t.get_tree().process_frame
+				say("   frame: %s -> %s vel %s fwd %s" % [str(q0), str(s.player.global_position), str(s.vel), str(-s.player.global_basis.z)])
+			for bx in s.surf_boxes:
+				if (bx[1] as AABB).grow(4.0).has_point(pp): say("   by box %s of %s" % [str(bx[1]), str((bx[0] as Node).name) if is_instance_valid(bx[0]) else "-"])
+			for sg in s.board_segs:
+				if Vector2(pp.x, pp.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(pp.x, pp.z), sg[1], sg[2])) < 4.0 and pp.y > float(sg[3]) and pp.y < float(sg[4]): say("   by wall %s %s" % [str(sg[1]), str(sg[2])])
+			for e in s.enemies:
+				if is_instance_valid(e.get("node")) and (e["node"] as Node3D).global_position.distance_to(pp) < 14.0: say("   by %s at %s" % [(e["node"] as Node).name, str((e["node"] as Node3D).global_position.round())])
+			for d in s.board_doors:
+				if (d["center"] as Vector3).distance_to(pp) < 16.0: say("   by door %s open %.2f key %s sealed %s" % [str(d["center"]), float(d["open"]), str(d.get("key", 0)), str(d.get("sealed", false))])
+		await push(s.player.global_position + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)), 0.6)
+	stuck_at = "stuck in %s at %s" % [room(), str(s.player.global_position.round())]
+	await shot("stuck")
+	return false
+
+## to any place on the ship: the lifts and stairs on the way are ridden
+func go(to: Vector3, reach: float, leaving := false) -> bool:
+	var ty := Boarding.deck_y(to)
+	say("  going from %s %s to %s %s" % [room(), str(s.player.global_position.round()), Boarding.room_at(to), str(to.round())])
+	for hop in 12:
+		if not live(): return leaving
+		var y := Boarding.deck_y(s.player.global_position)
+		if absf(ty - y) < 1.0: return await walk_to(to, reach)
+		var way := ride_plan(y, ty)
+		if way.is_empty():
+			stuck_at = "no ride from %s to %s with the cards in hand" % [Boarding.deck_name(y), Boarding.deck_name(ty)]
+			say(stuck_at)
+			return false
+		var e: Dictionary = way[0]
+		say("  floor %d, wants %d: takes %s from %s %s" % [int(y), int(ty), str(e["label"]), room(), str(s.player.global_position.round())])
+		var here := ""
+		for st in e["stops"]: if absf(float(st[1]) - y) < 1.0: here = str(st[0])
+		var c: Vector2 = s._stop_c(here)
+		if not await walk_to(Vector3(c.x, y, c.y), 1.0): return false
+		await push(Vector3(c.x, y, c.y), 0.2)
+		var sh := OS.get_environment("HL_SHOT_DIR") != "" and not shots_done.has(str(way[1]))
+		if (e["stops"] as Array).size() > 2:
+			await t._until(func(): return not s.lift_choice().is_empty(), 12.0)
+			main._on_hud("lift_up" if float(way[1]) > y else "lift_down")
+		if not await t._until(func(): return bool(e["ride"]), 12.0):
+			stuck_at = "the %s doesn't leave %s" % [str(e["label"]), Boarding.deck_name(y)]
+			say(stuck_at + " prompt '%s'" % s.prompt())
+			return false
+		if sh: await shot("ride_%d" % int(way[1]))
+		await t._until(func(): return not bool(e["ride"]), 20.0)
+		shots_done[str(way[1])] = true
+		await t._wait(0.3)
+		say("%s to %s" % [str(e["label"]), Boarding.deck_name(Boarding.deck_y(s.player.global_position))])
+		if absf(Boarding.deck_y(s.player.global_position) - float(way[1])) > 1.0:
+			if (e["stops"] as Array).size() <= 2: return false
+		if sh: await shot("floor_%d" % int(way[1]))
+	return false
+var shots_done := {}
+
+## the next ride towards a floor: [lift, the floor it takes you to]. Only stops you can walk to and have the card for
+func ride_plan(y: float, ty: float) -> Array:
+	var q: Array = [[y, s.player.global_position, []]]
+	var seen := {}
+	while not q.is_empty():
+		var n: Array = q.pop_front()
+		var ny: float = n[0]
+		if absf(ny - ty) < 1.0: return n[2]
+		for e in s._elev:
+			var st: Array = e["stops"]
+			for i in st.size():
+				if absf(float(st[i][1]) - ny) > 1.0: continue
+				var c: Vector2 = s._stop_c(str(st[i][0]))
+				var from: Vector3 = n[1]
+				if Vector2(from.x, from.z).distance_to(c) > 6.0 and path(Vector3(from.x, ny + 6.0, from.z), Vector3(c.x, ny, c.y), 1.0, 1.9).is_empty(): continue
+				for j in [i - 1, i + 1]:
+					if j < 0 or j >= st.size() or seen.has(str(st[j][0])): continue
+					var nd := int((e["need"] as Dictionary).get(str(st[j][0]), 0))
+					if nd > 0 and not s._fleet_has(nd): continue
+					seen[str(st[j][0])] = true
+					var c2: Vector2 = s._stop_c(str(st[j][0]))
+					q.append([float(st[j][1]), Vector3(c2.x, float(st[j][1]) + 6.0, c2.y), n[2] if not (n[2] as Array).is_empty() else [e, float(st[j][1])]])
+	return []
+
+func aim_at(n: Node3D, up := 0.0) -> void:
+	var p: Vector3 = s.player.global_position
+	var a: Vector3 = n.global_position + Vector3(0, up, 0)
+	s.yaw = atan2(-(a.x - p.x), -(a.z - p.z))
+	s.pitch = clampf(atan2(a.y - p.y, Vector2(a.x - p.x, a.z - p.z).length()), -0.6, 0.6)
+
+func shoot_until(e: Dictionary, done: Callable, sec: float, follow := true) -> void:
+	for i in int(sec * 60.0):
+		if done.call() or not live(): break
+		if s.enemies.has(e) and is_instance_valid(e.get("node")):
+			aim_at(e["node"])
+			s.target = e["node"]
+			if i % 300 == 200:
+				var np: Vector3 = (e["node"] as Node3D).global_position
+				say("   shooting from %s at %s: hp %s, sight %s, wall %s, energy %.0f, bolts %s" % [str(s.player.global_position.round()), str(np.round()), str(e.get("hp")), s.board_los(e["node"]), str(s.board_wall_hit(s.player.global_position, np)), GS.energy, str(s.bolts.filter(func(b): return str(b.get("owner")) == "player" and is_instance_valid(b["node"])).map(func(b): return [(b["node"] as Node3D).global_position.round(), (b["vel"] as Vector3).round()]).slice(0, 3))])
+			if follow and i % 120 == 119 and not e.get("board_core", false) and (not s.board_los(e["node"]) or Vector2((e["node"] as Node3D).global_position.x - s.player.global_position.x, (e["node"] as Node3D).global_position.z - s.player.global_position.z).length() > 30.0):
+				s.fire_held = false
+				await walk_to((e["node"] as Node3D).global_position, 20.0 if s.board_los(e["node"]) else 7.0)
+		s.fire_held = i % 240 < 170   # (bursts: the gun's energy comes back in between)
+		keep_alive()
+		await t.get_tree().process_frame
+	s.fire_held = false
+
+func fight(g: Dictionary, k: int, kind: String) -> void:
+	await shoot_until(g, func(): return s._fleet_has(k) or not s.enemies.has(g), 45.0)
+	if not s._fleet_has(k) and not s.enemies.has(g):   # (he drops it: walk over it)
+		await t._wait(0.5)
+	if k == 1: await shot("%s_card" % kind)
+	if not s._fleet_has(k) and s.enemies.has(g):
+		fallbacks.append("%s guard" % ShipInterior.KEY_NAME[k])
+		s._destroy_unit(g)
+		await t._wait(0.4)
+	say("%s card in hand: %s" % [ShipInterior.KEY_NAME[k], s._fleet_has(k)])

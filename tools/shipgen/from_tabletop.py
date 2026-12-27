@@ -1,214 +1,172 @@
 #!/usr/bin/env python3
-"""from_tabletop.py: the Imperium Capital Ship's five decks laid out exactly as on the Homelancer board game
-(owner, Dec 26 2026: "look at the Homelancer board game, build it like that layout, one floor at a time").
+"""from_tabletop.py: a ship for the game, made of the Homelancer Tabletop's own finished rooms (docs/HANDOFF_TABLETOP_ROOMS.md).
 
-Reads the board game's deck grids (tools/shipgen/tabletop_imperium_capital.json, a copy of the tabletop's
-capital-ship/ship.js: 48 x 24 squares a deck, a room number in each square, doors as pairs of squares, four lifts in
-the same place on every deck, the locked rooms' colours) and writes the game's deck file.
+The tabletop makes the rooms; the game only uses them. A ship is its room cards laid door to door, one floor at a time, and every card
+has one finished 3D piece. This writes the deck the boarding engine plays (assets/holodeck/<id>.json, "board"):
+each card is ONE room with its real outline, its doors where the cards join (two squares wide in the middle of an edge), solid boxes for
+the furniture and for what lies outside its walls, and places to stand. scripts/card_rooms.gd shows the piece and makes it solid.
 
-One board square is CELL metres. Rooms share walls as on the card: each room is drawn WALL metres inside its squares,
-so two neighbours stand a double wall apart and nothing is open except at a door. A room that is not a plain rectangle
-is cut into the fewest rectangles (largest first), all carrying the room's "part" name: one room, open inside.
-A door on the card is a doorway in the double wall; doors side by side on the card become one wide door.
-
-  python3 -I tools/shipgen/from_tabletop.py            (all five decks)
+  python3 -I tools/shipgen/from_tabletop.py <homelancer-tabletop folder> <set map> <game ship id> <piece folder in assets/ships>
+  e.g. ... ../../hova-matrix/homelancer-tabletop ship imperium_capital tabletop_imperium
+Needs node (the tabletop's rules place the cards) and shapely. The pieces: tools/shipgen/tabletop_pieces.gd.
 """
-import json, os, sys
-from collections import deque
-CELL, WALL = 40.0, 2.0
+import json, os, subprocess, sys, tempfile
+from shapely.geometry import box, Polygon
+from shapely.affinity import affine_transform
+SQ = 4.0            # metres a square: the pilot is 3.8 m, so a door is 5.8 m high and 6.9 m clear, a people room 9.2 m, a mech room 20.8 m
 DECK_GAP = 170.0
+TALL = 60.0         # solid walls run up this far: shots and guards' eyes are tested well over head height
+DOOR_H, BIG_H = 1.45, 3.6      # squares, under the lintel
+BIG = {frozenset(('S01', 'S04')): {'S01': 'S01M', 'S04': 'S04M'}}   # the mech stays in the launch lock and the hangar: the door between those two is mech size
+WIDE = 2.1
+LOW = {'crates': 1.2, 'crate': 1.1, 'table': .8, 'bed': .8, 'bed2': .8, 'sofa': .8, 'chair': .8, 'ammo': .7, 'counter': .8, 'panel': 1.0, 'panel2': 1.0, 'desk': 1.0, 'desk2': 1.0, 'coil': 1.3, 'plant': 1.2, 'way': 0, 'pad': 0, 'hazard': 0, 'liftpad': 0, 'claw': 0}
+MECHS = ('S01', 'S04')
+TT, NAME, SHIP, FOLDER = sys.argv[1:5]
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-SRC = json.load(open(os.path.join(ROOT, 'tools', 'shipgen', 'tabletop_imperium_capital.json')))
-NAMES = ['upper2', 'upper', 'main', 'lower', 'lower2']                # the card's order: top deck first
-PRE = {'upper2': 'u2_', 'upper': 'u_', 'main': '', 'lower': 'l_', 'lower2': 'l2_'}
-DECK_Y = {'upper2': 2 * DECK_GAP, 'upper': DECK_GAP, 'main': 0.0, 'lower': -DECK_GAP, 'lower2': -2 * DECK_GAP}
-TITLES = {'upper2': 'UPPER 2 - COMMAND / BRIDGE', 'upper': 'UPPER - CREW / MESS', 'main': 'MAIN - HANGAR / THRONE HALL', 'lower': 'LOWER - VEHICLE BAY / DETENTION', 'lower2': 'LOWER 2 - GENERATOR / LAUNCH BAY'}
-MECH = ('Mech Hall', 'Hangar Bay', 'Throne Hall', 'Boarding Bay', 'Staging Bay', 'Vehicle Bay', 'Cargo Hold', 'Reactor Ring', 'Generator Room', 'Launch Bay', 'Magazine', 'Engine Room', 'Hallway')
-MECH_H, PILOT_H, MECH_ROOM_H, PILOT_DOOR = 64.0, 30.0, 100.0, 21.0
-KEY = {'': 0, 'Y': 1, 'O': 2, 'R': 3}
-START = ('main', 41, 12)                                              # the card's START square (the Boarding Bay)
-W, H = 48, 24
-def X(c): return (c - W / 2) * CELL
-def Z(r): return (r - H / 2) * CELL
-
-def pieces_of(grid, rid):
-    """The room's squares, WALL metres in from every other room, as the fewest rectangles (largest first)."""
-    def at(c, r): return 0 <= r < H and 0 <= c < W and grid[r][c] == rid
-    cs = sorted({c for r in range(H) for c in range(W) if grid[r][c] == rid}); rs = sorted({r for r in range(H) for c in range(W) if grid[r][c] == rid})
-    # fine lines: each square is three bands a side (edge, middle, edge); a band by an edge belongs to the room only
-    # if the square across that edge does too
-    def bands(idx, to):
-        out = []
-        for i in idx:
-            lo = to(i); out += [(lo, lo + WALL, (i - 1, i)), (lo + WALL, lo + CELL - WALL, (i,)), (lo + CELL - WALL, lo + CELL, (i, i + 1))]
-        return out
-    bx, bz = bands(cs, X), bands(rs, Z)
-    inside = [[all(at(c, r) for c in xb[2] for r in zb[2]) for xb in bx] for zb in bz]
-    out = []
-    while True:
-        best = None; hgt = [0] * len(bx)
-        for j in range(len(bz)):
-            for i in range(len(bx)): hgt[i] = hgt[i] + 1 if inside[j][i] else 0
-            for i in range(len(bx)):   # the largest rectangle ending on this row (by metres)
-                m = hgt[i]; k = i
-                while k >= 0 and hgt[k] > 0:
-                    m = min(m, hgt[k])
-                    x0, x1, z0, z1 = bx[k][0], bx[i][1], bz[j - m + 1][0], bz[j][1]
-                    a = (x1 - x0) * (z1 - z0)
-                    if best is None or a > best[0] + 1e-6: best = (a, k, i, j - m + 1, j)
-                    k -= 1
-        if best is None: break
-        _, i0, i1, j0, j1 = best
-        for j in range(j0, j1 + 1):
-            for i in range(i0, i1 + 1): inside[j][i] = False
-        out.append([bx[i0][0], bx[i1][1], bz[j0][0], bz[j1][1]])
+KEYN = {'Y': 1, 'O': 2, 'R': 3, 'P': 4}; OUT = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+tmp = tempfile.mkdtemp(); f = os.path.join(tmp, 'ship.js'); subprocess.run(['node', os.path.join(TT, 'tools/walk/ship.js'), NAME, f], check=True, stdout=subprocess.DEVNULL)
+R = json.loads(open(f).read().split('window.WALK_SHIP=')[1].rstrip().rstrip(';'))['rooms']; MOD = {m['id']: m for m in json.load(open(os.path.join(TT, 'rooms/modules.json')))['rooms']}
+missing = sorted({r['id'].split('#')[0] for r in R if not MOD[r['id'].split('#')[0]].get('model')})
+if missing: raise SystemExit('these cards have no finished 3D piece: %s' % missing)
+lid = json.loads(json.dumps(dict(floor=[[9.5, 10.5], [14.5, 10.5], [14.5, 15.5], [9.5, 15.5]], furniture=[], doors=[])))   # the lift car's own piece (LIFT)
+def turner(r, w, h):        # card squares (x right, y down) after its quarter turns, as the tabletop turns a card
+    return {0: lambda x, y: (x, y), 1: lambda x, y: (h - y, x), 2: lambda x, y: (w - x, h - y), 3: lambda x, y: (y, w - x)}[r]
+src = lambda r: r['id'].split('#')[0]; by = {r['id']: r for r in R}; nf = max(r['f'] for r in R) + 1
+def key(r):
+    if r['kind'] == 'start': return 'sbay'
+    return 'f%d_%s_%s' % (r['f'] + 1, 'r' if not r['t'] else 't', r['name'].lower().replace(' ', '_')) + ('' if '#' not in r['id'] else r['id'].split('#')[1])
+rooms, locks, stops, graph, mid_of = {}, [], {}, {}, {}
+def rects(P):               # an area made of straight pieces, as few boxes as it takes (half-square grid)
+    x0, y0, x1, y1 = [round(v * 2) for v in P.bounds]; g = [[P.contains(box(x / 2 + .02, y / 2 + .02, x / 2 + .48, y / 2 + .48)) for x in range(x0, x1)] for y in range(y0, y1)]; out = []
+    for j in range(len(g)):
+        for i in range(len(g[0])):
+            if not g[j][i]: continue
+            w = 1
+            while i + w < len(g[0]) and g[j][i + w]: w += 1
+            h = 1
+            while j + h < len(g) and all(g[j + h][i:i + w]): h += 1
+            for b in range(h):
+                for a in range(w): g[j + b][i + a] = False
+            out.append(((x0 + i) / 2, (y0 + j) / 2, (x0 + i + w) / 2, (y0 + j + h) / 2))
     return out
-
-def build():
-    rooms, graph, lock, conn_of, room_deck, lifts, main_of = {}, {}, {}, {}, {}, {}, {}
-    label_of, kind_of = {}, {}
-    def R4(v): return [round(x, 2) for x in v]
-    for di, D in enumerate(SRC):
-        dk = NAMES[di]; pre = PRE[dk]; y = DECK_Y[dk]; grid = D['grid']
-        count = {}
-        key_of = {}
-        for rid_s, (name, typ, col) in sorted(D['rooms'].items(), key=lambda kv: int(kv[0])):
-            rid = int(rid_s)
-            if not any(rid in row for row in grid): continue
-            mech = name in MECH
-            kind = 'lift' if typ == 'L' else ('mech' if mech else 'pilot')
-            slug = name.lower().replace(' ', '_')
-            n = count.get(slug, 0); count[slug] = n + 1
-            base = '%sr_%s%s' % (pre, slug, '' if n == 0 else str(n + 1))
-            if typ == 'L': base = pre + 'lift' + name[-1]
-            if (dk, rid) == (START[0], grid[START[2]][START[1]]): base = 'sbay'
-            key_of[rid] = base
-            ps = pieces_of(grid, rid)
-            h = MECH_H if typ == 'H' else (MECH_ROOM_H if kind in ('mech', 'lift') else PILOT_H)
-            for pi, r in enumerate(ps):
-                k = base if pi == 0 else '%s_p%d' % (base, pi)
-                d = {'r': R4(r), 'y': [y, y], 'axis': 'x' if r[1] - r[0] >= r[3] - r[2] else 'z', 'h': h, 'label': 'CORRIDOR' if typ == 'H' else name.upper(), 'guards': 0, 'hex': False, 'shape': 'rect', 'kind': kind}
-                if kind == 'pilot': d['pilot'] = True
-                if typ == 'H': d['flow'] = True
-                if len(ps) > 1 and typ != 'H': d['part'] = base
-                if pi == 0 and typ == 'R': d['guards'] = 2 if mech else 1
-                rooms[k] = d; room_deck[k] = dk
-            main_of[(dk, rid)] = base; label_of[base] = name; kind_of[base] = kind
-            if col: lock[base] = KEY[col]
-            if typ == 'L': lifts.setdefault(name[-1], {})[dk] = base
-        # ---- doors: pairs of squares; neighbours on the same wall between the same two rooms merge into one door
-        seen = set(); groups = []
-        dd = [tuple(q) for q in D['doors']]
-        for q in dd:
-            if q in seen: continue
-            a, b = grid[q[1]][q[0]], grid[q[3]][q[2]]
-            horiz = q[0] != q[2]   # the two squares sit side by side in x: the wall runs along z
-            run = [q]; seen.add(q)
-            grew = True
-            while grew:
-                grew = False
-                for o in dd:
-                    if o in seen or (o[0] != o[2]) != horiz: continue
-                    if {grid[o[1]][o[0]], grid[o[3]][o[2]]} != {a, b}: continue
-                    for t in run:
-                        if horiz and min(o[0], o[2]) == min(t[0], t[2]) and abs(o[1] - t[1]) == 1 or (not horiz) and min(o[1], o[3]) == min(t[1], t[3]) and abs(o[0] - t[0]) == 1:
-                            run.append(o); seen.add(o); grew = True; break
-            groups.append((a, b, horiz, run))
-        for gi, (a, b, horiz, run) in enumerate(groups):
-            ka, kb = key_of[a], key_of[b]
-            pilot = kind_of[ka] == 'pilot' or kind_of[kb] == 'pilot'
-            if horiz:
-                line = X(max(run[0][0], run[0][2])); lo = Z(min(t[1] for t in run)) + WALL; hi = Z(max(t[1] for t in run)) + CELL - WALL
-            else:
-                line = Z(max(run[0][1], run[0][3])); lo = X(min(t[0] for t in run)) + WALL; hi = X(max(t[0] for t in run)) + CELL - WALL
-            if pilot and hi - lo > PILOT_DOOR: m = (lo + hi) / 2; lo, hi = m - PILOT_DOOR / 2, m + PILOT_DOOR / 2
-            r = [line - WALL, line + WALL, lo, hi] if horiz else [lo, hi, line - WALL, line + WALL]
-            # the door belongs to the room (the locked one first); a hallway side is open
-            ta = ka if not rooms[ka].get('flow') else kb
-            if not rooms[kb].get('flow') and lock.get(kb, 0) > lock.get(ta, 0): ta = kb
-            if rooms[ta].get('flow'): ta = ka   # (hallway to hallway: no door at all, an open joint)
-            ck = '%sd%d' % (pre, gi)
-            both_halls = rooms[ka].get('flow') and rooms[kb].get('flow')
-            d = {'r': R4(r), 'y': [y, y], 'axis': 'x' if horiz else 'z', 'h': PILOT_H if pilot else MECH_H, 'label': 'CORRIDOR' if both_halls else ('PILOT DOOR' if pilot else 'DOOR'),
-                 'guards': 0, 'hex': False, 'shape': 'rect', 'kind': 'pilot' if pilot else 'mech'}
-            if pilot: d['pilot'] = True
-            if both_halls: d['flow'] = True
-            else: d['conn'] = True; d['door_to'] = ta; conn_of.setdefault(ta, []).append(ck)
-            rooms[ck] = d; room_deck[ck] = dk
-            graph.setdefault(ka, []).append(kb); graph.setdefault(kb, []).append(ka)
-    # ---- the card chain from the card's own colours: yellow opens Detention, orange the Generator Room, red the Throne Hall
-    stacks = [[lifts[L][dk] for dk in reversed(NAMES)] for L in sorted(lifts)]
-    def reach(n):
-        seen = {'sbay'}; Q = deque(['sbay'])
-        while Q:
-            k = Q.popleft()
-            nxt = list(graph.get(k, []))
-            for st in stacks:
-                if k in st: nxt += st
-            for b in nxt:
-                if b not in seen and lock.get(b, 0) <= n: seen.add(b); Q.append(b)
-        return seen
-    level = {}
-    for n in range(4):
-        for k in reach(n): level.setdefault(k, n)
-    named = [k for k in label_of]
-    lost = [k for k in named if k not in level]
-    def far_room(lv, deck, want=None):   # a dead-end room of that level, off the main deck, to hold a card
-        ks = sorted(k for k in named if level.get(k) == lv and kind_of[k] != 'lift' and label_of[k] != 'Hallway' and (want is None or label_of[k] in want) and room_deck[k] == deck)
-        leaf = [k for k in ks if len(set(graph.get(k, []))) == 1]
-        return (leaf or ks or [None])[-1]
-    det = next(k for k in named if label_of[k] == 'Detention Block')
-    gen = next(k for k in named if label_of[k] == 'Generator Room')
-    thr = next(k for k in named if label_of[k] == 'Throne Hall')
-    card_rooms = {1: far_room(0, 'upper', ('Armory', 'Comms Room', 'Crew Quarters', 'Briefing Room', 'Galley')) or far_room(0, 'upper'), 2: det, 3: gen}
-    targets = {'rescue': det, 'sabotage': gen, 'capture': thr}
-    problems = ['unreachable ' + k for k in lost]
-    for n, k in card_rooms.items():
-        if k is None or level.get(k, 9) > n - 1: problems.append('card %d (%s)' % (n, k))
-    keys = list(rooms)
-    for a in range(len(keys)):
-        A = rooms[keys[a]]; ra = A['r']
-        for b in range(a + 1, len(keys)):
-            B = rooms[keys[b]]; rb = B['r']
-            if A['y'][0] != B['y'][0]: continue
-            ox, oz = min(ra[1], rb[1]) - max(ra[0], rb[0]), min(ra[3], rb[3]) - max(ra[2], rb[2])
-            if ox > 0.05 and oz > 0.05: problems.append('overlap %s %s' % (keys[a], keys[b]))
-            elif ox > -0.05 and oz > -0.05 and max(ox, oz) > 0.05:
-                same = keys[a].split('_p')[0] == keys[b].split('_p')[0] or (A.get('part') and A.get('part') == B.get('part'))
-                fine = same or A.get('conn') or B.get('conn') or (A.get('flow') and B.get('flow'))
-                if not fine: problems.append('touch %s %s' % (keys[a], keys[b]))
-    for k, v in rooms.items():   # every door stands against a piece on both sides
-        if not v.get('conn') and not (v.get('flow') and v['label'] == 'CORRIDOR' and k[-1].isdigit() and 'd' in k.split('_')[-1]): continue
-    if problems: raise SystemExit('PROBLEMS: ' + str(problems[:10]))
-    for k in rooms:
-        base = rooms[k].get('door_to') or rooms[k].get('part') or k.split('_p')[0]
-        level.setdefault(k, level.get(base, 0))
-    def mid(k): r = rooms[k]['r']; return [round((r[0] + r[1]) / 2, 1), rooms[k]['y'][0], round((r[2] + r[3]) / 2, 1)]
-    exit_room = next(k for k in named if label_of[k] == 'Launch Bay')
-    start = [X(START[1]) + CELL / 2, 0.0, Z(START[2]) + CELL / 2]
-    board = {'scale': 1.0, 'ax': 0.0, 'cy': 0.0, 'src_w': W * CELL, 'src_h': H * CELL, 'rooms': rooms,
-             'start': start, 'exit_x': 1000000.0, 'entry_x': -1000000.0, 'core': mid(gen), 'boss': mid(gen),
-             'seal': ['none', 'none'], 'escape': ['none', 'none'], 'route_in': [], 'route_out': [],
-             'info': {'kind': 'fleet', 'blocked': [], 'kit3': True, 'tabletop': True, 'station': True, 'stream_steps': 1, 'deck_names': [[DECK_Y[k], TITLES[k]] for k in NAMES]},
-             'fleet': {'locks': [{'rooms': [c, k], 'key': lv} for k, lv in sorted(lock.items()) for c in conn_of.get(k, [])],
-                       'cards': [{'room': card_rooms[n], 'key': n, 'at': mid(card_rooms[n])} for n in (1, 2, 3)],
-                       'targets': {k: {'room': t, 'at': mid(t), 'key': lock.get(t, 0)} for k, t in targets.items()},
-                       'entry': 'sbay', 'levels': level, 'exit': {'room': exit_room, 'at': mid(exit_room)},
-                       'elev': [{'rooms': st, 'label': 'LIFT ' + L} for st, L in zip(stacks, sorted(lifts))],
-                       'decks': DECK_Y}}
-    # Written beside the live ship, not over it, until the owner says to switch: this layout draws about six times
-    # as many pieces around you as the kit layout (506 against 84 in the same test), which a phone may not take.
-    live = os.path.join(ROOT, 'assets', 'holodeck', 'imperium_capital.json')
-    out = os.path.join(ROOT, 'assets', 'holodeck', (sys.argv[1] if len(sys.argv) > 1 else 'imperium_capital_tabletop') + '.json')
-    doc = json.load(open(live)); doc.pop('board', None)
-    doc.update({'source': 'tools/shipgen/from_tabletop.py', 'method': 'the Homelancer board game decks, one board square = %d m' % CELL, 'board': board})
-    doc.pop('seed', None)
-    json.dump(doc, open(out, 'w'))
-    print('wrote', out, os.path.getsize(out) // 1024, 'KB;', len(rooms), 'pieces')
-    for dk in NAMES:
-        L = [v for k, v in rooms.items() if room_deck[k] == dk]
-        print('  %-7s rooms %2d  pieces %3d  hall pieces %2d  doors %2d' % (dk, sum(1 for k in named if room_deck[k] == dk and label_of[k] != 'Hallway'), len(L), sum(1 for v in L if v.get('flow')), sum(1 for v in L if v.get('conn'))))
-    print('  cards', card_rooms, 'targets', targets)
-
-if __name__ == '__main__':
-    build()
+def add(k, piece, floor, ox, oy, r, tile, outline, furniture, doors, plugs, label, kind, h, guards, **kw):
+    """one room. outline and furniture in card squares; doors and plugs [side s, x, y, half width, height, other key or None, lock]"""
+    w, hh = (24, 16); t0 = turner(r, w, hh) if not tile else None
+    if tile: tt = turner(r, 8, 8); t0 = lambda x, y: tt(x - 8, y - 4)
+    at = lambda x, y: tuple(a + b for a, b in zip(t0(x, y), (ox, oy)))
+    P = Polygon([at(x, y) for x, y in outline]).buffer(0)
+    dim = (8, 8) if tile else (24, 16) if r % 2 == 0 else (16, 24)
+    if piece == 'LIFT': lim = P
+    else: lim = box(ox + .5, oy + .5, ox + dim[0] - .5, oy + dim[1] - .5)
+    P = P.intersection(lim); P = max(getattr(P, 'geoms', [P]), key=lambda g: g.area)
+    cd, pl = [], []
+    for s, x, y, hw, dh, other, lock in doors + plugs:
+        o = OUT[s]; b = box(x - hw, y, x + hw, y + .52) if o[1] < 0 else box(x - hw, y - .52, x + hw, y) if o[1] > 0 else box(x - .52, y - hw, x, y + hw) if o[0] > 0 else box(x, y - hw, x + .52, y + hw)
+        row = ['z' if o[0] == 0 else 'x', (y if o[0] == 0 else x) * SQ, ((x if o[0] == 0 else y) - hw) * SQ, ((x if o[0] == 0 else y) + hw) * SQ, dh * SQ, other or '', lock]
+        if other: P = P.union(b); cd.append(row)
+        else: row[1] -= .5 * SQ * (o[0] + o[1]); pl.append(row)
+    P = Polygon(P.exterior).simplify(.01); bx = P.bounds; full = box(ox, oy, ox + dim[0], oy + dim[1]) if piece != 'LIFT' else box(*bx)   # (never past the car's own edge: it would wall up the doorway next to it)
+    c = ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2); hs = ((bx[2] - bx[0]) / 2, (bx[3] - bx[1]) / 2)
+    solid = [[round(v * SQ, 2) for v in (a, c2, b, d)] + [TALL] for a, b, c2, d in rects(full.difference(P))]
+    F = []
+    for q in furniture:
+        tall = LOW.get(q['kind'], 2.2)
+        if tall <= 0: continue
+        fw, fh = q['w'] * .94, q['h'] * .94; cx, cy = q['x'] + q['w'] / 2, q['y'] + q['h'] / 2; tn = q['turn'] % 180
+        if 25 < tn < 65 or 115 < tn < 155: fw = fh = min(fw, fh) * 1.25
+        a, b = at(cx - fw / 2, cy - fh / 2), at(cx + fw / 2, cy + fh / 2); x0, x1, y0, y1 = min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])
+        F.append(box(x0, y0, x1, y1)); solid.append([round(v * SQ, 2) for v in (x0, x1, y0, y1, tall)])
+    clear = P.buffer(-1.0); free = []
+    for i in range(int(bx[0]), int(bx[2]) + 1):
+        for j in range(int(bx[1]), int(bx[3]) + 1):
+            p = box(i + .1, j + .1, i + .9, j + .9)
+            if clear.contains(p) and all(g.distance(p) > .45 for g in F) and all(abs(d[1] / SQ - (i + .5 if d[0] == 'x' else j + .5)) > 1.6 or abs((d[2] + d[3]) / 2 / SQ - (j + .5 if d[0] == 'x' else i + .5)) > 1.8 for d in cd): free.append((i + .5, j + .5))
+    if not free: raise SystemExit('nowhere to stand in ' + k)
+    free.sort(key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2); mid_of[k] = c
+    rooms[k] = dict(r=[round(v * SQ, 2) for v in (bx[0], bx[2], bx[1], bx[3])], y=[floor * DECK_GAP] * 2, axis='x' if hs[0] >= hs[1] else 'z', h=h * SQ, label=label, guards=guards, hex=False, shape='poly', kind=kind,
+        poly=[[round((x - c[0]) / hs[0], 5), round((y - c[1]) / hs[1], 5)] for x, y in list(P.exterior.coords)[:-1]], card=piece, glb='res://assets/ships/%s/%s.res' % (FOLDER, piece), turn=r,
+        at=[round((ox + dim[0] / 2) * SQ, 2), round((oy + dim[1] / 2) * SQ, 2)] if piece != 'LIFT' else None, pivot=[12, 8], cdoors=cd, plugs=pl, solid=solid, free=[[round(x * SQ, 1), round(y * SQ, 1)] for x, y in free], **({'pilot': True} if kind == 'pilot' else {}), **kw)
+links = {}
+for r in R:
+    k = key(r); m = MOD[src(r)]; piece = src(r); D, PL = [], []; big = None
+    for q in r['doors']:
+        if q['to'] and not q['link'] and frozenset((src(r), src(by[q['to']]))) in BIG: big = BIG[frozenset((src(r), src(by[q['to']])))][src(r)]; hw, dh = WIDE, BIG_H
+        else: hw, dh = 1, DOOR_H
+        lock = KEYN.get(q['lock'] or '', 0)
+        if q['link']:
+            ends = tuple(sorted([(r['f'], q['x'], q['y'])] + [(s['floor'], s['x'], s['y']) for s in q['stops']])); links.setdefault(ends, q['link']); lk = 'f%d_%s_%d_%d' % (r['f'] + 1, q['link'], q['x'] + 100, q['y'] + 100); stops[(r['f'], q['x'], q['y'])] = lk
+            up = lock if q['link'] == 'stairs' and any(s['floor'] > r['f'] for s in q['stops']) else 0     # the color door is on the floor you climb from
+            D.append([q['s'], q['x'], q['y'], hw, dh, lk, up]); graph.setdefault(k, []).append((lk, up)); graph.setdefault(lk, []).append((k, 0))
+            if up: locks.append(dict(rooms=[k, lk], key=up))
+        elif q['start']: PL.append([q['s'], q['x'], q['y'], hw, dh, None, 0])
+        else:
+            o = key(by[q['to']]); D.append([q['s'], q['x'], q['y'], hw, dh, o, lock]); graph.setdefault(k, []).append((o, lock))
+            if lock and k < o: locks.append(dict(rooms=[k, o], key=lock))
+    for d, n, e in r['shut']:                                                                              # a doorway nobody uses is shut for good
+        t = turner(r['r'], *((8, 8) if r['t'] else (24, 16))); W, H = (8, 8) if r['t'] else (24, 16); px, py = {'N': (W / 2, 0), 'S': (W / 2, H), 'W': (0, H / 2), 'E': (W, H / 2)}[d]; x, y = t(px, py); PL.append([('NESW'.index(d) + r['r']) % 4, x + r['x'], y + r['y'], 1, DOOR_H, None, 0])
+    fl = m['floor']; mech = src(r) in MECHS; guard = {'start': 0, 'hall': 0, 'gate': 0, 'room': 2, 'boss': 3}.get(r['kind'], 2)
+    add(k, big or piece, r['f'], r['x'], r['y'], r['r'], r['t'], fl, [q for q in m['furniture'] if not r['t'] or 8 <= q['x'] <= 16 and 4 <= q['y'] <= 12], D, PL, 'CORRIDOR' if r['kind'] == 'hall' else r['name'].upper(), 'mech' if mech else 'pilot', m['wall_height'] if src(r) != 'S19' else 4.4, guard, **({'flow_like': True} if r['t'] else {}))
+elev = []
+for ends, kind in links.items():                                                                           # a lift car behind every way between floors
+    ks = []
+    for e in ends:
+        lk = stops[e]; ks.append(lk); r = next(r for r in R if r['f'] == e[0] and any(q['link'] and (q['x'], q['y']) == e[1:] for q in r['doors'])); q = next(q for q in r['doors'] if q['link'] and (q['x'], q['y']) == e[1:])
+        turn = {0: 0, 1: 1, 2: 2, 3: 3}[q['s']]                                                            # the car's own door is on its south side: it backs away from the room
+        t = turner(turn, 24, 16); a = t(12, 16); ox, oy = q['x'] - a[0], q['y'] - a[1]; back = OUT[(q['s'] + 2) % 4]
+        add(lk, 'LIFT', e[0], ox, oy, turn, 0, lid['floor'], [], [[(q['s'] + 2) % 4, q['x'], q['y'], 1, DOOR_H, key(r), 0]], [], 'STAIRS' if kind == 'stairs' else 'LIFT', 'lift', 2.3, 0); dim = (24, 16) if turn % 2 == 0 else (16, 24); rooms[lk]['at'] = [round((ox + dim[0] / 2) * SQ, 2), round((oy + dim[1] / 2) * SQ, 2)]; rooms[lk]['pilot'] = True
+        for d in rooms[key(r)]['cdoors']:
+            if d[5] == lk and d[6]: rooms[lk]['cdoors'][0][6] = d[6]
+    fs = [e[0] for e in ends]; elev.append(dict(rooms=ks, label='STAIRS %d-%d' % (min(fs) + 1, max(fs) + 1) if kind == 'stairs' else 'LIFT', need={k2: min(e[0], 4) for k2, e in zip(ks, ends) if e[0] > 0}))
+n = 0
+for e in elev:
+    if e['label'] == 'LIFT': e['label'] = 'LIFT ' + 'ABCD'[n]; n += 1
+# ---- checks: every door is on both sides, no two rooms overlap, everything is reached with the cards in order
+bad = []
+for k, r in rooms.items():
+    for d in r['cdoors']:
+        o = [q for q in rooms[d[5]]['cdoors'] if q[5] == k]
+        if not o or o[0][:5] != d[:5]: bad.append('door %s %s' % (k, d))
+ks = list(rooms)
+for i, a in enumerate(ks):
+    for b in ks[i + 1:]:
+        A, B = rooms[a], rooms[b]
+        if A['y'] == B['y']:   # nothing solid of one room may stand in another, or in a doorway between them
+            Bp = Polygon([((B['r'][0] + B['r'][1]) / 2 + x * (B['r'][1] - B['r'][0]) / 2, (B['r'][2] + B['r'][3]) / 2 + z * (B['r'][3] - B['r'][2]) / 2) for x, z in B['poly']]).buffer(-.05)
+            for q in A['solid']:
+                if q[4] >= TALL and box(q[0], q[2], q[1], q[3]).intersects(Bp): bad.append('%s stands in %s' % (a, b)); break
+        if A['y'] == B['y'] and min(A['r'][1], B['r'][1]) - max(A['r'][0], B['r'][0]) > .05 and min(A['r'][3], B['r'][3]) - max(A['r'][2], B['r'][2]) > .05: bad.append('overlap %s %s' % (a, b))
+level = {}
+for c in range(5):
+    seen, Q = {'sbay'}, ['sbay']
+    for k in Q:
+        nx = [o for o, l in graph.get(k, []) if l <= c]
+        for e in elev:
+            if k in e['rooms']: nx += [o for o in e['rooms'] if e['need'].get(o, 0) <= c]
+        for o in nx:
+            if o not in seen: seen.add(o); Q.append(o)
+    for k in seen: level.setdefault(k, c)
+bad += ['never reached: ' + k for k in rooms if k not in level]
+flr = lambda k: rooms[k]['y'][0]
+def spot(k): return [rooms[k]['free'][0][0], flr(k), rooms[k]['free'][0][1]]
+cards = []
+for c in range(1, nf):                                                                                     # the board game's rule: the card for the next floor is with this floor's guard
+    g = [key(r) for r in R if r['f'] == c - 1 and MOD[src(r)]['category'] == 'room' and not r['t'] and level.get(key(r), 9) < c]
+    if not g: bad.append('no room for card %d' % c); continue
+    cards.append(dict(room=g[0], key=c, at=spot(g[0])))
+T = {}
+for r in R:
+    n2 = {'rescue': 'rescue', 'destroy': 'sabotage', 'capture': 'capture'}.get(r['kind'])
+    if n2: k = key(r); m2 = mid_of[k]; T[n2] = dict(room=k, at=[round(m2[0] * SQ, 1), flr(k), round(m2[1] * SQ, 1)] if n2 == 'sabotage' else spot(k), key=level.get(k, 4))
+bad += ['no target ' + q for q in ('sabotage', 'capture', 'rescue') if q not in T]
+if bad: raise SystemExit('PROBLEMS (%d): %s' % (len(bad), bad[:12]))
+real = {k for k, r in rooms.items() if r['kind'] != 'lift' and not r.get('flow_like')}; xs = [r['r'] for r in rooms.values()]
+sb = rooms['sbay']; sr = next(r for r in R if r['kind'] == 'start'); t = turner(sr['r'], 24, 16)(4.5, 8); start = [round((t[0] + sr['x']) * SQ, 1), 0.0, round((t[1] + sr['y']) * SQ, 1)]
+names = sorted([[f * DECK_GAP, 'FLOOR %d' % (f + 1)] for f in range(nf)], reverse=True)
+board = dict(scale=1.0, ax=0.0, cy=0.0, src_w=max(r[1] for r in xs) - min(r[0] for r in xs), src_h=max(r[3] for r in xs) - min(r[2] for r in xs), rooms=rooms, start=start, exit_x=1e6, entry_x=-1e6, core=T['sabotage']['at'], boss=T['sabotage']['at'], seal=['none'] * 2, escape=['none'] * 2, route_in=[], route_out=[],
+    info=dict(kind='fleet', blocked=[], setmap=NAME, station=True, cards=FOLDER, door_open_at=20.0, stream_steps=1, deck_names=names),
+    fleet=dict(locks=locks, cards=cards, targets=T, entry='sbay', levels={k: v for k, v in level.items() if k in real}, exit=dict(room='sbay', at=start), elev=elev, decks={'floor%d' % (f + 1): f * DECK_GAP for f in range(nf)}))
+live = os.path.join(ROOT, 'assets/holodeck', SHIP + '.json'); doc = json.load(open(live)) if os.path.exists(live) else {}; doc.pop('board', None); doc.setdefault('objectives', {})
+for q, v in T.items(): doc['objectives'][q] = dict(deck='main', room=rooms[v['room']]['label'], at=[0, 0], need=v['key'])
+doc.update(source='tools/shipgen/from_tabletop.py', method='the Homelancer Tabletop\'s own finished rooms, set map "%s", one square = %g m' % (NAME, SQ), board=board); json.dump(doc, open(live, 'w'), separators=(',', ':'))
+print('wrote', live, os.path.getsize(live) // 1024, 'KB;', len(R), 'cards,', len(elev), 'ways between floors; pieces:', ','.join(sorted({r['card'] for r in rooms.values()})))
+print('  targets', {q: (v['room'], v['key']) for q, v in T.items()}, '\n  cards', [(c['key'], c['room']) for c in cards], '\n  locks', [(l['rooms'], l['key']) for l in locks], '\n  lifts', [(e['label'], e['need']) for e in elev])

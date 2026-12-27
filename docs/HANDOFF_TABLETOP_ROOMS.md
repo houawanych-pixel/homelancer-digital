@@ -36,6 +36,10 @@ Repo `houawanych-pixel/hova-matrix`, folder `homelancer-tabletop` (v0.54 or newe
 2. Floors 2 and 3, stairs and lifts, key cards, the three missions.
 3. The other Imperium ships as the tabletop writes them, then stations and facilities when the tabletop has them.
 
+## Done (v13.597)
+The Imperium Capital Ship runs on the tabletop's pieces, all five floors, all three missions: see v13.597 in `docs/V1.2_BUILD.md`.
+The next Imperium ship is one command (`tools/shipgen/from_tabletop.py`), any missing pieces (`tools/shipgen/tabletop_pieces.gd`) and one play test (`HL_PLAYSHIP`).
+
 ## Not done
 Doorway flicker and the capital ship "ballooning" on arrival are still open. See `docs/MASTER_GAMEPLAY_UPDATE.md` for
 the combat plan.
