@@ -32,6 +32,7 @@ static func build(root: Node3D, boxes: Array, segs: Array, k: String, R: Diction
 		var b := ol[(i + 1) % ol.size()]
 		if _is_door(R, a, b): continue
 		segs.append([root, a, b, y - 2.0, y + 60.0])
+	close_gaps(R)
 	for s in R.get("solid", []):
 		# [what holds it, the box you can't walk through (always tall: he stands with his middle 6 m up), its real top: a shot, a look and the camera go over a low table]
 		boxes.append([root, AABB(Vector3(float(s[0]), y - 4.0, float(s[2])), Vector3(float(s[1]) - float(s[0]), 64.0 if float(s[4]) > 20.0 else 40.0, float(s[3]) - float(s[2]))), y + float(s[4])])
@@ -123,6 +124,31 @@ static func _plug(root: Node3D, boxes: Array, k: String, d: Array, y: float) -> 
 		mi.set_meta("room", k)
 		root.add_child(mi)
 	boxes.append([root, AABB(Vector3(float(d[1]) - 0.8, y - 2.0, lo - 1.0), Vector3(1.6, 60.0, hi - lo + 2.0)) if ax else AABB(Vector3(lo - 1.0, y - 2.0, float(d[1]) - 0.8), Vector3(hi - lo + 2.0, 60.0, 1.6))])
+
+## v13.602 (owner, on his phone, with a picture: stuck between the reactor and a console, "I was able to do like a jumping
+## slash to get through it"): a slot between two solid things (or one and the wall) that the pilot can get his shoulder
+## into but not through is closed, so he slides along one face instead of wedging between two.
+static func close_gaps(R: Dictionary) -> void:
+	if R.has("gaps_closed") or not R.has("solid"): return
+	R["gaps_closed"] = true
+	var sol: Array = R["solid"]
+	var n := sol.size()
+	var add: Array = []
+	for i in n:
+		for j in range(i + 1, n):
+			var a: Array = sol[i]
+			var b: Array = sol[j]
+			for ax in 2:   # 0: side by side along x, 1: along z
+				var lo := maxf(float(a[2 - ax * 2]), float(b[2 - ax * 2]))   # their overlap on the other axis
+				var hi := minf(float(a[3 - ax * 2]), float(b[3 - ax * 2]))
+				if hi - lo < 0.4: continue
+				var g0 := minf(float(a[1 + ax * 2]), float(b[1 + ax * 2]))
+				var g1 := maxf(float(a[ax * 2]), float(b[ax * 2]))
+				if g1 - g0 < 0.05 or g1 - g0 > Data.CARD_GAP_MIN: continue
+				var top := minf(float(a[4]), float(b[4]))
+				add.append([g0, g1, lo, hi, top] if ax == 0 else [lo, hi, g0, g1, top])
+	sol.append_array(add)
+	R["gaps_added"] = add.size()
 
 ## A place to stand in a card room, clear of its walls, furniture and doorways: the one nearest its middle, or any of them.
 static func spot(k: String, rng: RandomNumberGenerator = null) -> Vector3:

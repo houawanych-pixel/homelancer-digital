@@ -4717,6 +4717,7 @@ func _run() -> void:
 							for i in 240:   # (v13.595: stand on the pad until the car comes and leaves: a guard's shove must not fail the ride)
 								if bool(e["ride"]): break
 								s.player.global_position = Vector3(c2.x, float(e[leg[2]]) + 6.0, c2.y)
+								if Boarding.INFO.has("cards"): s.lift_go(1 if leg[0] == "lo" else -1)   # (v13.602: a card ship's ride waits for its button)
 								await get_tree().process_frame
 							await _until(func(): return Boarding.room_at(s.player.global_position) == str(e[leg[1]]) and not bool(e["ride"]), 8.0 + 2.0 * absf(float(e["yhi"]) - float(e["ylo"])) / s.ELEV_SPEED)   # (v13.595: a lift may skip floors)
 							rides.append("%s->%s %s" % [e[leg[0]], e[leg[1]], Boarding.room_at(s.player.global_position) == str(e[leg[1]])])

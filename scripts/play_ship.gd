@@ -406,7 +406,7 @@ func go(to: Vector3, reach: float, leaving := false) -> bool:
 		if not await walk_to(Vector3(c.x, y, c.y), 1.0): return false
 		await push(Vector3(c.x, y, c.y), 0.2)
 		var sh := OS.get_environment("HL_SHOT_DIR") != "" and not shots_done.has(str(way[1]))
-		if (e["stops"] as Array).size() > 2:
+		if (e["stops"] as Array).size() > 2 or Boarding.INFO.has("cards"):   # (v13.602: every ride on a card ship is its button)
 			await t._until(func(): return not s.lift_choice().is_empty(), 12.0)
 			main._on_hud("lift_up" if float(way[1]) > y else "lift_down")
 		if not await t._until(func(): return bool(e["ride"]), 12.0):

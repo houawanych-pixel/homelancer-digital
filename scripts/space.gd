@@ -3217,7 +3217,7 @@ func _fleet_elev(dt: float) -> bool:
 			var near := Vector2(player.global_position.x, player.global_position.z).distance_to(_stop_c(here) if my_y != INF else e["c"]) < float(e["half"]) * 0.6
 			if not is_equal_approx(float(e["y"]), my_y):
 				e["target"] = my_y   # (called to your deck)
-			elif (e["stops"] as Array).size() == 2 and near and not bool(e["rode"]):   # a two-deck lift runs by itself
+			elif (e["stops"] as Array).size() == 2 and near and not bool(e["rode"]) and not Boarding.INFO.has("cards"):   # a two-deck lift runs by itself (v13.602: not on a card ship: its button)
 				e["t_on"] = float(e["t_on"]) + dt
 				if float(e["t_on"]) > 0.5:
 					var to_y: float = float(e["yhi"]) if is_equal_approx(my_y, float(e["ylo"])) else float(e["ylo"])
@@ -3265,7 +3265,9 @@ func lift_choice() -> Dictionary:
 	if not boarding or _elev.is_empty() or not is_instance_valid(player): return {}
 	var here := Boarding.room_at(player.global_position)
 	for e: Dictionary in _elev:
-		if bool(e["ride"]) or (e["stops"] as Array).size() <= 2: continue
+		# v13.602 (owner: "you should be able to walk in there ... a button should come up there to say, proceed to this floor"):
+		# on a ship of card rooms every lift and stairway waits for its button at the top of the screen
+		if bool(e["ride"]) or ((e["stops"] as Array).size() <= 2 and not Boarding.INFO.has("cards")): continue
 		var st: Array = e["stops"]
 		for i in st.size():
 			if str(st[i][0]) != here or not is_equal_approx(float(e["y"]), float(st[i][1])): continue
