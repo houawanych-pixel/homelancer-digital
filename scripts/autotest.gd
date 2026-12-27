@@ -10166,6 +10166,111 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_WALKNEW"):   # v13.588 (owner: "make sure you can walk the station ... as well as the facility"): really walk it, stick held, from where you come aboard through the doors and halls to a lift
+		var what := OS.get_environment("HL_WALKNEW")
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		GS.form = "mech"
+		if what == "station": main.board_station("visit")
+		elif what.begins_with("facility"):
+			main._load_surface("new_terra", 0)
+			await _wait(1.5)
+			main.enter_facility({"planet": "new_terra", "name": "Deep Works", "difficulty": int(what.right(1)) if what.right(1).is_valid_int() else 3})
+		else: main.board_fleet_ship(what, "sabotage", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
+		await _wait(2.0)
+		var s := _sp()
+		var p0: Vector3 = s.player.global_position
+		var dy := Boarding.deck_y(p0)
+		var here := Boarding.room_at(p0)
+		var lv: Dictionary = (Boarding.INFO.get("fleet", {}) as Dictionary).get("levels", {})
+		var keys: Array = []
+		for rk in Boarding.ROOMS:
+			var Rr: Dictionary = Boarding.ROOMS[rk]
+			if absf(float(Rr["y"][0]) - dy) > 8.0 or str(Rr.get("kind", "")) == "pilot" or int(lv.get(rk, 0)) > 0: continue
+			keys.append(rk)
+		var nb := {}   # piece -> [[other piece, the middle of the edge they share]]
+		for i in keys.size():
+			var ra: Array = Boarding.ROOMS[keys[i]]["r"]
+			for j in range(i + 1, keys.size()):
+				var rb: Array = Boarding.ROOMS[keys[j]]["r"]
+				var ox: float = minf(float(ra[1]), float(rb[1])) - maxf(float(ra[0]), float(rb[0]))
+				var oz: float = minf(float(ra[3]), float(rb[3])) - maxf(float(ra[2]), float(rb[2]))
+				if ox < -0.5 or oz < -0.5 or maxf(ox, oz) < 8.0: continue
+				var mx: float = (maxf(float(ra[0]), float(rb[0])) + minf(float(ra[1]), float(rb[1]))) * 0.5
+				var mz: float = (maxf(float(ra[2]), float(rb[2])) + minf(float(ra[3]), float(rb[3]))) * 0.5
+				if not nb.has(keys[i]): nb[keys[i]] = []
+				if not nb.has(keys[j]): nb[keys[j]] = []
+				nb[keys[i]].append([keys[j], Vector3(mx, 0, mz)])
+				nb[keys[j]].append([keys[i], Vector3(mx, 0, mz)])
+		var prev := {here: ""}
+		var q: Array = [here]
+		var goal := ""
+		while not q.is_empty():
+			var k: String = q.pop_front()
+			if str(Boarding.ROOMS[k].get("kind", "")) == "lift": goal = k; break
+			for e in nb.get(k, []):
+				if not prev.has(e[0]): prev[e[0]] = k; q.append(e[0])
+		var chain: Array = []
+		var kk := goal
+		while kk != "": chain.push_front(kk); kk = str(prev.get(kk, ""))
+		var wps: Array = []
+		for i in range(1, chain.size()):
+			for e in nb[chain[i - 1]]:
+				if e[0] == chain[i]: wps.append(e[1]); break
+		if goal != "":
+			var gr: Array = Boarding.ROOMS[goal]["r"]
+			wps.append(Vector3((float(gr[0]) + float(gr[1])) * 0.5, 0, (float(gr[2]) + float(gr[3])) * 0.5))
+		print("WALKNEW %s: from %s (%s) to %s, %d pieces, %d waypoints" % [what, here, str(Boarding.ROOMS.get(here, {}).get("label", "")), goal, chain.size(), wps.size()])
+		var seen: Array = []
+		var dark := 0
+		var lost := 0
+		var stuck := false
+		var t0 := Time.get_ticks_msec()
+		var flip := 0.0
+		for wi in wps.size():
+			var w: Vector3 = wps[wi]
+			var last_d := 1e9
+			var still := 0
+			var fr := 0
+			while true:
+				var p: Vector3 = s.player.global_position
+				var d := Vector2(w.x - p.x, w.z - p.z).length()
+				if d < 7.0: break
+				s.yaw = atan2(-(w.x - p.x), -(w.z - p.z)) + flip
+				s.pitch = 0.0
+				main.hud.move_vec = Vector2(0, -1)
+				s.move = Vector2(0, 1)
+				await get_tree().process_frame
+				fr += 1
+				if fr % 20 == 0:
+					if d > last_d - 0.5:
+						still += 1
+						if still == 2 and wi == 0 and flip == 0.0: flip = PI   # (the other facing convention)
+					else: still = 0
+					last_d = d
+					var rk2 := Boarding.room_at(s.player.global_position)
+					if rk2 == "": lost += 1
+					elif not (Boarding.ROOMS[rk2].get("flow", false) or Boarding.ROOMS[rk2].get("conn", false)) and not seen.has(str(Boarding.ROOMS[rk2]["label"])): seen.append(str(Boarding.ROOMS[rk2]["label"]))
+					await RenderingServer.frame_post_draw
+					var sc: Array = Diag.screen(get_viewport())
+					if float(sc[1]) < 0.06 and float(sc[0]) < 0.2: dark += 1
+				if still >= 12 or Time.get_ticks_msec() - t0 > 400000: stuck = true; break
+			if stuck:
+				print("WALKNEW stuck at waypoint %d of %d, pos %s room %s" % [wi, wps.size(), str(s.player.global_position.round()), Boarding.room_at(s.player.global_position)])
+				await _capture("walknew_stuck")
+				break
+			if wi == wps.size() / 2: await _capture("walknew_%s_mid" % what)
+		main.hud.move_vec = Vector2.ZERO
+		s.move = Vector2.ZERO
+		await _wait(0.5)
+		await _capture("walknew_%s_end" % what)
+		var endr := Boarding.room_at(s.player.global_position)
+		_check("v13.588: %s: walked, stick held, from %s through %d doorways and hall joints to the %s (rooms on the way: %s); %d dark frames, off the floor %d times, %d s" % [what, str(Boarding.ROOMS.get(here, {}).get("label", here)), wps.size(), str(Boarding.ROOMS.get(endr, {}).get("label", endr)), ", ".join(seen), dark, lost, (Time.get_ticks_msec() - t0) / 1000],
+			goal != "" and not stuck and endr == goal and dark == 0 and lost == 0, "end %s goal %s stuck %s" % [endr, goal, stuck])
+		get_tree().quit()
+		return
 	if _flag("HL_BOARDREADY"):   # v13.586 (owner: "it says that it's not built"): every big ship the mission board lists can be taken
 		var notready: Array = []
 		var listed := 0

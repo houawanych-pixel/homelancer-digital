@@ -55,7 +55,10 @@ DECKS = [
     ['upper', 'UPPER - CREW / COMMS', DECK_GAP, ['pods'], ['crew', 'barracks', 'comms', 'medbay', 'brief', 'hall', 'staging'], 6],
     ['upper2', 'UPPER 2 - COMMAND / BRIDGE', 2 * DECK_GAP, ['bridge'], ['brief', 'comms', 'security', 'crew', 'hall'], 5],
 ]
-PREFIX = {'lower2': 'l2_', 'lower': 'l_', 'main': '', 'upper': 'u_', 'upper2': 'u2_'}
+PREFIX = {'lower4': 'l4_', 'lower3': 'l3_', 'lower2': 'l2_', 'lower': 'l_', 'main': '', 'upper': 'u_', 'upper2': 'u2_'}
+MAXKEY = 3
+EXIT = ''            # the room type you leave by ('' = the way you came in)
+INFO = {'station': True}
 LIFT_NEED = {'upper': 1, 'upper2': 2}
 ENTRY = 'hangar'                                     # the room type you come aboard in (its key is "sbay")
 THROUGH = ('hall', 'lobby', 'hangar', 'throne')      # centre-line rooms that may lead on to others
@@ -106,6 +109,57 @@ STATION_DECKS = [
     ['upper', 'HABITAT DECK', DECK_GAP, ['detention'], ['crewq', 'pilotq', 'cantina', 'observe', 'medbay', 'market', 'hall'], 8],
     ['upper2', 'COMMAND DECK', 2 * DECK_GAP, ['command'], ['office', 'comms', 'security', 'mission', 'observe', 'hall'], 6],
 ]
+# ---- a planet facility (owner: "facilities are underground, so they can go in any direction"): five floors going
+# down from the surface lift, no windows, four cards (yellow, orange, red, purple), the objective on the deepest floor.
+FACILITY_LIB = {
+    'surface':  ['SURFACE LIFT', 5, 3, 'c', 40, 'mech', 2, 0],
+    'exit':     ['EXIT SHAFT', 3, 3, 'c', 30, 'mech', 0, 0],
+    'lobby':    ['LIFT JUNCTION', 3, 3, 'c', 28, 'mech', 0, 0],
+    'lift':     ['LIFT', 2, 2, '-', 0, 'lift', 0, 0],
+    'hall':     ['TUNNEL JUNCTION', 3, 3, 'c', 36, 'mech', 1, 2],
+    'cavern':   ['CAVERN', 5, 5, 'r', 110, 'mech', 2, 2],
+    'depot':    ['VEHICLE DEPOT', 5, 3, 'c', 36, 'mech', 2, 3],
+    'ore':      ['ORE PROCESSING', 5, 3, 'n', 28, 'mech', 2, 2],
+    'machine':  ['MACHINE SHOP', 3, 3, 'n', 24, 'mech', 2, 3],
+    'armory':   ['ARMORY', 3, 3, 'n', 24, 'mech', 2, 2],
+    'storage':  ['STORAGE VAULT', 3, 2, 'c', 20, 'mech', 1, 3],
+    'pump':     ['PUMP ROOM', 3, 2, 'r', 40, 'mech', 1, 2],
+    'biolab':   ['BIO LAB', 5, 3, 'r', 60, 'mech', 2, 0],
+    'reactor':  ['REACTOR HALL', 5, 5, 'r', 120, 'mech', 2, 0],
+    'command':  ['COMMAND CENTER', 5, 3, 'c', 60, 'pilot', 2, 0],
+    'control':  ['OPERATIONS CONTROL', 2, 2, 'c', 14, 'pilot', 2, 3],
+    'office':   ['OPERATIONS OFFICE', 2, 2, 'c', 14, 'pilot', 1, 2],
+    'canteen':  ['CANTEEN', 3, 2, 'c', 18, 'pilot', 1, 2],
+    'quarters': ['QUARTERS', 2, 2, 'c', 14, 'pilot', 1, 4],
+    'clinic':   ['CLINIC', 2, 2, 'r', 30, 'pilot', 1, 2],
+    'security': ['SECURITY POST', 2, 2, 'c', 14, 'pilot', 2, 3],
+    'cells':    ['HOLDING CELLS', 3, 2, 'n', 16, 'pilot', 2, 2],
+    'lab':      ['RESEARCH LAB', 3, 2, 'r', 36, 'pilot', 1, 3],
+    'server':   ['SERVER ROOM', 2, 2, 'n', 14, 'pilot', 1, 2],
+}
+def use_facility(difficulty):
+    global LIB, DECKS, LIFT_NEED, ENTRY, THROUGH, SPINE, TARGETS, CARDS, EXTRA_LOCKS, LOBBY, NX, NZ, CX, MAXKEY, EXIT, INFO
+    LIB = FACILITY_LIB
+    n = 3 + difficulty   # more rooms each side the harder the base
+    DECKS = [
+        ['lower4', 'SUB-LEVEL 4', -4 * DECK_GAP, ['reactor', 'biolab'], ['cavern', 'machine', 'pump', 'security', 'server', 'lab'], n],
+        ['lower3', 'SUB-LEVEL 3', -3 * DECK_GAP, ['command'], ['ore', 'armory', 'storage', 'lab', 'server', 'security', 'cells'], n],
+        ['lower2', 'SUB-LEVEL 2', -2 * DECK_GAP, [], ['cavern', 'ore', 'machine', 'storage', 'cells', 'clinic', 'quarters', 'control'], n + 1],
+        ['lower', 'SUB-LEVEL 1', -DECK_GAP, [], ['depot', 'storage', 'armory', 'canteen', 'quarters', 'office', 'control', 'clinic'], n + 1],
+        ['main', 'ENTRY LEVEL', 0.0, ['surface', 'exit'], ['depot', 'machine', 'storage', 'security', 'office', 'quarters', 'canteen'], n],
+    ]
+    NX, NZ = 21, 31; CX = NX // 2
+    MAXKEY = 4 if difficulty >= 3 else 3   # the owner's 3-to-4 key method: purple only from level 3 up
+    LIFT_NEED = {'lower2': 1, 'lower3': 2, 'lower4': MAXKEY}   # the last card opens the lifts down to SUB-LEVEL 4
+    ENTRY, EXIT, THROUGH, SPINE = 'surface', 'exit', ('hall', 'lobby', 'surface', 'exit'), ['hall', 'hall']
+    LOBBY = {}
+    INFO = {'station': False, 'facility': True, 'difficulty': difficulty}
+    TARGETS = {'sabotage': ('lower4', ['reactor']), 'capture': ('lower4', ['reactor']), 'rescue': ('lower4', ['reactor'])}
+    CARDS = {1: ('lower', ['control', 'office', 'storage', 'armory', 'quarters', 'canteen']), 2: ('lower2', ['cells', 'control', 'storage', 'clinic', 'quarters', 'machine']),
+             3: ('lower3', ['server', 'security', 'storage', 'cells'])}
+    if MAXKEY == 4: CARDS[4] = ('lower3', ['lab', 'armory', 'server', 'security'])   # purple is found one floor above what it opens
+    EXTRA_LOCKS = ('security', 'server', 'armory', 'storage', 'office')
+
 def use_station():
     global LIB, DECKS, LIFT_NEED, ENTRY, THROUGH, SPINE, TARGETS, CARDS, EXTRA_LOCKS, LOBBY, NX, NZ, CX
     LIB, DECKS = STATION_LIB, STATION_DECKS
@@ -314,6 +368,7 @@ def main():
     ship = sys.argv[1] if len(sys.argv) > 1 else 'imperium_capital'
     seed0 = int(sys.argv[2]) if len(sys.argv) > 2 else 2026
     if ship.startswith('station'): use_station()
+    if ship.startswith('facility_d'): use_facility(int(ship[10]))
     for seed in range(seed0, seed0 + 300):   # a layout that fails any check is thrown away, never patched
         try: return build(ship, seed)
         except ValueError as e: print('  seed', seed, 'rejected:', str(e)[:150])
@@ -384,9 +439,17 @@ def build(ship, seed):
         if not ks: raise ValueError('no room of ' + str(libs) + ' on ' + deck)
         return ks[-1 if far else 0]
     targets = {k: pick(*v) for k, v in TARGETS.items()}
-    card_rooms = {n: pick(*v) for n, v in CARDS.items()}
-    lock = {targets['sabotage']: 3, targets['capture']: 3, targets['rescue']: 2, card_rooms[2]: 1, card_rooms[3]: 2}
-    for dk, k0 in [('main', 1), ('lower', 1), ('lower2', 2), ('upper', 2), ('upper2', 3)]:   # a few more locked rooms per deck (dead ends only: a lock never cuts a way through)
+    card_rooms = {}
+    for n, v in CARDS.items():   # two cards never share a room
+        ks = sorted(k for k, r in rooms.items() if room_deck.get(k) == v[0] and r.get('lib') in v[1] and k not in card_rooms.values() and k not in targets.values())
+        leaf = [k for k in ks if len(graph.get(k, [])) == 1]
+        if not (leaf or ks): raise ValueError('no room for card %d' % n)
+        card_rooms[n] = (leaf or ks)[-1]
+    lock = {t: MAXKEY for t in targets.values()}
+    if LIB is not FACILITY_LIB: lock[targets['rescue']] = 2
+    for n in card_rooms:
+        if n > 1: lock[card_rooms[n]] = n - 1
+    for dk, k0 in [('main', 1), ('lower', 1), ('lower2', 2), ('upper', 2), ('upper2', 3), ('lower3', 3), ('lower4', 4)]:   # a few more locked rooms per deck (dead ends only: a lock never cuts a way through)
         free = sorted(k for k, v in rooms.items() if room_deck.get(k) == dk and v.get('lib') in EXTRA_LOCKS and k not in lock and k not in card_rooms.values() and len(graph.get(k, [])) == 1)
         for k in free[:2]: lock[k] = k0
     locks = [{'rooms': [c, k], 'key': lv} for k, lv in sorted(lock.items()) for c in conn_of.get(k, [])]
@@ -403,14 +466,14 @@ def build(ship, seed):
                 if b not in seen and lock.get(b, 0) <= n: seen.add(b); Q.append(b)
         return seen
     level = {}
-    for n in range(4):
+    for n in range(MAXKEY + 1):
         for k in reach(n): level.setdefault(k, n)
     named = [k for k, v in rooms.items() if 'lib' in v]
     problems = [k for k in named if k not in level]
-    for n in (1, 2, 3):
+    for n in sorted(card_rooms):
         if level.get(card_rooms[n], 9) > n - 1: problems.append('card %d out of reach (%s) level %s nbrs %s' % (n, card_rooms[n], level.get(card_rooms[n]), [(b, lock.get(b, 0), level.get(b)) for b, _ in graph.get(card_rooms[n], [])]))
     for k, t in targets.items():
-        if level.get(t, 9) > 3: problems.append('target ' + k)
+        if level.get(t, 9) > MAXKEY: problems.append('target ' + k)
     # nothing touches or overlaps unless it is a doorway or a hallway joint
     keys = list(rooms)
     for a in range(len(keys)):
@@ -428,6 +491,7 @@ def build(ship, seed):
     for k in rooms: level.setdefault(k, level.get(rooms[k].get('door_to', ''), 0))
     def mid(k): r = rooms[k]['r']; return [round((r[0] + r[1]) / 2, 1), rooms[k]['y'][0], round((r[2] + r[3]) / 2, 1)]
     hang = rooms['sbay']['r']
+    exit_room = next((k for k, v in sorted(rooms.items()) if EXIT and v.get('lib') == EXIT), 'sbay')
     for v in rooms.values(): v.pop('lib', None)
     xs = [v['r'] for v in rooms.values()]
     board = {
@@ -435,17 +499,16 @@ def build(ship, seed):
         'start': mid('sbay'), 'exit_x': round(hang[1] + 6.0, 2), 'entry_x': -1000000.0,
         'core': mid(targets['sabotage']), 'boss': mid(targets['sabotage']),
         'seal': ['none', 'none'], 'escape': ['none', 'none'], 'route_in': [], 'route_out': [],
-        'info': {'kind': 'fleet', 'blocked': [], 'station': True, 'kit3': True,
-                 'deck_names': [[s[2], s[1]] for s in reversed(DECKS)]},
+        'info': dict({'kind': 'fleet', 'blocked': [], 'kit3': True, 'deck_names': [[s[2], s[1]] for s in (DECKS if LIB is FACILITY_LIB else reversed(DECKS))]}, **INFO),
         'fleet': {'locks': locks,
-                  'cards': [{'room': card_rooms[n], 'key': n, 'at': mid(card_rooms[n])} for n in (1, 2, 3)],
+                  'cards': [{'room': card_rooms[n], 'key': n, 'at': mid(card_rooms[n])} for n in sorted(card_rooms)],
                   'targets': {k: {'room': t, 'at': mid(t), 'key': lock[t]} for k, t in targets.items()},
-                  'entry': 'sbay', 'levels': level, 'exit': {'room': 'sbay', 'at': mid('sbay')},
+                  'entry': 'sbay', 'levels': level, 'exit': {'room': exit_room, 'at': mid(exit_room)},
                   'elev': [{'rooms': elevA, 'label': 'LIFT A', 'need': {k: LIFT_NEED[room_deck[k]] for k in elevA if room_deck[k] in LIFT_NEED}},
                            {'rooms': elevB, 'label': 'LIFT B', 'need': {k: LIFT_NEED[room_deck[k]] for k in elevB if room_deck[k] in LIFT_NEED}}],
                   'decks': deck_y}}
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-    out = os.path.join(root, 'assets', 'holodeck', ship + '.json')
+    out = os.path.join(root, 'assets', 'facilities' if LIB is FACILITY_LIB else 'holodeck', ship + '.json')
     # The file's other top-level entries are kept as they are: the mission board reads "objectives" there to know which
     # jobs the ship offers (v13.585 dropped them and the board said DECK NOT BUILT YET), and the old flat deck viewer
     # reads the rest.

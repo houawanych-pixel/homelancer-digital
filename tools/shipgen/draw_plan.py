@@ -5,11 +5,11 @@ import json, sys, os
 from PIL import Image, ImageDraw, ImageFont
 ship = sys.argv[1] if len(sys.argv) > 1 else 'imperium_capital'
 root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-B = json.load(open(os.path.join(root, 'assets', 'holodeck', ship + '.json')))['board']
+B = json.load(open(os.path.join(root, 'assets', 'facilities' if ship.startswith('facility') else 'holodeck', ship + '.json')))['board']
 R, F = B['rooms'], B['fleet']
 lock = {}
 for l in F['locks']: lock[l['rooms'][0]] = l['key']
-KEY = [(60, 220, 90), (255, 220, 40), (255, 140, 30), (255, 50, 50)]
+KEY = [(60, 220, 90), (255, 220, 40), (255, 140, 30), (255, 50, 50), (190, 70, 255)]
 decks = B['info']['deck_names']
 S = 0.26 if ship.startswith("station") else 0.36; W, H = int(B['src_w'] * S) + 40, int(B['src_h'] * S) + 70
 img = Image.new('RGB', (W * len(decks), H), (0, 0, 0)); d = ImageDraw.Draw(img)
@@ -37,4 +37,4 @@ for n, (y, name) in enumerate(decks):
         if c['at'][1] == y: p = P(c['at'][0], c['at'][2] + 34); d.ellipse([p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7], fill=KEY[c['key']], outline=(0, 0, 0))
     for t, v in F['targets'].items():
         if v['at'][1] == y: p = P(v['at'][0], v['at'][2] - 40); d.text(p, 'X ' + t, fill=(0, 255, 255), font=font, anchor='mm')
-out = os.path.join(root, 'tools', 'shipgen', ship + '_plan.png'); img.save(out); print(out, img.size)
+out = os.path.join('/tmp' if ship.startswith('facility') else os.path.join(root, 'tools', 'shipgen'), ship + '_plan.png'); img.save(out); print(out, img.size)
