@@ -3032,9 +3032,12 @@ func _stream_update(dt: float, now := false) -> void:
 	_stream_room = here
 	_stream_at = p
 	var near := {}
+	# v13.591: a deck laid out like the board game packs many small rooms round each hallway: two doors away was 88 rooms
+	# (971 pieces drawn, 1 frame a second in the test); a layout can ask for fewer steps ("stream_steps" in its info)
+	var door_steps: int = int(Boarding.INFO.get("stream_steps", Data.STREAM_DOOR_STEPS))
 	if here != "":   # (the rooms joined to yours by doors, out to the stream distance)
 		# v13.537 (owner: "whatever you see is what renders ... even the panels behind walls"): steps through doors are
-		# counted: your room (all its pieces), the doorways and the rooms one door away (Data.STREAM_DOOR_STEPS); a door
+		# counted: your room (all its pieces), the doorways and the rooms one door away (door_steps); a door
 		# piece or another piece of the same room costs no step
 		var cost := {here: 0}
 		var last := {here: ShipMap3D.room_base(here)}   # the room you'd be coming from (a door piece keeps the one before it)
@@ -3049,8 +3052,8 @@ func _stream_update(dt: float, now := false) -> void:
 				var is_conn := bool(Rj.get("conn", false))
 				var free := is_conn or ShipMap3D.room_base(str(j)) == str(last[k])
 				var cj := ck + (0 if free else 1)
-				if cj <= Data.STREAM_DOOR_STEPS and (not cost.has(j) or int(cost[j]) > cj): last[j] = str(last[k]) if is_conn else ShipMap3D.room_base(str(j))
-				if cj > Data.STREAM_DOOR_STEPS or (cost.has(j) and int(cost[j]) <= cj): continue
+				if cj <= door_steps and (not cost.has(j) or int(cost[j]) > cj): last[j] = str(last[k]) if is_conn else ShipMap3D.room_base(str(j))
+				if cj > door_steps or (cost.has(j) and int(cost[j]) <= cj): continue
 				cost[j] = cj
 				if free: front.push_front(j)
 				else: front.push_back(j)

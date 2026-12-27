@@ -279,6 +279,10 @@ static func open_joint(d: Dictionary) -> bool:
 	var b: Dictionary = ROOMS[d["rooms"][1]]
 	if bool(a.get("flow", false)) or bool(b.get("flow", false)): return true
 	if a.has("v2") and str(a.get("v2", "")) == str(b.get("v2", "-")): return true   # v13.524: two pieces of one traced room (Imperium Capital v2)
+	# v13.591 (owner: "look at the Homelancer board game, build it like that layout"): a room that is not a plain rectangle
+	# is laid as a few pieces that carry the same "part" name: they are one room, open to each other, and a doorway into
+	# any of them is that room's door.
+	if a.has("part") and str(a.get("part", "")) == str(b.get("part", "-")): return true
 	if bool(a.get("conn", false)) and str(a.get("door_to", "")) != str(d["rooms"][1]) and not _same_v2(str(a.get("door_to", "")), b): return true
 	if bool(b.get("conn", false)) and str(b.get("door_to", "")) != str(d["rooms"][0]) and not _same_v2(str(b.get("door_to", "")), a): return true
 	return false
@@ -326,6 +330,7 @@ static func map_rooms() -> Dictionary:
 	return out
 
 static func _same_v2(door_to: String, other: Dictionary) -> bool:
+	if other.has("part") and ROOMS.has(door_to) and str((ROOMS[door_to] as Dictionary).get("part", "")) == str(other["part"]): return true   # v13.591
 	return other.has("v2") and ROOMS.has(door_to) and str((ROOMS[door_to] as Dictionary).get("v2", "")) == str(other["v2"])
 
 ## v11.96 (owner: "every planet has bases ... Armored Core tunnels and missions, 2 at the minimum, 3 or 4 at most; the
