@@ -83,6 +83,14 @@ static func report(main: Node) -> String:
 	L.append("=== END ===")
 	return "\n".join(L)
 
+## Is the pilot telling Aurora something is broken? ("report a problem", "I'm stuck", "the screen went black", "can't move" ...)
+static var _want_re: RegEx
+static func wants(t: String) -> bool:
+	if _want_re == null:
+		_want_re = RegEx.new()
+		_want_re.compile("(?i)\\b(report|bug|glitch|black screen|went (black|dark)|blacked out|what('s| is) (going on|happening|wrong)|problem|issue|broken|not working|i('m| am) stuck|stuck|can('t|not| not) move|won't move|soft ?block|frozen|froze|copy block|block (to|i can) (copy|paste)|diagnos|troubleshoot)")
+	return _want_re.search(t) != null
+
 ## Show it so it can be copied: in the browser game a page box with a real Copy button; elsewhere the clipboard.
 static func show(main: Node) -> String:
 	var t := report(main)

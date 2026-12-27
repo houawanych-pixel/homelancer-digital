@@ -1670,12 +1670,8 @@ func _asst_voice() -> void:
 var evee_here := true
 var evee_walk := -1.0   # seconds into her walk over (-1: not walking)
 var _come_re: RegEx = null
-var _report_re: RegEx
 func wants_report(t: String) -> bool:
-	if _report_re == null:
-		_report_re = RegEx.new()
-		_report_re.compile("(?i)\\b(report|bug|glitch|black screen|went (black|dark)|blacked out|what('s| is) (going on|happening|wrong)|problem|i('m| am) stuck|diagnos)")
-	return _report_re.search(t) != null
+	return Diag.wants(t)
 
 func wants_come(t: String) -> bool:
 	if _come_re == null:

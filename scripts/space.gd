@@ -6421,11 +6421,19 @@ static func _clouds_off_lanes(id: String, s: Dictionary, out: Array, avoid: Arra
 		var placed := false
 		for shrink in Data.NEBULA_OFF_LANE_SHRINKS:
 			var best := Vector3.INF
-			var best_d := -1.0
+			var best_d := -1e12
 			for t in Data.NEBULA_OFF_LANE_TRIES:
 				var c := Vector3(rng.randf_range(-lim, lim), y, rng.randf_range(-lim, lim))
 				var d := lane_clear_xz(c, segs)
-				if d < r + Data.NEBULA_LANE_GAP or d <= best_d: continue
+				if d < r + Data.NEBULA_LANE_GAP: continue
+				# v13.590 (owner: "too many clouds on the top left in a clutter: bring two down to the lower left and one to
+				# the bottom centre"): the best spot is the one with the most room from the lanes AND from every other
+				# cloud, so they spread over the open parts of the map and stop piling into one corner
+				d -= r
+				for o3 in out:
+					if o3 == nd or bool(o3.get("backdrop", false)): continue
+					d = minf(d, Vector2(c.x - o3["center"].x, c.z - o3["center"].z).length() - r - float(o3["radius"]))
+				if d <= best_d: continue
 				var ok := true
 				for av in avoid:
 					if Vector2(c.x - av[0].x, c.z - av[0].z).length() < r * 0.7 + float(av[1]): ok = false

@@ -1464,6 +1464,10 @@ func _on_typed(txt: String) -> void:
 		hud.flash_message("Message logged — nobody is on the line. Call someone from LOG first.")
 		return
 	var who := on_call
+	if who == "assistant" and Diag.wants(txt):   # v13.590 (owner: "I call her on the comms but she's not helping with a copy block of the issue")
+		Diag.show(self)
+		say_as(who, "I've written up what the game is doing right here. Tap COPY on the box, then paste it to Claude.")
+		return
 	var ctx := {"system": GS.system_id, "hostiles": space.hostiles_near(900.0), "hull": GS.hull / GS.max_hull(), "kills": GS.kills,
 		"credits": GS.credits, "on_planet": space.surface_mode}
 	await get_tree().create_timer(0.9).timeout   # a beat before they answer
@@ -1491,6 +1495,7 @@ func call_character(id: String, incoming := false) -> void:
 	if id == "assistant" and not incoming:   # v13.169 (owner: "when I ask Aurora she should set me a waypoint, to know where I'm going")
 		var wp := evee_waypoint()
 		if wp != "": line = wp
+		if is_instance_valid(space) and space.boarding: line += " If something's broken, tell me \"I'm stuck\" or \"report a problem\" and I'll write it up for you to copy."   # v13.590
 	hud.open_comms("%s — %s" % [c["name"], c["role"]], line, "incoming" if incoming else "talk", m == "enraged",
 		c.get("face", ""), float(c.get("voice", 1.0)), bool(c.get("female", false)), id)
 

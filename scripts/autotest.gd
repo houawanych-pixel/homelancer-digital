@@ -3986,6 +3986,15 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_REPORT") != "":   # v13.590 (owner: called Aurora on the comms on board, got no copy block)
+			main.call_character("assistant")
+			await _wait(0.6)
+			Diag.msgs.clear()
+			var shown0 := JSON.stringify(main.hud.slot("r")) + JSON.stringify(main.hud.slot("l"))
+			main._on_typed("I'm stuck, the mech can't move")
+			await _wait(0.4)
+			var shown1 := JSON.stringify(main.hud.slot("r")) + JSON.stringify(main.hud.slot("l"))
+			_check("v13.590: on the comms on board, telling Aurora \"I'm stuck, the mech can't move\" gets the report and her line about COPY (and she offers it when you call)", shown1.contains("Tap COPY") and shown0.contains("report a problem") and Diag.wants("soft block stuck with mech cant move") and Diag.wants("give me a copy block") and not Diag.wants("where do I go next"), shown1.left(200))
 		if OS.get_environment("HL_REPORT") != "":   # v13.583 (owner: a problem report he can copy and paste back)
 			await _wait(1.0)
 			s.message.emit("test message for the report")
@@ -10345,6 +10354,15 @@ func _run() -> void:
 					tot["after"] += 1
 					worst.append("%s: %s r %d km, %d km from a lane" % [sid, str(c.get("name", "")), int(float(c["radius"]) / 1000.0), int(SpaceSystem.lane_clear_xz(c["center"], segs) / 1000.0)])
 				if absf(c["center"].x) > Data.SPACE_EDGE or absf(c["center"].z) > Data.SPACE_EDGE: worst.append("%s: cloud outside the tile" % sid)
+		var sol: Array = []
+		var quad := {"top-left": 0, "top-right": 0, "bottom-left": 0, "bottom-right": 0}
+		for c in SpaceSystem.nebulae_of("solara", Data.SYSTEMS["solara"]):
+			if bool(c.get("backdrop", false)): continue
+			var gx: float = (c["center"].x + 500000.0) / 100000.0
+			var gz: float = (c["center"].z + 500000.0) / 100000.0
+			sol.append("%s %s%d r%d" % [str(c.get("name", "cloud")).left(14), "ABCDEFGHIJ"[clampi(int(gx), 0, 9)], clampi(int(gz), 0, 9) + 1, int(float(c["radius"]) / 1000.0)])
+			quad[("top" if gz < 5.0 else "bottom") + "-" + ("left" if gx < 5.0 else "right")] += 1
+		print("CLOUDLANES solara ", quad, " ", sol)
 		print("CLOUDLANES ", tot, " ", worst.slice(0, 12))
 		_check("v13.584: no free cloud lies on a trade lane in any system with lanes (%d systems, %d clouds; %d were on a lane, %d moved, %d of those made smaller)" % [tot["systems"], tot["clouds"], tot["before"], tot["moved"], tot["shrunk"]], tot["after"] == 0 and tot["stuck"] == 0 and worst.is_empty() and tot["before"] > 0, str(worst.slice(0, 6)))
 		get_tree().quit()
