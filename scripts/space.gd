@@ -4784,6 +4784,23 @@ func board_wall_hit(from: Vector3, to: Vector3) -> Array:
 			if hp != null and from.distance_to(hp) / L < best:
 				best = from.distance_to(hp) / L
 				bn = _box_normal(bb, hp)
+	# v13.601 (owner, on his phone: "there's enemies behind the walls that are shooting me ... make walls more solid"): the
+	# card rooms' walls are outline segments (you could not walk through them), but a shot and a look only knew boxes
+	var f2 := Vector2(from.x, from.z)
+	var t2 := Vector2(to.x, to.z)
+	for sg: Array in board_segs:
+		var sh: Node3D = sg[0]
+		var xf: Transform3D = sh.global_transform if is_instance_valid(sh) and sh.is_inside_tree() else Transform3D.IDENTITY
+		var a3: Vector3 = xf * Vector3((sg[1] as Vector2).x, 0, (sg[1] as Vector2).y)
+		var b3: Vector3 = xf * Vector3((sg[2] as Vector2).x, 0, (sg[2] as Vector2).y)
+		var hit2 = Geometry2D.segment_intersects_segment(f2, t2, Vector2(a3.x, a3.z), Vector2(b3.x, b3.z))
+		if hit2 == null: continue
+		var k2: float = f2.distance_to(hit2) / maxf(f2.distance_to(t2), 0.001)
+		var hy: float = lerpf(from.y, to.y, k2)
+		if hy < float(sg[3]) + xf.origin.y or hy > float(sg[4]) + xf.origin.y or k2 >= best: continue
+		best = k2
+		var wn := Vector3(b3.z - a3.z, 0, a3.x - b3.x).normalized()
+		bn = wn if wn.dot(from - to) > 0.0 else -wn
 	for d in board_doors:
 		if d.has("wreck") and not bool(d["wreck"]["cut"]):   # v13.73: the wreckage blocks sight too
 			var hp3 = (d["wreck"]["box"] as AABB).intersects_segment(from, to)
@@ -12545,8 +12562,15 @@ func _update_enemies(dt: float) -> void:
 		if walker:
 			goal = (ppos if e["aggro"] and controls and dist > Data.WALKER_HOLD else (n.global_position if e["aggro"] else goal))
 			goal.y = n.global_position.y
+		# v13.601: aboard a ship of card rooms a guard who is after you fights with his squad (GuardTactics)
+		var tac: bool = walker and boarding and e.get("soldier", false) and e["aggro"] and controls and not e.has("routine") and GuardTactics.on()
+		if tac:
+			goal = GuardTactics.goal(self, e, n, ppos, dt)
+			goal.y = n.global_position.y
+		elif e.has("tac"): e.erase("tac")
 		var fwd := -n.global_basis.z
 		var want := (goal - n.global_position).normalized()
+		if tac and (board_los(n) or want.length() < 0.5): want = Vector3(to.x, 0, to.z).normalized()   # his gun stays on you while he moves
 		if walker and want.length() < 0.5: want = Vector3(to.x, 0, to.z).normalized()   # holding its ground: it keeps facing you
 		var new_fwd := fwd.slerp(want, minf(1.0, dt * float(d["turn"]))) if want.length() > 0.5 else fwd
 		if walker: new_fwd.y = 0.0
@@ -12555,6 +12579,7 @@ func _update_enemies(dt: float) -> void:
 		var sp: float = d["speed"] * (1.0 if e["aggro"] or e.get("recall", false) else 0.5) * (1.4 if warp_state == "charging" else 1.0)
 		if walker: sp = float(d["speed"]) * Data.WALKER_SPEED * (0.0 if e["aggro"] and dist <= Data.WALKER_HOLD else 1.0) * clampf((-n.global_basis.z).dot(want) * 2.0 - 0.6, 0.0, 1.0)   # it turns on the spot first, then walks the way it faces
 		e["vel"] = (e["vel"] as Vector3).lerp(-n.global_basis.z * sp, minf(1.0, dt * 1.5))
+		if tac: e["vel"] = (e["vel"] as Vector3).lerp(GuardTactics.vel(e, n, goal), minf(1.0, dt * 6.0))
 		if float(e.get("dodge_t", 0.0)) > 0.0:   # Job M: side-boost out of a missile's path
 			e["dodge_t"] = float(e["dodge_t"]) - dt
 			e["vel"] = (e["dodge_dir"] as Vector3) * float(d["speed"]) * Data.ENEMY_DODGE_BOOST
