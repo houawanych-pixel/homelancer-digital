@@ -1474,6 +1474,30 @@ func _on_typed(txt: String) -> void:
 	if hud.slot(side).get("mode", "") != "talk": return
 	Brain.ask(who, txt, ctx, func(line: String): say_as(who, line))
 
+## v13.592 (owner: "when I call her on the comms she's gotta be that Aurora I can freely talk to and ask questions ...
+## she's the one that's important"): what Aurora is told about this very moment, so her answers are about where you are
+## and what you are doing, not stock lines.
+func aurora_situation() -> Dictionary:
+	var d := {"game_build": Data.VERSION, "star_system": str(Data.SYSTEMS.get(GS.system_id, {}).get("name", GS.system_id)), "credits": GS.credits,
+		"hull_percent": int(100.0 * GS.hull / maxf(1.0, GS.max_hull())), "pilot_is_in": GS.form}
+	if state != "flight" or not is_instance_valid(space):
+		d["where"] = "docked at a station, on the %s screen" % str(state)
+		return d
+	d["hostiles_near"] = space.hostiles_near(900.0)
+	d["objective_right_now"] = _objective()
+	if space.boarding:
+		var p: Vector3 = space.player.global_position
+		var rk := Boarding.room_at(p)
+		var steps: Array = space.fleet_route() if space.board.has("fleet") else []
+		d["where"] = "aboard %s, deck %s, in the %s" % [str(space.board.get("ship", "a ship")).replace("_", " "), Boarding.deck_name(Boarding.deck_y(p)), str(Boarding.ROOMS.get(rk, {}).get("label", "a hallway")).to_lower()]
+		d["on_foot_outside_the_mech"] = space.on_foot
+		d["alarm"] = str(space.board.get("phase", ""))
+		if not steps.is_empty(): d["next_step"] = str(steps[0].get("label", ""))
+		d["decks"] = (Boarding.INFO.get("deck_names", []) as Array).map(func(x): return str(x[1]))
+	elif space.surface_mode: d["where"] = "flying over a planet"
+	else: d["where"] = "flying in space"
+	return d
+
 ## Put a line in a character's mouth (comms screen, face, voice). The brain's replies come through here.
 func say_as(id: String, line: String) -> void:
 	var c: Dictionary = Data.CHARACTERS[id]

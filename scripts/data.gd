@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.591"
+const VERSION := "v13.592"
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
 const BOARD_READOUT := true   # v13.579: while on board, a small line in the top-left corner (build, room, deck, position, pieces drawn, fps) for bug screenshots
@@ -1974,6 +1974,9 @@ const AI_BRAIN_ON := true
 const AI_BRAIN_URL := "https://echo-brain.houawan-ych.workers.dev"
 const AI_BRAIN_MODEL := "openai/gpt-oss-120b"
 const AI_BRAIN_TIMEOUT := 14.0      # seconds before the rule engine answers instead
+const AURORA_WORDS := 90            # v13.592 (owner: "that Aurora I can freely talk to and ask questions"): how long her answers may run
+const AURORA_CHARS := 640           # her reply is cut here (the others at 320)
+const AURORA_MAX_TOKENS := 900
 const AI_BRAIN_MAX_TOKENS := 500    # (a thinking model: room to think, then one or two short lines)
 const ASST_TOP := 70.0         # v5.7 (owner): her head comes up to just under the menu bar
 const ASST_GEM_DOWN := 0.185     # v13.581: her chest crystal, this share of her body height below the top of her head
