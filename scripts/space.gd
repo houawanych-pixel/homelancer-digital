@@ -3160,7 +3160,16 @@ func _fleet_elev(dt: float) -> bool:
 		var in_car: bool = my_y != INF or bool(e["ride"])
 		if bool(e["ride"]):
 			e["y"] = move_toward(float(e["y"]), float(e["target"]), dt * ELEV_SPEED)
-			player.global_position = Vector3(float(e["c"].x), float(e["y"]) + 6.0, float(e["c"].y))
+			# v13.595 (owner: build the ships the board game's way: "when you take an elevator up, it loads the next
+			# floor"): a floor is laid out on its own, so a lift's or stairway's stops need not stand over each other.
+			# The first half of the ride you leave from your stop, the second half you arrive at the other one.
+			var cf: Vector2 = e.get("c_from", e["c"])
+			var ct: Vector2 = e.get("c_to", e["c"])
+			var half_y: float = (float(e.get("y_from", e["y"])) + float(e["target"])) * 0.5
+			var past: bool = absf(float(e["y"]) - float(e["target"])) <= absf(half_y - float(e["target"]))
+			var cc: Vector2 = ct if past else cf
+			player.global_position = Vector3(cc.x, float(e["y"]) + 6.0, cc.y)
+			if is_instance_valid(e["node"]): (e["node"] as Node3D).global_position = Vector3(cc.x, float(e["y"]) - 1.0, cc.y)
 			vel = Vector3.ZERO
 			if is_equal_approx(float(e["y"]), float(e["target"])):
 				e["ride"] = false
@@ -3169,7 +3178,7 @@ func _fleet_elev(dt: float) -> bool:
 				_fleet_show_deck()
 			riding = true
 		elif in_car:
-			var near := Vector2(player.global_position.x, player.global_position.z).distance_to(e["c"]) < float(e["half"]) * 0.6
+			var near := Vector2(player.global_position.x, player.global_position.z).distance_to(_stop_c(here) if my_y != INF else e["c"]) < float(e["half"]) * 0.6
 			if not is_equal_approx(float(e["y"]), my_y):
 				e["target"] = my_y   # (called to your deck)
 			elif (e["stops"] as Array).size() == 2 and near and not bool(e["rode"]):   # a two-deck lift runs by itself
@@ -3194,7 +3203,18 @@ func _fleet_elev(dt: float) -> bool:
 		if is_instance_valid(e["node"]): (e["node"] as Node3D).global_position.y = float(e["y"]) - 1.0
 	return riding
 
+## The middle of a lift stop (v13.595: each stop has its own place on its floor).
+func _stop_c(room: String) -> Vector2:
+	var r: Array = Boarding.ROOMS[room]["r"]
+	return Vector2((float(r[0]) + float(r[1])) * 0.5, (float(r[2]) + float(r[3])) * 0.5)
+
 func _lift_start(e: Dictionary, to_y: float) -> void:
+	e["c_from"] = Vector2(player.global_position.x, player.global_position.z)
+	e["c_to"] = e["c"]
+	e["y_from"] = float(e["y"])
+	for st in e["stops"]:
+		if is_equal_approx(float(st[1]), to_y): e["c_to"] = _stop_c(str(st[0]))
+		if is_equal_approx(float(st[1]), float(e["y"])): e["c_from"] = _stop_c(str(st[0]))
 	_ensure_deck(to_y)   # v13.227
 	e["ride"] = true
 	e["target"] = to_y

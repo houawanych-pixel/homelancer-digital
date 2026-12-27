@@ -698,6 +698,9 @@ static func _pipes(root: Node3D, k: String, R: Dictionary, runs: Array, T: float
 static func shrink(root: Node3D, boxes: Array, k: String, R: Dictionary, dl: Array) -> bool:
 	if str(R.get("kind", "")) != "pilot" or R.has("lift") or R.has("flow"): return false
 	if absf(float(R["y"][0]) - float(R["y"][1])) > 0.5: return false
+	# v13.595: a ship built from the board game's room cards has its people rooms at people size already (owner: "not a
+	# little small bedroom, but as a facility standard"; two people side by side): no small room inside the room
+	if Boarding.INFO.has("setmap"): return false
 	var r: Array = R["r"]
 	var x0: float = r[0]
 	var x1: float = r[1]

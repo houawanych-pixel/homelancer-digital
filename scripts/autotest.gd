@@ -4660,10 +4660,13 @@ func _run() -> void:
 					if bool(RR.get("flow", false)) or bool(RR.get("conn", false)): continue
 					var rr: Array = RR["r"]
 					var cpt := Vector3((float(rr[0]) + float(rr[1])) * 0.5, float(RR["y"][0]) + 10.0, (float(rr[2]) + float(rr[3])) * 0.5)   # (v13.96: on its deck)
-					s.player.global_position = Vector3(cpt.x, Boarding.floor_at(cpt) + 6.0, cpt.z)
-					await _wait(0.15)
-					var got := Boarding.room_at(s.player.global_position)
-					if got != rk and not (RR.has("v2") and Boarding.ROOMS.has(got) and str(Boarding.ROOMS[got].get("v2", "")) == str(RR["v2"])): stuck.append(str(RR["label"]))   # (v13.524: a v2 room's thin pieces: you stand in another piece of the same room)
+					var got := ""
+					for attempt in 4:   # (v13.595: a guard's blast can throw the tester out of a compact room: that is combat, not a wall. Try again.)
+						s.player.global_position = Vector3(cpt.x, Boarding.floor_at(cpt) + 6.0, cpt.z)
+						await _wait(0.15)
+						got = Boarding.room_at(s.player.global_position)
+						if got == rk: break
+					if got != rk and not (RR.has("v2") and Boarding.ROOMS.has(got) and str(Boarding.ROOMS[got].get("v2", "")) == str(RR["v2"])): stuck.append("%s %s got '%s' at %s" % [str(RR["label"]), rk, got, s.player.global_position.round()])   # (v13.524: a v2 room's thin pieces: you stand in another piece of the same room)
 				_check("%s: you can stand in every room (%d)" % [fid, Boarding.ROOMS.size()], stuck.is_empty(), str(stuck))
 				var sb0: Array = Boarding.ROOMS["sbay"]["r"]
 				s.player.global_position = Vector3((float(sb0[0]) + float(sb0[1])) * 0.5, 6.0, (float(sb0[2]) + float(sb0[3])) * 0.5)
@@ -4699,14 +4702,24 @@ func _run() -> void:
 								if dir > 0: await _capture("fb_%s_deck_%s" % [fid, dn_now.to_lower().replace(" ", "_")])
 							s.board["fleet"]["cards"] = keep_c
 							continue
+						# v13.595: a floor laid out on its own has its stops in their own places, and a stairway's far end is
+						# behind a colour door: ride it holding the cards (the card rule itself is checked on the big lift)
+						var keep_2: Array = (s.board["fleet"]["cards"] as Array).duplicate()
+						if Boarding.INFO.has("setmap"):
+							for i in (s.board["fleet"]["cards"] as Array).size(): s.board["fleet"]["cards"][i] = true
 						for leg in [["lo", "hi", "ylo"], ["hi", "lo", "yhi"]]:
-							var c2: Vector2 = e["c"]
+							var c2: Vector2 = s._stop_c(str(e[leg[0]]))
 							s.player.global_position = Vector3(c2.x, float(e[leg[2]]) + 6.0, c2.y)
-							await _until(func(): return Boarding.room_at(s.player.global_position) == str(e[leg[1]]) and not bool(e["ride"]), 8.0)
+							for i in 240:   # (v13.595: stand on the pad until the car comes and leaves: a guard's shove must not fail the ride)
+								if bool(e["ride"]): break
+								s.player.global_position = Vector3(c2.x, float(e[leg[2]]) + 6.0, c2.y)
+								await get_tree().process_frame
+							await _until(func(): return Boarding.room_at(s.player.global_position) == str(e[leg[1]]) and not bool(e["ride"]), 8.0 + 2.0 * absf(float(e["yhi"]) - float(e["ylo"])) / s.ELEV_SPEED)   # (v13.595: a lift may skip floors)
 							rides.append("%s->%s %s" % [e[leg[0]], e[leg[1]], Boarding.room_at(s.player.global_position) == str(e[leg[1]])])
-							var c3: Vector2 = e["c"] + Vector2(float(e["half"]) * 0.9, 0)   # (step off before the next ride)
+							var c3: Vector2 = s._stop_c(str(e[leg[1]])) + Vector2(float(e["half"]) * 0.9, 0)   # (step off before the next ride)
 							s.player.global_position = Vector3(c3.x, s.player.global_position.y, c3.y)
 							await _wait(0.3)
+						s.board["fleet"]["cards"] = keep_2
 						if e == s._elev[0]:
 							s.player.global_position = Vector3(float(e["c"].x), float(e["yhi"]) + 6.0, float(e["c"].y) + float(e["half"]) * 0.9)
 							s._fleet_show_deck()
