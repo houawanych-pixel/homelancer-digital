@@ -3986,6 +3986,31 @@ func _run() -> void:
 						for dn in s._deck_nodes: if (s._deck_nodes[dn] as Node3D).visible: decks.append(str(dn).left(8))
 						print("COREWALK %s door %s off %d: player y %.1f (floor %.1f) here '%s' stream vis %d decks %s cam %s" % [k7, str(dp.round()), int(off), s.player.global_position.y, float(R7["y"][0]), Boarding.room_at(s.player.global_position), visn, str(decks), str(s.cam.global_position.round())])
 						if lum / 576.0 < 0.12: await _capture("corewalk_dark_%s" % str(k7))
+		if OS.get_environment("HL_REPORT") != "":   # v13.593 (owner: "only one floor live ... no enemies underground")
+			s._deck_guards_sync(true)
+			var dk0 := Boarding.deck_y(s.player.global_position)
+			var off := 0
+			for e3 in s.enemies:
+				if e3.get("walker", false) and not e3.get("boss_mech", false) and int(e3.get("card", 0)) == 0 and not e3.get("fleet_target", false) and not e3.has("routine") and is_instance_valid(e3["node"]) and absf(Boarding.deck_y((e3["node"] as Node3D).global_position) - dk0) > 1.0: off += 1
+			var parked0: int = s._parked.size()
+			var live0: int = s.enemies.size()
+			var lowk := ""
+			for rk3 in Boarding.ROOMS: if str(Boarding.ROOMS[rk3].get("kind", "")) == "lift" and float(Boarding.ROOMS[rk3]["y"][0]) < dk0 - 100.0 and float(Boarding.ROOMS[rk3]["y"][0]) > dk0 - 200.0: lowk = rk3
+			var lr3: Array = Boarding.ROOMS[lowk]["r"]
+			var keep_pos: Vector3 = s.player.global_position
+			s.player.global_position = Vector3((float(lr3[0]) + float(lr3[1])) * 0.5, float(Boarding.ROOMS[lowk]["y"][0]) + 6.0, (float(lr3[2]) + float(lr3[3])) * 0.5)
+			s._board_prev = Vector3.INF
+			await _wait(1.5)
+			var live1: int = s.enemies.size()
+			var parked1: int = s._parked.size()
+			var off1 := 0
+			for e3 in s.enemies:
+				if e3.get("walker", false) and not e3.get("boss_mech", false) and int(e3.get("card", 0)) == 0 and not e3.get("fleet_target", false) and not e3.has("routine") and is_instance_valid(e3["node"]) and absf(Boarding.deck_y((e3["node"] as Node3D).global_position) - (dk0 - 170.0)) > 1.0: off1 += 1
+			s.player.global_position = keep_pos
+			s._board_prev = Vector3.INF
+			await _wait(1.5)
+			print("ONEFLOOR main: live %d parked %d off %d | lower: live %d parked %d off %d | back: live %d parked %d" % [live0, parked0, off, live1, parked1, off1, s.enemies.size(), s._parked.size()])
+			_check("v13.593: one floor live: only this deck's guards are in play (%d here, %d waiting on the other floors); arriving on the deck below swaps them (%d there), and coming back restores the first set" % [live0, parked0, live1], off == 0 and off1 == 0 and parked0 > 0 and parked1 > 0 and s.enemies.size() == live0 and s._parked.size() == parked0, "")
 		if OS.get_environment("HL_REPORT") != "":   # v13.592 (owner: Aurora on the comms is the one he can freely talk to)
 			var sit: Dictionary = main.aurora_situation()
 			var msgs: Array = AiBrain.messages("assistant", "where am I and what do I do next?", {})

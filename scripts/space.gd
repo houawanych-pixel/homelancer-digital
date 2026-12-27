@@ -2194,6 +2194,8 @@ func setup_boarding(info: Dictionary) -> void:
 		set_physics_process(false)
 	surface_mode = true
 	boarding = true
+	_parked = []
+	_parked_deck = INF
 	planet_id = ""
 	sys_id = str(info["sys"])
 	sys = Data.SYSTEMS[sys_id]
@@ -12340,6 +12342,7 @@ func _guard_lod(dt: float) -> void:
 		return
 	var p := player.global_position
 	var awake := 0
+	_deck_guards_sync()   # v13.593: one floor live
 	for e in enemies:
 		if not e.get("walker", false) or e.get("fleet_target", false) or e.get("boss_mech", false):
 			continue
@@ -12350,6 +12353,37 @@ func _guard_lod(dt: float) -> void:
 		if far != bool(e.get("dormant", false)): _set_dormant(e, far)
 		if not far: awake += 1
 	guards_awake = awake
+
+## v13.593 (owner: "it has to be only one floor live ... there shouldn't be enemies underground ... when you take an
+## elevator up, it loads the next floor"): the plain guards of the decks you are NOT on are taken out of play
+## altogether (out of the enemy list: not on the radar, not counted, not thinking, not drawn) and put back when you
+## arrive on their deck. The card carriers, the boss and the objective stay listed (the route to them needs them);
+## they were already frozen and hidden off your deck.
+var _parked: Array = []
+var _parked_deck := INF
+func _deck_guards_sync(force := false) -> void:
+	if not boarding or not Boarding.STACKED or not is_instance_valid(player): return
+	var here := Boarding.deck_y(player.global_position)
+	if not force and is_equal_approx(here, _parked_deck): return
+	_parked_deck = here
+	var back: Array = []
+	var keep: Array = []
+	for e in _parked:
+		var n: Node3D = e.get("node")
+		if not is_instance_valid(n): continue
+		if absf(Boarding.deck_y(n.global_position) - here) < 1.0: back.append(e)
+		else: keep.append(e)
+	for e in enemies.duplicate():
+		var n: Node3D = e.get("node")
+		if not is_instance_valid(n) or not e.get("walker", false) or e.get("boss_mech", false) or e.get("fleet_target", false) or e.get("board_core", false) or int(e.get("card", 0)) > 0 or e.has("routine"): continue
+		if absf(Boarding.deck_y(n.global_position) - here) < 1.0: continue
+		_set_dormant(e, true)
+		enemies.erase(e)
+		keep.append(e)
+	for e in back:
+		enemies.append(e)
+		_set_dormant(e, false)
+	_parked = keep
 
 func _set_dormant(e: Dictionary, on: bool) -> void:
 	e["dormant"] = on
@@ -15646,6 +15680,7 @@ func engaged_tier(r := 1500.0) -> int:
 func hostiles_near(r: float) -> int:
 	var c := 0
 	for e in enemies:
+		if boarding and e.get("dormant", false): continue   # v13.593: aboard, only the ones live on your floor count
 		if e["node"].global_position.distance_to(player.global_position) < r: c += 1
 	return c
 

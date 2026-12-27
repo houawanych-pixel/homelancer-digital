@@ -68,7 +68,7 @@ static func report(main: Node) -> String:
 					own += 1
 					if n.is_visible_in_tree(): own_vis += 1
 			L.append("room pieces: %d switched on, %d really showing, %d hidden by deck, of %d   this room's own pieces showing %d of %d   rooms in range %d   camera's room in range %s" % [vis, tree, hid_deck, sp._stream_nodes.size(), own_vis, own, sp.stream_rooms, sp._stream_near.has(croom) if croom != "" else false])
-			L.append("hostiles %d   faction %s" % [sp.enemies.size(), str(sp.board.get("faction", "?"))])
+			L.append("guards live on this floor %d (awake %d)   waiting on other floors %d   faction %s" % [sp.enemies.size(), sp.guards_awake, sp._parked.size(), str(sp.board.get("faction", "?"))])
 	var ri := func(k: int) -> int: return int(RenderingServer.get_rendering_info(k))
 	L.append("graphics: %d objects, %d triangles, %d draw calls in the last frame; video memory %d MB (textures %d MB)   renderer %s / %s" % [
 		ri.call(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
