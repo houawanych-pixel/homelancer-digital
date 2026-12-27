@@ -57,6 +57,65 @@ DECKS = [
 ]
 PREFIX = {'lower2': 'l2_', 'lower': 'l_', 'main': '', 'upper': 'u_', 'upper2': 'u2_'}
 LIFT_NEED = {'upper': 1, 'upper2': 2}
+ENTRY = 'hangar'                                     # the room type you come aboard in (its key is "sbay")
+THROUGH = ('hall', 'lobby', 'hangar', 'throne')      # centre-line rooms that may lead on to others
+SPINE = ['hall', 'hall']                             # what the centre line gets before the deck's own big rooms
+TARGETS = {'sabotage': ('lower2', ['reactor']), 'capture': ('upper2', ['bridge']), 'rescue': ('lower', ['detention'])}
+CARDS = {1: ('lower', ['armory', 'vehicle', 'staging', 'barracks', 'security']), 2: ('upper', ['comms', 'brief', 'barracks', 'medbay', 'crew']), 3: ('upper2', ['brief', 'comms', 'security', 'crew'])}
+EXTRA_LOCKS = ('armory', 'security', 'cargo', 'engineer', 'brief', 'comms')
+LOBBY = {}                                           # deck key -> the room type at the lift core (default 'lobby')
+
+# ---- a space station (owner, Dec 26: "space stations are going to have more glass windows where you can see the
+# skyboxes"; "their builds can be more open"): a round main hub at the centre, dock pads fore and aft, concourses for
+# a spine, shops and services in the wings. Rooms marked glass are the ones that get windows.
+STATION_LIB = {
+    'hub':      ['MAIN HUB (CENTRAL CUSTOMS)', 5, 5, 'r', 110, 'mech', 2, 0],
+    'lobby':    ['LIFT CONCOURSE', 3, 3, 'r', 60, 'mech', 0, 0],
+    'lift':     ['LIFT', 2, 2, '-', 0, 'lift', 0, 0],
+    'dock':     ['DOCK PAD', 5, 5, 'c', 80, 'mech', 2, 0],
+    'hall':     ['TRANSIT CONCOURSE', 3, 3, 'r', 60, 'mech', 1, 2],
+    'cargo':    ['CARGO INSPECTION', 5, 3, 'c', 36, 'mech', 2, 2],
+    'mechshop': ['MECH DEALER', 3, 3, 'c', 32, 'mech', 1, 2],
+    'freight':  ['FREIGHTER DOCKS', 5, 3, 'c', 40, 'mech', 2, 3],
+    'mhangar':  ['MECH HANGAR', 5, 3, 'c', 36, 'mech', 2, 3],
+    'hold':     ['CARGO HOLD', 3, 3, 'n', 24, 'mech', 1, 2],
+    'maint':    ['MAINTENANCE BAY', 5, 3, 'n', 28, 'mech', 2, 2],
+    'life':     ['LIFE SUPPORT', 3, 3, 'r', 50, 'mech', 1, 2],
+    'relay':    ['POWER RELAY', 3, 2, 'c', 20, 'mech', 1, 2],
+    'reactor':  ['REACTOR CORE', 5, 5, 'r', 120, 'mech', 2, 0],
+    'market':   ['MARKET', 3, 2, 'c', 18, 'pilot', 1, 3],
+    'weapons':  ['WEAPONS DEALER', 3, 2, 'n', 14, 'pilot', 1, 2],
+    'cantina':  ['CANTINA', 3, 2, 'r', 40, 'pilot', 1, 3],
+    'medbay':   ['MEDBAY', 2, 2, 'r', 30, 'pilot', 1, 2],
+    'mission':  ['MISSION BRIEFING', 3, 2, 'c', 18, 'pilot', 1, 2],
+    'customs':  ['CUSTOMS OFFICE', 2, 2, 'c', 14, 'pilot', 2, 2],
+    'security': ['SECURITY POST', 2, 2, 'c', 14, 'pilot', 2, 2],
+    'crewq':    ['CREW QUARTERS', 2, 2, 'c', 14, 'pilot', 1, 4],
+    'pilotq':   ['PILOT QUARTERS', 2, 2, 'c', 14, 'pilot', 1, 3],
+    'observe':  ['OBSERVATION LOUNGE', 3, 2, 'r', 44, 'pilot', 1, 3],
+    'detention':['DETENTION', 3, 2, 'n', 16, 'pilot', 2, 0],
+    'comms':    ['COMMS ROOM', 2, 2, 'r', 40, 'pilot', 1, 2],
+    'office':   ["COMMANDER'S OFFICE", 2, 2, 'c', 14, 'pilot', 1, 2],
+    'command':  ['COMMAND CENTER', 5, 3, 'c', 60, 'pilot', 2, 0],
+}
+GLASS = ('hub', 'dock', 'hall', 'lobby', 'cantina', 'observe', 'command', 'market', 'freight')
+STATION_DECKS = [
+    ['lower2', 'HANGAR DECK', -2 * DECK_GAP, [], ['mhangar', 'freight', 'hold', 'customs', 'security', 'crewq'], 6],
+    ['lower', 'ENGINEERING DECK', -DECK_GAP, ['reactor'], ['maint', 'life', 'relay', 'hold', 'security', 'crewq'], 6],
+    ['main', 'MAIN HUB DECK', 0.0, ['dock', 'dock'], ['cargo', 'mechshop', 'market', 'weapons', 'cantina', 'medbay', 'mission', 'customs'], 8],
+    ['upper', 'HABITAT DECK', DECK_GAP, ['detention'], ['crewq', 'pilotq', 'cantina', 'observe', 'medbay', 'market', 'hall'], 8],
+    ['upper2', 'COMMAND DECK', 2 * DECK_GAP, ['command'], ['office', 'comms', 'security', 'mission', 'observe', 'hall'], 6],
+]
+def use_station():
+    global LIB, DECKS, LIFT_NEED, ENTRY, THROUGH, SPINE, TARGETS, CARDS, EXTRA_LOCKS, LOBBY, NX, NZ, CX
+    LIB, DECKS = STATION_LIB, STATION_DECKS
+    NX, NZ = 25, 33; CX = NX // 2
+    LIFT_NEED = {'upper2': 2}
+    ENTRY, THROUGH, SPINE = 'dock', ('hall', 'lobby', 'hub', 'dock'), ['hall', 'hall']
+    LOBBY = {'main': 'hub'}
+    TARGETS = {'sabotage': ('lower', ['reactor']), 'capture': ('upper2', ['command']), 'rescue': ('upper', ['detention'])}
+    CARDS = {1: ('lower', ['relay', 'hold', 'security', 'life', 'maint']), 2: ('upper', ['pilotq', 'crewq', 'medbay', 'observe']), 3: ('upper2', ['office', 'comms', 'security', 'mission'])}
+    EXTRA_LOCKS = ('security', 'customs', 'office', 'comms', 'relay', 'hold')
 DIRS = [(0, -1), (1, 0), (0, 1), (-1, 0)]   # toward the bow (-z), starboard, the stern (+z), port
 
 def cell_x(i): return (i - CX) * C
@@ -182,15 +241,16 @@ def build_deck(spec, rng, lift_at):
     key, name, y, must, mix, pairs = spec
     for attempt in range(60):
         D = Deck(key, name, y, rng)
-        lobby = D.place('lobby', CX - 1, lift_at[1] - 1)
+        lt = LOBBY.get(key, 'lobby'); lw = LIB[lt][1]
+        lobby = D.place(lt, CX - lw // 2, lift_at[1] - LIB[lt][2] // 2)
         liftA = D.place('lift', lift_at[0], lift_at[1])
         if lobby < 0 or liftA < 0 or not D.link(lobby, liftA, 6, 1): continue
         ok = True
         centre = [lobby]
-        for t in ['hall', 'hall'] + must:   # a spine of mech halls on the centre line, then the deck's own big rooms fore and aft
+        for t in SPINE + must:   # a spine of mech halls on the centre line, then the deck's own big rooms fore and aft
             n = -1
             for _ in range(30):
-                n = D.add(t, rng.choice([c for c in centre if D.rooms[c].t in ('hall', 'lobby', 'hangar', 'throne')]), 0)
+                n = D.add(t, rng.choice([c for c in centre if D.rooms[c].t in THROUGH]), 0)
                 if n >= 0: break
             if n < 0: ok = False; break
             centre.append(n)
@@ -202,7 +262,7 @@ def build_deck(spec, rng, lift_at):
             if len(side_rooms) - 1 >= pairs: break
             t = rng.choice(bag)
             if used.get(t, 0) >= 2: continue
-            open_c = [c for c in centre if D.rooms[c].doors[1] is None and D.rooms[c].t in ('hall', 'lobby', 'hangar', 'throne')]   # a centre-line room has one starboard door; a locked objective room is never a way through
+            open_c = [c for c in centre if D.rooms[c].doors[1] is None and D.rooms[c].t in THROUGH]   # a centre-line room has one starboard door; a locked objective room is never a way through
             open_s = [c for c in side_rooms[1:] if sum(1 for d in D.rooms[c].doors if d is not None) < 3]
             cand = open_c + open_s + open_s
             if not cand: break
@@ -253,6 +313,7 @@ def mir(r): return [-r[1], -r[0], r[2], r[3]]
 def main():
     ship = sys.argv[1] if len(sys.argv) > 1 else 'imperium_capital'
     seed0 = int(sys.argv[2]) if len(sys.argv) > 2 else 2026
+    if ship.startswith('station'): use_station()
     for seed in range(seed0, seed0 + 300):   # a layout that fails any check is thrown away, never patched
         try: return build(ship, seed)
         except ValueError as e: print('  seed', seed, 'rejected:', str(e)[:150])
@@ -260,7 +321,7 @@ def main():
 
 def build(ship, seed):
     rng = random.Random(seed)
-    lift_at = (CX + 4, NZ // 2)
+    lift_at = (CX + (5 if LIB is STATION_LIB else 4), NZ // 2)
     rooms, elevA, elevB, graph, room_deck, conn_of = {}, [], [], {}, {}, {}
     def R4(v): return [round(x, 2) for x in v]
     def put(k, r, y, axis, h, label, kind, guards=0, poly=None, **kw):
@@ -276,7 +337,7 @@ def build(ship, seed):
         names = {}
         count = {}
         for n, Rm in enumerate(D.rooms):   # room keys: the hangar keeps the engine's entry name "sbay"
-            if Rm.t == 'hangar': names[n] = ('sbay', None)
+            if Rm.t == ENTRY and 'sbay' not in rooms and not any(v[0] == 'sbay' for v in names.values()) and D.key == 'main': names[n] = ('sbay', None)
             elif Rm.t == 'lift': names[n] = (pre + 'liftA', pre + 'liftB')
             else:
                 c = count.get(Rm.t, 0); count[Rm.t] = c + 1
@@ -289,7 +350,7 @@ def build(ship, seed):
                 r = Rm.rect() if side == 0 else mir(Rm.rect())
                 label = Rm.label + (' A' if Rm.t == 'lift' and side == 0 else ' B' if Rm.t == 'lift' else '')
                 poly = Rm.poly()
-                put(k, r, D.y, 'x' if Rm.w >= Rm.d else 'z', h, label, Rm.kind, Rm.guards, poly, lib=Rm.t)
+                put(k, r, D.y, 'x' if Rm.w >= Rm.d else 'z', h, label, Rm.kind, Rm.guards, poly, lib=Rm.t, **({'glass': True} if LIB is STATION_LIB and Rm.t in GLASS else {}))
                 room_deck[k] = D.key
         elevA.append(names[liftA][0]); elevB.append(names[liftA][1])
         hn = 0
@@ -322,13 +383,11 @@ def build(ship, seed):
         ks = leaf or ks
         if not ks: raise ValueError('no room of ' + str(libs) + ' on ' + deck)
         return ks[-1 if far else 0]
-    targets = {'sabotage': pick('lower2', ['reactor']), 'capture': pick('upper2', ['bridge']), 'rescue': pick('lower', ['detention'])}
-    card_rooms = {1: pick('lower', ['armory', 'vehicle', 'staging', 'barracks', 'security']),
-                  2: pick('upper', ['comms', 'brief', 'barracks', 'medbay', 'crew']),
-                  3: pick('upper2', ['brief', 'comms', 'security', 'crew'])}
+    targets = {k: pick(*v) for k, v in TARGETS.items()}
+    card_rooms = {n: pick(*v) for n, v in CARDS.items()}
     lock = {targets['sabotage']: 3, targets['capture']: 3, targets['rescue']: 2, card_rooms[2]: 1, card_rooms[3]: 2}
     for dk, k0 in [('main', 1), ('lower', 1), ('lower2', 2), ('upper', 2), ('upper2', 3)]:   # a few more locked rooms per deck (dead ends only: a lock never cuts a way through)
-        free = sorted(k for k, v in rooms.items() if room_deck.get(k) == dk and v.get('lib') in ('armory', 'security', 'cargo', 'engineer', 'brief', 'comms') and k not in lock and k not in card_rooms.values() and len(graph.get(k, [])) == 1)
+        free = sorted(k for k, v in rooms.items() if room_deck.get(k) == dk and v.get('lib') in EXTRA_LOCKS and k not in lock and k not in card_rooms.values() and len(graph.get(k, [])) == 1)
         for k in free[:2]: lock[k] = k0
     locks = [{'rooms': [c, k], 'key': lv} for k, lv in sorted(lock.items()) for c in conn_of.get(k, [])]
     deck_y = {s[0]: s[2] for s in DECKS}

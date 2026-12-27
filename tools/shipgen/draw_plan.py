@@ -11,7 +11,7 @@ lock = {}
 for l in F['locks']: lock[l['rooms'][0]] = l['key']
 KEY = [(60, 220, 90), (255, 220, 40), (255, 140, 30), (255, 50, 50)]
 decks = B['info']['deck_names']
-S = 0.36; W, H = int(B['src_w'] * S) + 40, int(B['src_h'] * S) + 70
+S = 0.26 if ship.startswith("station") else 0.36; W, H = int(B['src_w'] * S) + 40, int(B['src_h'] * S) + 70
 img = Image.new('RGB', (W * len(decks), H), (0, 0, 0)); d = ImageDraw.Draw(img)
 try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 11); big = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 15)
 except Exception: font = big = None
