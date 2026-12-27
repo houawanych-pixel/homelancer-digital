@@ -43,8 +43,9 @@ func run(test: Node, kind: String) -> void:
 	main.hub.show_screen("boarding")
 	await t._wait(0.4)
 	await shot("%s_1_board" % kind)
-	var jobs: Array = BoardingJobs.offers("solara", "Unity").filter(func(o): return str(o["id"]) == "imperium_capital")
-	t._check("%s: the Imperium Capital's three jobs come first on the board" % kind, jobs.size() == 3 and BoardingJobs.offers("solara", "Unity").slice(0, 3) == jobs, str(jobs.map(func(o): return o["kind"])))
+	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
+	var jobs: Array = BoardingJobs.offers("solara", "Unity").filter(func(o): return str(o["id"]) == sid)
+	t._check("%s: %s has its three jobs on the board (the Capital's come first)" % [kind, sid], jobs.size() == 3 and str(BoardingJobs.offers("solara", "Unity")[0]["id"]) == "imperium_capital", str(jobs.map(func(o): return o["kind"])))
 	var want: Array = jobs.filter(func(o): return str(o["kind"]) == (kind if kind != "tour" else "sabotage"))
 	if want.is_empty(): return
 	var row := "Take_Board_" + str(want[0]["key"])
@@ -53,7 +54,7 @@ func run(test: Node, kind: String) -> void:
 	if brief != null: brief.pressed.emit()
 	await t._wait(0.3)
 	take = main.hub.find_child(row, true, false) as Button
-	t._check("%s: the Imperium Capital is on the mission board" % kind, take != null, main.hub.last_read.left(200))
+	t._check("%s: it is on the mission board" % kind, take != null, main.hub.last_read.left(200))
 	if take == null: return
 	take.pressed.emit()
 	await t._wait(0.3)
@@ -80,13 +81,15 @@ func run(test: Node, kind: String) -> void:
 	t._check("%s: you come aboard in the mech, in the launch lock" % kind, GS.form == "mech" and not s.escape_pilot and room() == "sbay", room())
 	await shot("%s_3_launch_lock" % kind)
 	# ---- the mech: through its own door into the hangar, and no further
-	var hang := "f1_r_hangar_bay"
-	var ok: bool = await walk_to(CardRooms.spot(hang), 1.0, 5.0)
+	var hang := "sbay"
+	for d in Boarding.ROOMS["sbay"]["cdoors"]: if float(d[4]) > 10.0: hang = str(d[5])   # (a mech-size door: into the hangar)
+	var ok := true
+	ok = await walk_to(CardRooms.spot(hang), 1.0, 5.0)
 	t._check("%s: the mech walks from the launch lock into the hangar" % kind, ok and room() == hang, "%s %s" % [room(), stuck_at])
 	await shot("%s_4_hangar" % kind)
 	var kept := true
 	for d in Boarding.ROOMS[hang]["cdoors"]:
-		if str(d[5]) == "sbay": continue
+		if float(d[4]) > 10.0: continue
 		var c := door_mid(d)
 		await push(c, 3.0)
 		var over: float = absf((s.player.global_position.x if str(d[0]) == "x" else s.player.global_position.z) - float(d[1]))

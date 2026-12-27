@@ -221,7 +221,7 @@ static func stands(p: Vector3, pad: float) -> bool:
 
 ## A guard's step, kept on open floor: he slides along a wall or a table, and never ends up in a corner you can't get to.
 static func guard_step(e: Dictionary, to: Vector3) -> Vector3:
-	var pad := 0.9 if bool(e.get("soldier", false)) else 2.5
+	var pad := 1.9 if bool(e.get("soldier", false)) else 2.5   # (no closer than the pilot himself can get: a gap he does not fit through is a hiding place nobody can reach)
 	if stands(to, pad):
 		e["card_ok"] = to
 		return to

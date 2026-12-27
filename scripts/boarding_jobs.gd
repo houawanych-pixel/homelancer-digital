@@ -8,23 +8,19 @@ class_name BoardingJobs
 ## mission and leaving by the hangar pays. Nothing here is saved to disk yet (a job lasts until you finish, drop or quit).
 
 const BIG := ["Capital", "Cruiser", "Destroyer", "TroopTransport", "Resupply"]   # "for now, just the big ships"
-const FIGHTERS := {"Capital": 15, "Cruiser": 13, "Destroyer": 12, "TroopTransport": 11, "Resupply": 10}
-const PAY := {"Capital": 9000, "Cruiser": 7000, "Destroyer": 6000, "TroopTransport": 5000, "Resupply": 4500}
+const FIGHTERS := {"Capital": 15, "Cruiser": 13, "Destroyer": 12, "TroopTransport": 11, "Resupply": 10, "Frigate": 8}
+const PAY := {"Capital": 9000, "Cruiser": 7000, "Destroyer": 6000, "TroopTransport": 5000, "Resupply": 4500, "Frigate": 4000}
 const KIND_PAY := {"sabotage": 1.0, "capture": 1.2, "rescue": 1.35}
 const KIND_TITLE := {"sabotage": "BLOW UP THE GENERATOR", "capture": "CAPTURE THE CAPTAIN", "rescue": "RESCUE THE HOSTAGE"}
 ## v13.135 (owner's boarding formula): cards in order to the big middle room, then out another way
 const KIND_BRIEF := {"sabotage": "Board in your mech. Find the key-card guards (yellow, orange, red), reach the generator in the big middle room and blow it. The clock starts and the way you came in is blocked: find another way out.",
 	"capture": "Board in your mech. Find the key-card guards (yellow, orange, red), take the captain in the big middle room. The clock starts and the way you came in is blocked: find another way out.",
 	"rescue": "Board in your mech. Find the key-card guards (yellow, orange, red), free the hostage held in the big middle room. The clock starts and the way you came in is blocked: find another way out."}
-## v13.599: a ship of the tabletop's rooms: the mech stays in the hangar, four cards, and you leave the way you came
-const CARD_BRIEF := {"sabotage": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple), reach the reactor core on floor 4 and blow it. A clock starts: run back to the launch lock.",
-	"capture": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple) and take the captain in the command center on floor 5. Then go back to the launch lock.",
-	"rescue": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple), then free the hostage in the detention cells on floor 3. Then go back to the launch lock."}
 const DIST := [16000.0, 19000.0, 22000.0]   # m from the station: the three places the ship can be waiting
 ## Owner (10 Nov): "I need to either bring the shield down or bring the ship's power down by fifty percent. When the ship
 ## reaches 50%, it cannot generate its shield anymore because its shield is damaged." Your shots take the ship's power
 ## from 100% to 50%; there the shield fails for good and you can board. It never goes below 50% (you board it, not sink it).
-const SHIELD_HP := {"Capital": 900.0, "Cruiser": 700.0, "Destroyer": 600.0, "TroopTransport": 500.0, "Resupply": 450.0}   # laser damage to take 100% -> 50%
+const SHIELD_HP := {"Capital": 900.0, "Cruiser": 700.0, "Destroyer": 600.0, "TroopTransport": 500.0, "Resupply": 450.0, "Frigate": 400.0}   # laser damage to take 100% -> 50%
 const BOARD_RANGE := 260.0                  # m past the hull: this close and you are aboard
 
 ## The deck missions a ship's plan has ([] = no deck plan with missions yet).
@@ -41,6 +37,20 @@ static func finished(id: String) -> bool:
 	var f := FileAccess.open(FleetCatalog.HOLODECK_DIR + id + ".json", FileAccess.READ)
 	return f != null and f.get_as_text().contains("\"card\":\"")
 
+## v13.599: what a ship of the tabletop's rooms asks of you, read from its own deck: where you EJECT, how many cards, which room on which floor
+static func card_brief(id: String, kind: String) -> String:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(FleetCatalog.HOLODECK_DIR + id + ".json"))
+	var fl: Dictionary = d["board"]["fleet"]
+	var tg: Dictionary = fl["targets"][kind]
+	var room: Dictionary = d["board"]["rooms"][str(tg["room"])]
+	var n := int(tg["key"])
+	var names: Array = []
+	for k in range(1, n + 1): names.append(str(ShipInterior.KEY_NAME[k]).to_lower())
+	var where := "the %s on floor %d" % [str(room["label"]).to_lower(), int(round(float(room["y"][0]) / 170.0)) + 1]
+	var big: bool = (d["board"]["rooms"]["sbay"]["cdoors"] as Array).any(func(c): return float(c[4]) > 10.0)
+	return "Board in your mech, then EJECT in the %s: the rest is on foot. Find the %d key-card guards (%s). %s" % ["hangar" if big else "launch lock", n, ", ".join(names),
+		{"sabotage": "Reach %s and blow it. A clock starts: run back to the launch lock.", "capture": "Take the captain in %s, then go back to the launch lock.", "rescue": "Free the hostage in %s, then go back to the launch lock."}[kind] % where]
+
 ## The board's list at a station owned by `owner`: its rival's big ships, biggest first. A ship whose deck plan has no
 ## missions yet is listed but cannot be taken ("ready" false).
 static func offers(sys_id: String, owner: String) -> Array:
@@ -49,7 +59,7 @@ static func offers(sys_id: String, owner: String) -> Array:
 	if rival == "" or not rival in FleetCatalog.FACTIONS: return out
 	for e in FleetCatalog.of_faction(rival):
 		var cls := str(e["class"])
-		if not cls in BIG: continue
+		if not cls in BIG and not finished(str(e["id"])): continue   # (v13.602: a smaller warship too, once its rooms are the tabletop's)
 		var ks := kinds_of(str(e["id"]))
 		var first := str(ks[absi(hash(sys_id + str(e["id"]))) % ks.size()]) if not ks.is_empty() else ""
 		# v13.599 (owner: "accept the mission ... blow the reactor, capture, or rescue"): a ship built of the tabletop's rooms offers all three jobs, not one of them
@@ -57,7 +67,7 @@ static func offers(sys_id: String, owner: String) -> Array:
 			out.append({"id": str(e["id"]), "key": str(e["id"]) + ("" if kind == first else "_" + kind), "name": str(e["name"]), "class": cls, "faction": rival, "sys": sys_id, "kind": kind, "ready": kind != "",
 				"fighters": int(FIGHTERS[cls]), "pay": int(round(float(PAY[cls]) * float(KIND_PAY.get(kind, 1.0)) / 100.0)) * 100,
 				"title": "BOARD THE %s: %s" % [str(e["name"]).to_upper(), str(KIND_TITLE.get(kind, "DECK NOT BUILT YET"))],
-				"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [str((CARD_BRIEF if finished(str(e["id"])) else KIND_BRIEF)[kind]), int(FIGHTERS[cls])]) if kind != ""
+				"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [(card_brief(str(e["id"]), kind) if finished(str(e["id"])) else str(KIND_BRIEF[kind])), int(FIGHTERS[cls])]) if kind != ""
 					else "This ship's deck plan has no missions built yet."})
 	out.sort_custom(func(a, b): return int(a["pay"]) > int(b["pay"]))
 	return out

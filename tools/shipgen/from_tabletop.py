@@ -31,7 +31,7 @@ if missing: raise SystemExit('these cards have no finished 3D piece: %s' % missi
 lid = json.loads(json.dumps(dict(floor=[[9.5, 10.5], [14.5, 10.5], [14.5, 15.5], [9.5, 15.5]], furniture=[], doors=[])))   # the lift car's own piece (LIFT)
 def turner(r, w, h):        # card squares (x right, y down) after its quarter turns, as the tabletop turns a card
     return {0: lambda x, y: (x, y), 1: lambda x, y: (h - y, x), 2: lambda x, y: (w - x, h - y), 3: lambda x, y: (y, w - x)}[r]
-src = lambda r: r['id'].split('#')[0]; by = {r['id']: r for r in R}; nf = max(r['f'] for r in R) + 1
+src = lambda r: r['id'].split('#')[0]; by = {r['id']: r for r in R}; nf = max(r['f'] for r in R) + 1; KEYN['P'] = min(4, nf)      # a small ship has as many colors as floors: its last door takes the last of them, and nobody asks for a card that isn't there
 def key(r):
     if r['kind'] == 'start': return 'sbay'
     return 'f%d_%s_%s' % (r['f'] + 1, 'r' if not r['t'] else 't', r['name'].lower().replace(' ', '_')) + ('' if '#' not in r['id'] else r['id'].split('#')[1])
@@ -149,8 +149,8 @@ bad += ['never reached: ' + k for k in rooms if k not in level]
 flr = lambda k: rooms[k]['y'][0]
 def spot(k): return [rooms[k]['free'][0][0], flr(k), rooms[k]['free'][0][1]]
 cards = []
-for c in range(1, nf):                                                                                     # the board game's rule: the card for the next floor is with this floor's guard
-    g = [key(r) for r in R if r['f'] == c - 1 and MOD[src(r)]['category'] == 'room' and not r['t'] and level.get(key(r), 9) < c]
+for c in range(1, min(4, nf) + 1):                                                                         # the board game's rule: the card for the next floor is with this floor's guard
+    g = [key(r) for r in R if r['f'] == c - 1 and key(r) != 'sbay' and MOD[src(r)]['category'] == 'room' and not r['t'] and level.get(key(r), 9) < c]
     if not g: bad.append('no room for card %d' % c); continue
     cards.append(dict(room=g[0], key=c, at=spot(g[0])))
 T = {}
