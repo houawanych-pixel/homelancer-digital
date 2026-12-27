@@ -4721,6 +4721,9 @@ func _run() -> void:
 							await _until(func(): return Boarding.room_at(s.player.global_position) == str(e[leg[1]]) and not bool(e["ride"]), 8.0 + 2.0 * absf(float(e["yhi"]) - float(e["ylo"])) / s.ELEV_SPEED)   # (v13.595: a lift may skip floors)
 							rides.append("%s->%s %s" % [e[leg[0]], e[leg[1]], Boarding.room_at(s.player.global_position) == str(e[leg[1]])])
 							var c3: Vector2 = s._stop_c(str(e[leg[1]])) + Vector2(float(e["half"]) * 0.9, 0)   # (step off before the next ride)
+							if Boarding.ROOMS[str(e[leg[1]])].has("card"):   # (a tabletop car is a small room: out of its door)
+								var outs := CardRooms.spot(str(Boarding.ROOMS[str(e[leg[1]])]["cdoors"][0][5]))
+								c3 = Vector2(outs.x, outs.z)
 							s.player.global_position = Vector3(c3.x, s.player.global_position.y, c3.y)
 							await _wait(0.3)
 						s.board["fleet"]["cards"] = keep_2
@@ -4768,7 +4771,11 @@ func _run() -> void:
 				# a card door stays shut, then opens with its card
 				var kd: Dictionary = s.board_doors.filter(func(d): return int(d.get("key", 0)) == 1)[0]
 				var c0: Vector3 = kd["center"]
-				s.player.global_position = Vector3(c0.x, s.player.global_position.y, c0.z - 40.0)
+				if Boarding.ROOMS["sbay"].has("card"):   # v13.597: people-size doors: stand by it, in the hall before it
+					var kr: Array = Boarding.ROOMS[str(kd["rooms"][0])]["r"]
+					var into := Vector3((float(kr[0]) + float(kr[1])) * 0.5 - c0.x, 0, 0) if str(kd["axis"]) == "x" else Vector3(0, 0, (float(kr[2]) + float(kr[3])) * 0.5 - c0.z)
+					s.player.global_position = Vector3(c0.x, float(kd["base"]) + 6.0, c0.z) + into.normalized() * 6.0
+				else: s.player.global_position = Vector3(c0.x, s.player.global_position.y, c0.z - 40.0)
 				await _wait(1.2)
 				var shut_ok: bool = float(kd["open"]) < 0.2
 				await _capture("fb_yellow_door")
