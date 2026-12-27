@@ -41,27 +41,25 @@ func run(test: Node, kind: String) -> void:
 	main.hub.show_screen("boarding")
 	await t._wait(0.4)
 	await shot("%s_1_board" % kind)
-	var take := main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
-	var brief := main.hub.find_child("Brief_Take_Board_imperium_capital", true, false) as Button
+	var jobs: Array = BoardingJobs.offers("solara", "Unity").filter(func(o): return str(o["id"]) == "imperium_capital")
+	t._check("%s: the Imperium Capital's three jobs come first on the board" % kind, jobs.size() == 3 and BoardingJobs.offers("solara", "Unity").slice(0, 3) == jobs, str(jobs.map(func(o): return o["kind"])))
+	var want: Array = jobs.filter(func(o): return str(o["kind"]) == (kind if kind != "tour" else "sabotage"))
+	if want.is_empty(): return
+	var row := "Take_Board_" + str(want[0]["key"])
+	var take := main.hub.find_child(row, true, false) as Button
+	var brief := main.hub.find_child("Brief_" + row, true, false) as Button
 	if brief != null: brief.pressed.emit()
 	await t._wait(0.3)
-	take = main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
+	take = main.hub.find_child(row, true, false) as Button
 	t._check("%s: the Imperium Capital is on the mission board" % kind, take != null, main.hub.last_read.left(200))
 	if take == null: return
 	take.pressed.emit()
 	await t._wait(0.3)
-	var offered := str(main.hub.board_job.get("kind", ""))
-	main.hub.board_job["kind"] = kind if not kind in ["tour"] else "sabotage"   # (each system's board offers one of the three; the test plays them all)
-	say("job taken: %s (this board offers %s)" % [main.hub.board_job.get("title", ""), offered])
-	main.hub.visible = false
-	await t._until(func(): return is_instance_valid(main.board_ship), 40.0)
-	var ship: Node3D = main.board_ship
-	var sp0 = main.space
-	for e in sp0.enemies.duplicate():   # (the dogfight outside isn't what is tested here)
-		if e.get("node") != null and is_instance_valid(e["node"]) and main.board_escort.has(e): e["node"].queue_free(); sp0.enemies.erase(e)
-	t._tp(ship.global_transform * Vector3((ship.get_meta("hit_half") as Vector3).x + 150.0, 0, 0), ship.global_position)
-	await t._wait(0.5)
-	main.board_damage(5000.0)
+	t._check("%s: ACCEPT takes that job" % kind, str(main.hub.board_job.get("kind", "")) == str(want[0]["kind"]), str(main.hub.board_job.get("title", "")))
+	say("job taken: %s" % main.hub.board_job.get("title", ""))
+	if kind != "tour" and OS.get_environment("HL_PLAYSKIP") == "":
+		if not await fly(kind): return
+	else: await beside_it()
 	await t._until(func(): return main.space.board_ready, 10.0)
 	await shot("%s_2_outside" % kind)
 	t._check("%s: shield down beside the ship: the game offers BOARD" % kind, main.space.prompt() == "board", main.space.prompt())
@@ -171,6 +169,63 @@ func carrier(k: int) -> Dictionary:
 func live() -> bool: return is_instance_valid(s) and s == main.space and s.boarding and main.state == "flight"
 func keep_alive() -> void:   # (the bot doesn't dodge: it is kept on its feet; what is tested is the ship)
 	GS.hull = GS.max_hull()
+
+func beside_it() -> void:   # (straight to the ship, its shield down: for a look at the rooms only)
+	main.hub.visible = false
+	await t._until(func(): return is_instance_valid(main.board_ship), 40.0)
+	var ship: Node3D = main.board_ship
+	for e in main.space.enemies.duplicate():
+		if e.get("node") != null and is_instance_valid(e["node"]) and main.board_escort.has(e): e["node"].queue_free(); main.space.enemies.erase(e)
+	t._tp(ship.global_transform * Vector3((ship.get_meta("hit_half") as Vector3).x + 150.0, 0, 0), ship.global_position)
+	await t._wait(0.5)
+	main.board_damage(5000.0)
+
+## LAUNCH, GO TO (the autopilot flies there), guns on the hull until the shield fails, then in close: as a player does it
+func fly(kind: String) -> bool:
+	main.hub.launch_btn.pressed.emit()
+	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and not main.hub.visible and is_instance_valid(main.board_ship), 60.0)
+	var ok: bool = main.state == "flight" and is_instance_valid(main.board_ship)
+	t._check("%s: LAUNCH takes you out, the ship is out there" % kind, ok, main.state)
+	if not ok: return false
+	await t._wait(2.0)
+	var ship: Node3D = main.board_ship
+	s = main.space
+	say("the ship waits %.1f km away, %d fighters with it" % [s.player.global_position.distance_to(ship.global_position) / 1000.0, main.board_escort.size()])
+	RenderingServer.render_loop_enabled = OS.get_environment("HL_DRAW") != ""
+	main._on_hud("goto")
+	var secs := 0
+	while main.board_hull_dist(s.player.global_position) > 700.0 and secs < 400:
+		await t._wait(1.0)
+		keep_alive()
+		secs += 1
+		if s.autopilot == null and secs % 5 == 0: main._on_hud("goto")
+		if secs % 30 == 0: say("  %d s: %.1f km to go, %.0f m/s" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0, s.vel.length()])
+	ok = main.board_hull_dist(s.player.global_position) <= 700.0
+	t._check("%s: GO TO flies you to the ship" % kind, ok, "%d s, %.1f km short" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0])
+	if not ok: return false
+	await shot("%s_2_arrive" % kind)
+	s.autopilot = null
+	secs = 0
+	while main.board_power() > 50.0 and secs < 240 * 60:
+		s.target = ship
+		aim_at(ship)
+		s.fire_held = true
+		main.hud.move_vec = Vector2.ZERO
+		s.move = Vector2(0, -1) if main.board_hull_dist(s.player.global_position) < 150.0 else (Vector2(0, 1) if main.board_hull_dist(s.player.global_position) > 600.0 else Vector2.ZERO)
+		keep_alive()
+		await t.get_tree().process_frame
+		secs += 1
+	s.fire_held = false
+	t._check("%s: your guns bring its shield down" % kind, main.board_power() <= 50.0, "%d %% after %d s" % [int(main.board_power()), secs / 60])
+	secs = 0
+	while not s.board_ready and secs < 60 * 60:   # in close
+		aim_at(ship)
+		s.move = Vector2(0, 1)
+		keep_alive()
+		await t.get_tree().process_frame
+		secs += 1
+	s.move = Vector2.ZERO
+	return true
 
 ## where a person (or the mech) can stand on this floor, worked out from the same solids the game uses
 func grid(y: float, pad: float) -> Dictionary:

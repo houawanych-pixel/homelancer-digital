@@ -6334,9 +6334,9 @@ func _boarding_page() -> void:
 	if _board_locked(v): return
 	for o in jobs:
 		var row := HBoxContainer.new()
-		row.name = "Board_" + str(o["id"])
+		row.name = "Board_" + str(o["key"])
 		row.add_theme_constant_override("separation", 14)
-		var mine: bool = not board_job.is_empty() and str(board_job["id"]) == str(o["id"]) and str(board_job["sys"]) == str(o["sys"])
+		var mine: bool = not board_job.is_empty() and str(board_job["id"]) == str(o["id"]) and str(board_job["kind"]) == str(o["kind"]) and str(board_job["sys"]) == str(o["sys"])
 		var e: Dictionary = FleetCatalog.get_entry(str(o["id"]))
 		var pic := TextureRect.new()
 		pic.custom_minimum_size = Vector2(96, 96)
@@ -6351,7 +6351,7 @@ func _boarding_page() -> void:
 		row.add_child(t)
 		# v13.10 (owner: "set it up the same way, so it follows the same rules"): like the other jobs: MISSION BRIEF (read
 		# out by the coordinator), then ACCEPT / DECLINE; the job you hold shows CONTINUE / DISENGAGE.
-		var key := "bj:" + str(o["id"])
+		var key := "bj:" + str(o["key"])
 		var hear := func(): read_job(o)
 		_tap_to_hear([row.get_child(0), t], key, hear)
 		row.add_child(_board_buttons("Take_" + row.name, key, mine, "" if bool(o["ready"]) else "NOT BUILT YET",

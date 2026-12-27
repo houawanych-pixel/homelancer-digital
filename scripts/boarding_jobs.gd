@@ -16,6 +16,10 @@ const KIND_TITLE := {"sabotage": "BLOW UP THE GENERATOR", "capture": "CAPTURE TH
 const KIND_BRIEF := {"sabotage": "Board in your mech. Find the key-card guards (yellow, orange, red), reach the generator in the big middle room and blow it. The clock starts and the way you came in is blocked: find another way out.",
 	"capture": "Board in your mech. Find the key-card guards (yellow, orange, red), take the captain in the big middle room. The clock starts and the way you came in is blocked: find another way out.",
 	"rescue": "Board in your mech. Find the key-card guards (yellow, orange, red), free the hostage held in the big middle room. The clock starts and the way you came in is blocked: find another way out."}
+## v13.599: a ship of the tabletop's rooms: the mech stays in the hangar, four cards, and you leave the way you came
+const CARD_BRIEF := {"sabotage": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple), reach the reactor core on floor 4 and blow it. A clock starts: run back to the launch lock.",
+	"capture": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple) and take the captain in the command center on floor 5. Then go back to the launch lock.",
+	"rescue": "Board in your mech, then EJECT in the hangar: the rest is on foot. Find the four key-card guards (yellow, orange, red, purple), then free the hostage in the detention cells on floor 3. Then go back to the launch lock."}
 const DIST := [16000.0, 19000.0, 22000.0]   # m from the station: the three places the ship can be waiting
 ## Owner (10 Nov): "I need to either bring the shield down or bring the ship's power down by fifty percent. When the ship
 ## reaches 50%, it cannot generate its shield anymore because its shield is damaged." Your shots take the ship's power
@@ -32,6 +36,11 @@ static func kinds_of(id: String) -> Array:
 	if not (d is Dictionary): return []
 	return ((d as Dictionary).get("objectives", {}) as Dictionary).keys()
 
+## built of the tabletop's finished 3D rooms
+static func finished(id: String) -> bool:
+	var f := FileAccess.open(FleetCatalog.HOLODECK_DIR + id + ".json", FileAccess.READ)
+	return f != null and f.get_as_text().contains("\"card\":\"")
+
 ## The board's list at a station owned by `owner`: its rival's big ships, biggest first. A ship whose deck plan has no
 ## missions yet is listed but cannot be taken ("ready" false).
 static func offers(sys_id: String, owner: String) -> Array:
@@ -42,12 +51,14 @@ static func offers(sys_id: String, owner: String) -> Array:
 		var cls := str(e["class"])
 		if not cls in BIG: continue
 		var ks := kinds_of(str(e["id"]))
-		var kind := str(ks[absi(hash(sys_id + str(e["id"]))) % ks.size()]) if not ks.is_empty() else ""
-		out.append({"id": str(e["id"]), "name": str(e["name"]), "class": cls, "faction": rival, "sys": sys_id, "kind": kind, "ready": kind != "",
-			"fighters": int(FIGHTERS[cls]), "pay": int(round(float(PAY[cls]) * float(KIND_PAY.get(kind, 1.0)) / 100.0)) * 100,
-			"title": "BOARD THE %s: %s" % [str(e["name"]).to_upper(), str(KIND_TITLE.get(kind, "DECK NOT BUILT YET"))],
-			"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [str(KIND_BRIEF[kind]), int(FIGHTERS[cls])]) if kind != ""
-				else "This ship's deck plan has no missions built yet."})
+		var first := str(ks[absi(hash(sys_id + str(e["id"]))) % ks.size()]) if not ks.is_empty() else ""
+		# v13.599 (owner: "accept the mission ... blow the reactor, capture, or rescue"): a ship built of the tabletop's rooms offers all three jobs, not one of them
+		for kind: String in ([first] + ks.filter(func(q): return str(q) != first) if finished(str(e["id"])) else [first]):
+			out.append({"id": str(e["id"]), "key": str(e["id"]) + ("" if kind == first else "_" + kind), "name": str(e["name"]), "class": cls, "faction": rival, "sys": sys_id, "kind": kind, "ready": kind != "",
+				"fighters": int(FIGHTERS[cls]), "pay": int(round(float(PAY[cls]) * float(KIND_PAY.get(kind, 1.0)) / 100.0)) * 100,
+				"title": "BOARD THE %s: %s" % [str(e["name"]).to_upper(), str(KIND_TITLE.get(kind, "DECK NOT BUILT YET"))],
+				"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [str((CARD_BRIEF if finished(str(e["id"])) else KIND_BRIEF)[kind]), int(FIGHTERS[cls])]) if kind != ""
+					else "This ship's deck plan has no missions built yet."})
 	out.sort_custom(func(a, b): return int(a["pay"]) > int(b["pay"]))
 	return out
 
