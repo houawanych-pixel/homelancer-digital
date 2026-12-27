@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.602"
+const VERSION := "v13.603"
 const CARD_ROOM_LIGHT := Color(1.8, 1.8, 1.8)   # v13.597: the tabletop rooms' baked light, turned up for a phone screen (1 = as it comes)
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
@@ -4011,6 +4011,7 @@ const KEYPAD_MECH_K := 3.6          # the mech (3-4x a pilot) reaches the pad fr
 const KEYPAD_REACH := 60.0           # v13.169 (owner: "tap the computer screen or target it"): the door computer works from this near (x KEYPAD_MECH_K in a mech)
 const KEYPAD_SEE := 400.0            # the door computers show up as targets from this near (in sight)
 const TALK_REACH := 45.0             # m: a card carrier this near can be talked to
+const AURORA_TALK_DUCK_DB := -14.0           # v13.603: the game's sound while the page's Aurora speaks (silent while she listens)
 const CARD_GAP_MIN := 3.9                  # m: v13.602: a slot between two solid things narrower than this is closed (the pilot is 3.2 m across)
 # v13.601 (owner: "we need a smarter group ... better fighting instinct"): guards aboard fight as a squad (scripts/guard_tactics.gd)
 const GUARD_TAC_RUN := 15.0                 # m/s: a guard changing spot (the pilot runs about 23)

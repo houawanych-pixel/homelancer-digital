@@ -49,6 +49,7 @@ jobs:
         run: |
           mkdir -p build/web
           /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-release Web
+          cp -r web/aurora build/web/aurora   # v13.603: Aurora, the shared guide (her script, face and clips)
           # the factions / cast page moved to the main website: the old address sends visitors there
           printf '<!doctype html><meta charset="utf-8"><title>Homelancer factions</title><meta http-equiv="refresh" content="0;url=https://homelancergame.com/factions.html"><link rel="canonical" href="https://homelancergame.com/factions.html"><p><a href="https://homelancergame.com/factions.html">The factions are on the Homelancer website</a></p>' > build/web/factions.html
           printf 'Homelancer Digital v1.2\nCommit: %s\nGodot 4.3\nArt-only: %s\n' "$GITHUB_SHA" "${{ steps.kind.outputs.art_only }}" > build/web/version.txt

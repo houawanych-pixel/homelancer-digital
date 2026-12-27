@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.602">
-<title>Homelancer Digital v13.602</title>
+<meta name="hl-version" content="v13.603">
+<title>Homelancer Digital v13.603</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -116,6 +116,17 @@ window.hlShowReport = function (t) {
   d.querySelector('textarea').value = t; d.querySelector('#hlRepCopy').textContent = 'COPY'; d.style.display = 'flex';
 };
 </script>
+<!-- v13.603 (owner: "the Homelancer tabletop Aurora, she works very well ... can we just pull that one over? ... she just needs
+     to sync up with the real Homelancer data of the digital game ... a little floating icon ... on top of everything ... it
+     doesn't pause the game"): the shared Aurora guide (web/aurora, from the Hova Matrix site), as she is. -->
+<script>window.AURORA_QUIET = /^\s*((USER )?(ERROR|WARNING)|at:|OpenGL|\[)/;</script>
+<script src="aurora/aurora.js?v=1.6" onerror="window.__noAurora = true"></script>
+<style>
+/* she comes out at the side, the game stays in view and keeps running (the tabletop shows her full screen) */
+#aur{position:fixed;inset:0 0 0 auto;width:min(36vw,340px);height:100%;margin:0;background:linear-gradient(90deg,transparent,#070c17e6 26%);z-index:31}
+#aur[open]{grid-template:minmax(0,52dvh) minmax(0,1fr)/minmax(0,1fr)}
+#aul p:not(:last-child){display:none}
+</style>
 <script>window.__engineScriptFailed = false;</script>
 <script src="$GODOT_URL" onerror="window.__engineScriptFailed = true"></script>
 <script>
@@ -195,6 +206,26 @@ window.hlShowReport = function (t) {
   const totalBytes = Object.values(GODOT_CONFIG.fileSizes || {}).reduce((a, b) => a + b, 0);
 
   tick();
+  // Aurora: what the game tells her (window.__hlAurora, from scripts/main.gd) and what she tells the game (window.__hlQuiet)
+  function hlAuroraStart() {
+    if (!window.AURORA || window.__auroraOn) return;
+    window.__auroraOn = true;
+    const A = () => window.__hlAurora || {};
+    window.SOUND = window.SOUND || {};
+    window.SOUND.duck = on => { window.__hlTalk = !!on; };   // she talks: the game goes down, and she is heard over it
+    window.AURORA.start({ id: 'homelancer-digital', game: 'Homelancer', version: (A().version || '?'), test: true, spot: [1, .34],
+      hello: 'Hi, I’m Aurora. Ask me anything, or tell me where you’re stuck.',
+      persona: 'You are Aurora, the pilot’s companion in the video game Homelancer (the digital game, not the board game). You ride along on every flight and every boarding. Answer in one or two short spoken sentences.',
+      facts: () => String(A().facts || 'Homelancer is a space game: fly, trade, fight, board ships.'),
+      state: () => String(A().state || 'The game is loading.'),
+      coach: () => null, extra: () => [String(A().report || '')], ask: ['What do I do next?', 'I’m stuck'] });
+    const d = document.getElementById('aur');
+    if (d) d.showModal = function () { this.show(); };   // beside the game, not over it: you keep playing
+    setInterval(() => {   // she listens: the game is silent, so the phone's mic hears only you
+      const live = !!document.querySelector('#aur[open].live, #aur[open] .live');
+      window.__hlQuiet = live ? 2 : (window.__hlTalk ? 1 : 0);
+    }, 150);
+  }
   const engine = new Engine(GODOT_CONFIG);
   engine.startGame({
     onProgress(current, total) {
@@ -217,6 +248,7 @@ window.hlShowReport = function (t) {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (phase === 'error') return;
       setPhase('cockpit'); T.ready = performance.now() - t0; phase = 'done';
+      try { hlAuroraStart(); } catch (e) { console.log('Aurora did not start: ' + e); }
       $('load').style.display = 'none'; $('rotate-phase').textContent = '';
       const d = T.download ?? T.ready, e = T.engine ?? d;
       const msg = `Loaded in ${sec(T.ready)} s · download ${sec(d)} · engine ${sec(e - d)} · system ${sec(T.ready - e)}`;

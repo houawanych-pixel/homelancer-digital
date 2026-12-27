@@ -501,6 +501,7 @@ var _hub_dark_t := 0.0
 var _board_model_wait := 0.0
 func _process(_dt: float) -> void:
 	Music.want(music_mood(_dt))
+	_aurora_page(_dt)
 	_ambience()
 	_mission_auto_step()
 	_board_job_step(_dt)
@@ -1468,6 +1469,39 @@ func _on_typed(txt: String) -> void:
 ## v13.592 (owner: "when I call her on the comms she's gotta be that Aurora I can freely talk to and ask questions ...
 ## she's the one that's important"): what Aurora is told about this very moment, so her answers are about where you are
 ## and what you are doing, not stock lines.
+## v13.603 (owner: pull the tabletop's Aurora over; "she just needs to sync up with the real Homelancer data of the digital
+## game"; "when you talk to her things got to go kind of silent because she's listening ... when she talks, she can talk over
+## the noise"; "it doesn't pause the game"). The page's floating Aurora (web_shell.html, web/aurora) reads window.__hlAurora:
+## what she may explain, where you are now, and the problem report. She sets window.__hlQuiet: 2 while her mic is open (the
+## game is silent), 1 while she speaks (the game is turned down), 0 otherwise. The game never pauses for her.
+var _aur_t := 0.0
+var _aur_quiet := 0
+func _aurora_page(dt: float) -> void:
+	if not OS.has_feature("web"): return
+	_aur_t -= dt
+	if _aur_t > 0.0: return
+	_aur_t = 0.25
+	var q = JavaScriptBridge.eval("window.__hlQuiet|0", true)
+	var quiet: int = int(q) if (q is float or q is int) else 0
+	if quiet != _aur_quiet:
+		_aur_quiet = quiet
+		AudioServer.set_bus_mute(0, quiet == 2)
+		AudioServer.set_bus_volume_db(0, Data.AURORA_TALK_DUCK_DB if quiet == 1 else 0.0)
+	_aur_n += 1
+	if _aur_n % 4 != 0: return   # (her picture of the game: once a second)
+	var d := {"version": Data.VERSION, "facts": Data.GAME_GUIDE, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}
+	_aur_report = str(d["report"])
+	JavaScriptBridge.eval("window.__hlAurora = %s;" % JSON.stringify(d), true)
+var _aur_n := 0
+var _aur_report := ""
+
+## where you are and what is next, as one paragraph she can read
+func aurora_state_line() -> String:
+	var a := aurora_situation()
+	var parts: Array = []
+	for k in a: parts.append("%s: %s" % [str(k).replace("_", " "), str(a[k])])
+	return ". ".join(parts)
+
 func aurora_situation() -> Dictionary:
 	var d := {"game_build": Data.VERSION, "star_system": str(Data.SYSTEMS.get(GS.system_id, {}).get("name", GS.system_id)), "credits": GS.credits,
 		"hull_percent": int(100.0 * GS.hull / maxf(1.0, GS.max_hull())), "pilot_is_in": GS.form}
