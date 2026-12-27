@@ -10166,6 +10166,17 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_BOARDREADY"):   # v13.586 (owner: "it says that it's not built"): every big ship the mission board lists can be taken
+		var notready: Array = []
+		var listed := 0
+		for fac in FleetCatalog.FACTIONS:
+			for e in FleetCatalog.of_faction(fac):
+				if not str(e["class"]) in BoardingJobs.BIG: continue
+				listed += 1
+				if BoardingJobs.kinds_of(str(e["id"])).is_empty(): notready.append(str(e["id"]))
+		_check("v13.586: the Imperium capital can be taken from the mission board again (%d ships listed; it offers %s)" % [listed, str(BoardingJobs.kinds_of("imperium_capital"))], not notready.has("imperium_capital") and BoardingJobs.kinds_of("imperium_capital").size() == 3, "still without jobs (from before): " + str(notready))
+		get_tree().quit()
+		return
 	if _flag("HL_CLOUDLANES"):   # v13.584 (owner: no nebula clouds in the path of trade lanes, in any system)
 		var tot := {"before": 0, "after": 0, "moved": 0, "stuck": 0, "clouds": 0, "systems": 0, "shrunk": 0}
 		var worst: Array = []

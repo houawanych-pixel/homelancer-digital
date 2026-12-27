@@ -387,7 +387,16 @@ def build(ship, seed):
                   'decks': deck_y}}
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
     out = os.path.join(root, 'assets', 'holodeck', ship + '.json')
-    json.dump({'source': 'tools/shipgen/shipgen.py', 'seed': seed, 'method': 'room library on a lattice, joined at door sockets (Cobra Remission)', 'board': board}, open(out, 'w'))
+    # The file's other top-level entries are kept as they are: the mission board reads "objectives" there to know which
+    # jobs the ship offers (v13.585 dropped them and the board said DECK NOT BUILT YET), and the old flat deck viewer
+    # reads the rest.
+    doc = {}
+    if os.path.exists(out):
+        doc = json.load(open(out)); doc.pop('board', None)
+    doc.setdefault('objectives', {})
+    for k, t in targets.items(): doc['objectives'].setdefault(k, {'deck': 'main', 'room': rooms[t]['label'], 'at': [0, 0], 'need': lock[t]})
+    doc.update({'source': 'tools/shipgen/shipgen.py', 'seed': seed, 'method': 'room library on a lattice, joined at door sockets (Cobra Remission)', 'board': board})
+    json.dump(doc, open(out, 'w'))
     per = {}
     for k, v in rooms.items(): per.setdefault(room_deck.get(k, '?'), []).append(v)
     print('wrote', out, os.path.getsize(out) // 1024, 'KB;', len(rooms), 'pieces')
