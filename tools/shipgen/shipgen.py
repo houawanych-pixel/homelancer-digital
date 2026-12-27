@@ -19,9 +19,20 @@ C = 64.0                 # lattice cell (m)
 NX, NZ = 17, 31          # cells across (odd: a centre column) and along the ship
 CX = NX // 2
 MECH_W, MECH_H, MECH_DOOR = 40.0, 64.0, 40.0      # mech hallway width, hall / door height, door width
-PILOT_W, PILOT_H, PILOT_DOOR = 24.0, 30.0, 21.0   # pilot hallway, height, door width
+# v13.594 (owner: "the people rooms need good entryways for people ... two people can walk side by side, and the height
+# of the door as well: not the height of a mech ... a smaller walking tube ... the rooms smaller, more natural for
+# people, facility standard, not a little bedroom"). The pilot is 3.8 m tall in the game (Data.PILOT_H), so: a door
+# 9 m wide (two abreast, with the 4 m walls) and 9 m high, a hallway 12 m wide and 10 m high, rooms 12 m high.
+# Proven by the on-foot walk test (HL_WALKFOOT): hall 12 m wide and 10 m high, door 9 m wide and 9 m high.
+PILOT_W, PILOT_H, PILOT_DOOR = 12.0, 10.0, 9.0    # pilot hallway width, hallway height, door width
+PILOT_DOOR_H = 9.0
+# a people room's own size in metres (wide, deep), whatever lattice cells it reserves; default below
+PEOPLE_SIZE = {'bridge': (132, 76), 'command': (132, 76), 'barracks': (72, 44), 'brief': (64, 44), 'mission': (64, 44), 'detention': (72, 44), 'cells': (72, 44),
+               'canteen': (72, 44), 'cantina': (72, 44), 'market': (72, 44), 'weapons': (64, 44), 'observe': (72, 44), 'pods': (64, 40), 'lab': (64, 44)}
+PEOPLE_DEFAULT = (48, 40)
+PEOPLE_ROOM_H = {'bridge': 16.0, 'command': 16.0}
 DOOR_D = 12.0            # a doorway's depth: one real frame with thickness (a mech hall's corner square ends at it)
-MECH_ROOM_H, PILOT_ROOM_H = 100.0, 30.0
+MECH_ROOM_H, PILOT_ROOM_H = 100.0, 12.0
 DECK_GAP = 170.0
 
 # key: label, cells wide, cells deep, corner style (c cut, r round, n notch, - square), corner size m, kind, guards, weight
@@ -179,23 +190,34 @@ class Room:
     def __init__(s, t, i, j, swap=False):
         L = LIB[t]
         s.t, s.label, s.w, s.d, s.k, s.q, s.kind, s.guards = t, L[0], L[1], L[2], L[3], L[4], L[5], L[6]
+        s.swap = swap
         if swap: s.w, s.d = s.d, s.w
         s.i, s.j = i, j
         s.doors = [None] * 4
         s.key = ''
-    def rect(s): return [cell_x(s.i) - C / 2, cell_x(s.i + s.w - 1) + C / 2, cell_z(s.j) - C / 2, cell_z(s.j + s.d - 1) + C / 2]
+    def cells_rect(s): return [cell_x(s.i) - C / 2, cell_x(s.i + s.w - 1) + C / 2, cell_z(s.j) - C / 2, cell_z(s.j + s.d - 1) + C / 2]
+    def sock_cell(s): return (CX if s.centred() else s.i + s.w // 2), s.j + s.d // 2
+    def rect(s):
+        if s.kind != 'pilot': return s.cells_rect()
+        # a people room: its own size, centred on its door-socket square (so a door sits mid-wall on every side)
+        w, d = PEOPLE_SIZE.get(s.t, PEOPLE_DEFAULT)
+        if s.swap: w, d = d, w
+        ci, cj = s.sock_cell()
+        cr = s.cells_rect(); cx, cz = cell_x(ci), cell_z(cj)
+        hw = min(w / 2, cx - cr[0], cr[1] - cx); hd = min(d / 2, cz - cr[2], cr[3] - cz)
+        return [cx - hw, cx + hw, cz - hd, cz + hd]
     def centred(s): return s.i + s.i + s.w - 1 == 2 * CX
     def sock(s, side):   # the door socket on a side: (wall point x, z, the cell just outside)
         r = s.rect()
-        ci, cj = s.i + s.w // 2, s.j + s.d // 2
-        if s.centred(): ci = CX
+        ci, cj = s.sock_cell()
         if side == 0: return cell_x(ci), r[2], (ci, s.j - 1)
         if side == 2: return cell_x(ci), r[3], (ci, s.j + s.d)
         if side == 1: return r[1], cell_z(cj), (s.i + s.w, cj)
         return r[0], cell_z(cj), (s.i - 1, cj)
     def poly(s):   # outline in -1..1 of its rect: one straight panel per cut, a round corner in 5 panels
         r = s.rect(); hw, hd = (r[1] - r[0]) / 2, (r[3] - r[2]) / 2
-        q = min(s.q, hw - 40, hd - 40)
+        clear = (PILOT_DOOR if s.kind == 'pilot' else MECH_DOOR) / 2 + 5   # a cut corner never reaches the door in the middle of the wall
+        q = min(s.q, hw - clear, hd - clear)
         if s.k == '-' or q <= 2: return None
         P = []
         for sx, sz in [(1, 1), (-1, 1), (-1, -1), (1, -1)]:
@@ -399,7 +421,7 @@ def build(ship, seed):
                 base = '%sr_%s%s' % (pre, Rm.t, '' if c == 0 else str(c + 1))
                 names[n] = (base, None) if Rm.centred() else (base + '_s', base + '_p')
         for n, Rm in enumerate(D.rooms):
-            h = MECH_ROOM_H if Rm.kind in ('mech', 'lift') else PILOT_ROOM_H
+            h = MECH_ROOM_H if Rm.kind in ('mech', 'lift') else PEOPLE_ROOM_H.get(Rm.t, PILOT_ROOM_H)
             for side, k in enumerate(names[n]):
                 if k is None: continue
                 r = Rm.rect() if side == 0 else mir(Rm.rect())
@@ -422,8 +444,9 @@ def build(ship, seed):
                 f = (lambda r: r) if side == 0 else mir
                 ra, ax = door_rect(p, K['sa'], dw); rb, bx = door_rect(q, K['sb'], dw)
                 da, db = tag + '_da', tag + '_db'
-                put(da, f(ra), D.y, ax, h, 'PILOT DOOR' if K['pilot'] else 'DOOR', kind, conn=True, door_to=ka)
-                put(db, f(rb), D.y, bx, h, 'PILOT DOOR' if K['pilot'] else 'DOOR', kind, conn=True, door_to=kb)
+                dh = PILOT_DOOR_H if K['pilot'] else h
+                put(da, f(ra), D.y, ax, dh, 'PILOT DOOR' if K['pilot'] else 'DOOR', kind, conn=True, door_to=ka)
+                put(db, f(rb), D.y, bx, dh, 'PILOT DOOR' if K['pilot'] else 'DOOR', kind, conn=True, door_to=kb)
                 conn_of.setdefault(ka, []).append(da); conn_of.setdefault(kb, []).append(db)
                 for m, (hr, hax) in enumerate(hall_rects(K['cells'], p, q, w, K['sa'], K['sb'])):
                     put('%s_h%d' % (tag, m), f(hr), D.y, hax, h, 'PILOT WAY' if K['pilot'] else 'CORRIDOR', kind, flow=True)

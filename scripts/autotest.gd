@@ -10221,6 +10221,10 @@ func _run() -> void:
 		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
 		await _wait(2.0)
 		var s := _sp()
+		var foot := OS.get_environment("HL_WALKFOOT") != ""   # v13.594 (owner: people-sized doors, halls and rooms): out of the mech, on foot, to the farthest people room
+		if foot:
+			main._on_hud("eject")
+			await _wait(1.5)
 		var p0: Vector3 = s.player.global_position
 		var dy := Boarding.deck_y(p0)
 		var here := Boarding.room_at(p0)
@@ -10228,7 +10232,7 @@ func _run() -> void:
 		var keys: Array = []
 		for rk in Boarding.ROOMS:
 			var Rr: Dictionary = Boarding.ROOMS[rk]
-			if absf(float(Rr["y"][0]) - dy) > 8.0 or str(Rr.get("kind", "")) == "pilot" or int(lv.get(rk, 0)) > 0: continue
+			if absf(float(Rr["y"][0]) - dy) > 8.0 or (str(Rr.get("kind", "")) == "pilot" and not foot) or int(lv.get(rk, 0)) > 0: continue
 			keys.append(rk)
 		var nb := {}   # piece -> [[other piece, the middle of the edge they share]]
 		for i in keys.size():
@@ -10237,7 +10241,7 @@ func _run() -> void:
 				var rb: Array = Boarding.ROOMS[keys[j]]["r"]
 				var ox: float = minf(float(ra[1]), float(rb[1])) - maxf(float(ra[0]), float(rb[0]))
 				var oz: float = minf(float(ra[3]), float(rb[3])) - maxf(float(ra[2]), float(rb[2]))
-				if ox < -0.5 or oz < -0.5 or maxf(ox, oz) < 8.0: continue
+				if ox < -0.5 or oz < -0.5 or maxf(ox, oz) < (4.0 if foot else 8.0): continue
 				var mx: float = (maxf(float(ra[0]), float(rb[0])) + minf(float(ra[1]), float(rb[1]))) * 0.5
 				var mz: float = (maxf(float(ra[2]), float(rb[2])) + minf(float(ra[3]), float(rb[3]))) * 0.5
 				if not nb.has(keys[i]): nb[keys[i]] = []
@@ -10249,7 +10253,9 @@ func _run() -> void:
 		var goal := ""
 		while not q.is_empty():
 			var k: String = q.pop_front()
-			if OS.get_environment("HL_WALKFAR") != "": goal = k   # (the last piece the search reaches: the far end of the deck)
+			if foot:
+				if str(Boarding.ROOMS[k].get("kind", "")) == "pilot" and not Boarding.ROOMS[k].get("flow", false) and not Boarding.ROOMS[k].get("conn", false): goal = k   # (the last people room the search reaches)
+			elif OS.get_environment("HL_WALKFAR") != "": goal = k   # (the last piece the search reaches: the far end of the deck)
 			elif str(Boarding.ROOMS[k].get("kind", "")) == "lift": goal = k; break
 			for e in nb.get(k, []):
 				if not prev.has(e[0]): prev[e[0]] = k; q.append(e[0])
@@ -10311,7 +10317,7 @@ func _run() -> void:
 			while true:
 				var p: Vector3 = s.player.global_position
 				var d := Vector2(w.x - p.x, w.z - p.z).length()
-				if d < 7.0: break
+				if d < (2.5 if foot else 7.0): break
 				s.yaw = atan2(-(w.x - p.x), -(w.z - p.z)) + flip
 				s.pitch = 0.0
 				main.hud.move_vec = Vector2(0, -1)
@@ -10334,6 +10340,15 @@ func _run() -> void:
 			if stuck:
 				print("WALKNEW stuck at waypoint %d of %d, pos %s room %s" % [wi, wps.size(), str(s.player.global_position.round()), Boarding.room_at(s.player.global_position)])
 				var pp9: Vector3 = s.player.global_position
+				print("WALKNEW stuck: escape_pilot %s  target waypoint %s" % [s.escape_pilot, str(wps[wi])])
+				for rk8 in Boarding.ROOMS:
+					var r8: Array = Boarding.ROOMS[rk8]["r"]
+					if absf(float(Boarding.ROOMS[rk8]["y"][0]) - Boarding.deck_y(pp9)) < 8.0 and pp9.x > float(r8[0]) - 30.0 and pp9.x < float(r8[1]) + 30.0 and pp9.z > float(r8[2]) - 30.0 and pp9.z < float(r8[3]) + 30.0: print("WALKNEW   piece %s %s h %s %s" % [rk8, str(r8), str(Boarding.ROOMS[rk8]["h"]), str(Boarding.ROOMS[rk8]["label"])])
+				for bx8: Array in s.surf_boxes:
+					var bb8: AABB = bx8[1]
+					if bb8.grow(14.0).has_point(pp9): print("WALKNEW   box x %.1f..%.1f z %.1f..%.1f y %.1f..%.1f" % [bb8.position.x, bb8.end.x, bb8.position.z, bb8.end.z, bb8.position.y, bb8.end.y])
+				for d8 in s.board_doors:
+					if (d8["center"] as Vector3).distance_to(pp9) < 40.0: print("WALKNEW   door %s open %s locked %s h %s lo %s hi %s" % [str(d8["rooms"]), str(d8.get("open")), str(d8.get("locked")), str(d8["h"]), str(d8["lo"]), str(d8["hi"])])
 				print("WALKNEW stuck detail: vel %s yaw %.2f form %s ground %s on_foot %s fleet_mech %s room4 '%s' inside %s keep_in %s mech_ok %s" % [str(s.vel), s.yaw, GS.form, s.ground_mode, s.on_foot, s.fleet_mech(), Boarding.room_at(pp9, 4.0), Boarding.inside(pp9), str(Boarding.keep_in(pp9, 6.0).round()), str(s._mech_ok.round())])
 				await _capture("walknew_stuck")
 				break
@@ -10343,7 +10358,7 @@ func _run() -> void:
 		await _wait(0.5)
 		await _capture("walknew_%s_end" % what)
 		var endr := Boarding.room_at(s.player.global_position)
-		_check("v13.588: %s: walked, stick held, from %s through %d doorways and hall joints to the %s (rooms on the way: %s); %d dark frames, off the floor %d times, %d s" % [what, str(Boarding.ROOMS.get(here, {}).get("label", here)), wps.size(), str(Boarding.ROOMS.get(endr, {}).get("label", endr)), ", ".join(seen), dark, lost, (Time.get_ticks_msec() - t0) / 1000],
+		_check(("v13.594: ON FOOT: " if foot else "v13.588: ") + "%s: walked, stick held, from %s through %d doorways and hall joints to the %s (rooms on the way: %s); %d dark frames, off the floor %d times, %d s" % [what, str(Boarding.ROOMS.get(here, {}).get("label", here)), wps.size(), str(Boarding.ROOMS.get(endr, {}).get("label", endr)), ", ".join(seen), dark, lost, (Time.get_ticks_msec() - t0) / 1000],
 			goal != "" and not stuck and endr == goal and dark == 0 and lost == 0, "end %s goal %s stuck %s" % [endr, goal, stuck])
 		get_tree().quit()
 		return

@@ -2512,7 +2512,9 @@ func _board_update(dt: float) -> void:
 	for sg: Array in board_segs: _push_out_seg(sg, _board_prev)   # v13.397: the angled walls
 	_fleet_mech_bounds(dt)
 	if life != null:
-		var pq := life.push_out(player.global_position, 5.0, _step_prev())
+		# v13.594 (owner: people-sized halls and doors): on foot the pilot keeps a person's distance from the crew, not
+		# the mech's 5 m (a crewman standing in a people-sized hall stopped the pilot dead in the on-foot walk test)
+		var pq := life.push_out(player.global_position, (Data.BOARD_PILOT_PAD + 0.6) if (escape_pilot or on_foot) else 5.0, _step_prev())
 		if Vector2(pq.x - player.global_position.x, pq.z - player.global_position.z).length() > 0.01:
 			player.global_position = pq
 			vel = Vector3(vel.x * 0.3, vel.y, vel.z * 0.3)
