@@ -36,8 +36,10 @@ func run(test: Node, kind: String) -> void:
 	main._load_system("solara", "station")
 	await t._until(func(): return main.state == "flight" and main.space.sys_id == "solara", 15.0)
 	await t._wait(1.0)
-	main.hub.open(Data.SYSTEMS["solara"]["station"])
-	if main.hub.lockdown: main.hub._end_lockdown()
+	main.dock_walk = false   # (docked straight into the station's pages)
+	main.dock(main.space.station)
+	await t._until(func(): return main.state == "hub" and main.hub.visible, 60.0)
+	t._check("%s: docked at Liberty Hub" % kind, main.state == "hub" and main.hub.visible, main.state)
 	main.hub.show_screen("boarding")
 	await t._wait(0.4)
 	await shot("%s_1_board" % kind)
@@ -171,8 +173,8 @@ func keep_alive() -> void:   # (the bot doesn't dodge: it is kept on its feet; w
 	GS.hull = GS.max_hull()
 
 func beside_it() -> void:   # (straight to the ship, its shield down: for a look at the rooms only)
-	main.hub.visible = false
-	await t._until(func(): return is_instance_valid(main.board_ship), 40.0)
+	main.hub.launch_btn.pressed.emit()
+	await t._until(func(): return main.state == "flight" and not main.hub.visible and is_instance_valid(main.board_ship), 60.0)
 	var ship: Node3D = main.board_ship
 	for e in main.space.enemies.duplicate():
 		if e.get("node") != null and is_instance_valid(e["node"]) and main.board_escort.has(e): e["node"].queue_free(); main.space.enemies.erase(e)
@@ -182,12 +184,15 @@ func beside_it() -> void:   # (straight to the ship, its shield down: for a look
 
 ## LAUNCH, GO TO (the autopilot flies there), guns on the hull until the shield fails, then in close: as a player does it
 func fly(kind: String) -> bool:
-	main.hub.launch_btn.pressed.emit()
+	for i in 3:   # (it can send you to the hangar page first)
+		main.hub.launch_btn.pressed.emit()
+		if await t._until(func(): return not main.hub.visible, 20.0): break
 	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and not main.hub.visible and is_instance_valid(main.board_ship), 60.0)
-	var ok: bool = main.state == "flight" and is_instance_valid(main.board_ship)
+	var ok: bool = main.state == "flight" and not main.hub.visible and is_instance_valid(main.board_ship)
 	t._check("%s: LAUNCH takes you out, the ship is out there" % kind, ok, main.state)
 	if not ok: return false
 	await t._wait(2.0)
+	await shot("%s_2_launched" % kind)
 	var ship: Node3D = main.board_ship
 	s = main.space
 	say("the ship waits %.1f km away, %d fighters with it" % [s.player.global_position.distance_to(ship.global_position) / 1000.0, main.board_escort.size()])

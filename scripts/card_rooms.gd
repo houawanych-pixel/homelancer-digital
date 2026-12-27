@@ -182,3 +182,34 @@ static func real_box(b: Array) -> AABB:
 	var bb: AABB = b[1]
 	if b.size() > 2: bb.size.y = float(b[2]) - bb.position.y
 	return bb
+
+## can somebody `pad` m round stand here? (inside the room's real walls, not in its furniture)
+static func stands(p: Vector3, pad: float) -> bool:
+	var k := Boarding.room_at(p)
+	if k == "" or not Boarding.ROOMS[k].has("card"): return false
+	var q := Vector2(p.x, p.z)
+	if not Geometry2D.is_point_in_polygon(q, Boarding.outline(k)): return false
+	for b in Boarding.ROOMS[k]["solid"]:
+		if q.x > float(b[0]) - pad and q.x < float(b[1]) + pad and q.y > float(b[2]) - pad and q.y < float(b[3]) + pad: return false
+	return true
+
+## A guard's step, kept on open floor: he slides along a wall or a table, and never ends up in a corner you can't get to.
+static func guard_step(e: Dictionary, to: Vector3) -> Vector3:
+	var pad := 0.9 if bool(e.get("soldier", false)) else 2.5
+	if stands(to, pad):
+		e["card_ok"] = to
+		return to
+	var ok = e.get("card_ok")
+	if not (ok is Vector3) or absf((ok as Vector3).y - to.y) > 60.0:
+		var k := Boarding.room_at(to)
+		if k == "" or not Boarding.ROOMS[k].has("card"): return to
+		var best := spot(k)
+		for f in Boarding.ROOMS[k]["free"]:
+			if Vector2(f[0], f[1]).distance_to(Vector2(to.x, to.z)) < Vector2(best.x, best.z).distance_to(Vector2(to.x, to.z)): best = Vector3(float(f[0]), to.y, float(f[1]))
+		e["card_ok"] = Vector3(best.x, to.y, best.z)
+		return e["card_ok"]
+	for q: Vector3 in [Vector3(to.x, to.y, ok.z), Vector3(ok.x, to.y, to.z)]:
+		if stands(q, pad):
+			e["card_ok"] = q
+			return q
+	return Vector3(ok.x, to.y, ok.z)

@@ -2545,6 +2545,8 @@ func _board_update(dt: float) -> void:
 			if Boarding.STACKED and e.has("home") and absf(n.global_position.y - float((e["home"] as Vector3).y)) > 60.0:   # v13.186: a guard stays on his own deck
 				n.global_position.y = float((e["home"] as Vector3).y)
 			var q := Boarding.keep_in(n.global_position, 0.5 if e.has("routine") else 12.0)   # (v13.262: crew are people: they fit the pilot doors)
+			if Boarding.ROOMS["sbay"].has("card") if Boarding.ROOMS.has("sbay") else false:   # v13.600: on open floor, by the room's real walls and furniture (a card guard could wander behind a machine where nobody could reach him)
+				if absf(q.y - p.y) < 60.0: q = CardRooms.guard_step(e, n.global_position)
 			n.global_position = Vector3(q.x, Boarding.floor_at(q) + Data.WALKER_STAND * float(e.get("stand_k", Data.MECH_BOSS_SCALE if e.get("boss_mech", false) else 1.0)), q.z)
 	_board_steps(dt)
 	_board_prev = player.global_position
