@@ -10209,7 +10209,8 @@ func _run() -> void:
 		var goal := ""
 		while not q.is_empty():
 			var k: String = q.pop_front()
-			if str(Boarding.ROOMS[k].get("kind", "")) == "lift": goal = k; break
+			if OS.get_environment("HL_WALKFAR") != "": goal = k   # (the last piece the search reaches: the far end of the deck)
+			elif str(Boarding.ROOMS[k].get("kind", "")) == "lift": goal = k; break
 			for e in nb.get(k, []):
 				if not prev.has(e[0]): prev[e[0]] = k; q.append(e[0])
 		var chain: Array = []
@@ -10222,6 +10223,39 @@ func _run() -> void:
 		if goal != "":
 			var gr: Array = Boarding.ROOMS[goal]["r"]
 			wps.append(Vector3((float(gr[0]) + float(gr[1])) * 0.5, 0, (float(gr[2]) + float(gr[3])) * 0.5))
+		if OS.get_environment("HL_WALKPTS") != "":   # v13.589 (owner: "soft block stuck with mech, can't move"): walk a given line of points instead ("x,z;x,z;..."; the first is where you start)
+			wps.clear()
+			for pt in OS.get_environment("HL_WALKPTS").split(";"): wps.append(Vector3(float(pt.split(",")[0]), 0, float(pt.split(",")[1])))
+			s.player.global_position = Vector3(wps[0].x, p0.y, wps[0].z)
+			s.vel = Vector3.ZERO
+			wps.remove_at(0)
+			here = Boarding.room_at(s.player.global_position)
+			goal = Boarding.room_at(Vector3(wps[-1].x, p0.y, wps[-1].z))
+			for d9 in s.board_doors:
+				var dc9: Vector3 = d9["center"]
+				if Vector2(dc9.x - wps[1].x, dc9.z - wps[1].z).length() < 90.0 and absf(float(d9["base"]) - Boarding.deck_y(p0)) < 8.0:
+					var info9 := {}
+					for kk9 in d9: if not (d9[kk9] is Object) and not (d9[kk9] is Array and str(kk9) != "rooms"): info9[kk9] = d9[kk9]
+					print("WALKPTS door ", info9, " keys ", d9.keys())
+			for rk9 in Boarding.ROOMS:
+				if str(rk9).begins_with("c7_p"): print("WALKPTS piece ", rk9, " ", Boarding.ROOMS[rk9]["r"])
+			for bx9: Array in s.surf_boxes:
+				var bb9: AABB = bx9[1]
+				if bb9.position.y > p0.y + 20.0 or bb9.end.y < p0.y: continue
+				if bb9.end.x < -230.0 or bb9.position.x > -100.0 or bb9.end.z < -480.0 or bb9.position.z > -350.0: continue
+				print("WALKPTS box x %.0f..%.0f z %.0f..%.0f y %.0f..%.0f" % [bb9.position.x, bb9.end.x, bb9.position.z, bb9.end.z, bb9.position.y, bb9.end.y])
+			for sg9: Array in s.board_segs:
+				var xf9: Transform3D = (sg9[0] as Node3D).global_transform
+				var a9w: Vector3 = xf9 * Vector3(sg9[1].x, 0, sg9[1].y)
+				var b9w: Vector3 = xf9 * Vector3(sg9[2].x, 0, sg9[2].y)
+				if minf(a9w.distance_to(Vector3(-148, a9w.y, -448)), b9w.distance_to(Vector3(-148, b9w.y, -448))) < 160.0: print("WALKPTS seg %s -> %s y %s..%s (holder at %s)" % [str(a9w.round()), str(b9w.round()), str(sg9[3]), str(sg9[4]), str(xf9.origin.round())])
+			print("WALKPTS segs total ", s.board_segs.size(), " sample ", str(s.board_segs[0]).left(200) if not s.board_segs.is_empty() else "")
+			for a9 in [[wps[0], wps[1]], [wps[1], wps[2]]]:
+				var f9 := Vector3(a9[0].x, p0.y + 3.0, a9[0].z)
+				var t9 := Vector3(a9[1].x, p0.y + 3.0, a9[1].z)
+				var h9: Array = s.board_wall_hit(f9, t9)
+				print("WALKPTS ray %s -> %s: t %.2f normal %s at %s" % [str(f9), str(t9), float(h9[0]), str(h9[1]), str(f9.lerp(t9, float(h9[0])).round())])
+			await _wait(0.5)
 		print("WALKNEW %s: from %s (%s) to %s, %d pieces, %d waypoints" % [what, here, str(Boarding.ROOMS.get(here, {}).get("label", "")), goal, chain.size(), wps.size()])
 		var seen: Array = []
 		var dark := 0
@@ -10259,6 +10293,8 @@ func _run() -> void:
 				if still >= 12 or Time.get_ticks_msec() - t0 > 400000: stuck = true; break
 			if stuck:
 				print("WALKNEW stuck at waypoint %d of %d, pos %s room %s" % [wi, wps.size(), str(s.player.global_position.round()), Boarding.room_at(s.player.global_position)])
+				var pp9: Vector3 = s.player.global_position
+				print("WALKNEW stuck detail: vel %s yaw %.2f form %s ground %s on_foot %s fleet_mech %s room4 '%s' inside %s keep_in %s mech_ok %s" % [str(s.vel), s.yaw, GS.form, s.ground_mode, s.on_foot, s.fleet_mech(), Boarding.room_at(pp9, 4.0), Boarding.inside(pp9), str(Boarding.keep_in(pp9, 6.0).round()), str(s._mech_ok.round())])
 				await _capture("walknew_stuck")
 				break
 			if wi == wps.size() / 2: await _capture("walknew_%s_mid" % what)

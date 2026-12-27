@@ -8256,6 +8256,10 @@ func _fleet_mech_bounds(dt: float) -> void:
 	_mech_said = maxf(0.0, _mech_said - dt)
 	if escape_pilot or not fleet_mech(): return
 	var k := Boarding.room_at(player.global_position, 4.0)
+	# v13.589 (owner: "I'm soft-block stuck with the mech, can't move"): within 4 m of a piece's edge no piece of THIS deck
+	# holds the padded point, and room_at then hands back a piece of another deck over the same spot. Where that was a
+	# pilot way two decks up, the mech was pushed back every frame at the hall joint under it. Only this deck counts.
+	if k != "" and Boarding.STACKED and absf(minf(float(Boarding.ROOMS[k]["y"][0]), float(Boarding.ROOMS[k]["y"][1])) - Boarding.deck_y(player.global_position)) > 1.0: k = ""
 	if k != "" and bool(Boarding.ROOMS[k].get("pilot", false)):
 		if _mech_ok != Vector3.ZERO: player.global_position = Vector3(_mech_ok.x, player.global_position.y, _mech_ok.z)
 		vel = Vector3(0, vel.y, 0)
