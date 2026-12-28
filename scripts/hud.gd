@@ -3761,7 +3761,14 @@ func _map_icons(mr: Rect2, to_map: Callable, deck: String, fl: Dictionary) -> vo
 			var rk := Boarding.room_at(at)
 			if rk == "" or not on_deck.call(rk) or not seen.has(rk): continue
 			_map_icon("pad", to_map.call(at.x, at.z), ShipInterior.KEY_COL[int(d["key"])], 6.0)
-	if bool(Boarding.INFO.get("station", false)):   # SERVICE TERMINALS (a station's shops, medical, missions ...): one per service, its biggest room
+	if Boarding.INFO.has("cards"):   # (a station of the tabletop's rooms: its signs; a ship has none)
+		for sp in space.station_spots:
+			var rs := str(sp.get("room", ""))
+			if rs == "" or not on_deck.call(rs) or not seen.has(rs): continue
+			var qs: Vector2 = mid.call(rs)
+			_map_icon("terminal", qs, CYAN_HI, 7.0)
+			_text(qs + Vector2(10, 4), str(sp["label"]), 9, Color(CYAN_HI, 0.9))
+	elif bool(Boarding.INFO.get("station", false)):   # SERVICE TERMINALS (a station's shops, medical, missions ...): one per service, its biggest room
 		var best := {}
 		for k in Boarding.ROOMS:
 			if not seen.has(k) or not on_deck.call(k): continue

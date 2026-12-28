@@ -32,6 +32,13 @@ func run(test: Node, kind: String) -> void:
 	main.start_game()
 	await t._until(func(): return main.state == "flight", 10.0)
 	await t._wait(1.0)
+	var pid := OS.get_environment("HL_PLAYID")
+	if pid.begins_with("station_"):
+		await station_visit(pid.trim_prefix("station_").capitalize(), kind)
+		return
+	if pid.begins_with("facility_"):
+		await facility(pid, kind)
+		return
 	# ---- the mission board (a Unity station lists its rival's big ships)
 	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
 	var foe := str(FleetCatalog.get_entry(sid)["faction"])
@@ -89,6 +96,9 @@ func run(test: Node, kind: String) -> void:
 	if kind == "tour":
 		await tour()
 		return
+	await inside(kind)
+
+func inside(kind: String) -> void:
 	var F: Dictionary = Boarding.INFO["fleet"]
 	var b: Dictionary = s.board
 	t._check("%s: you come aboard in the mech, in the launch lock" % kind, GS.form == "mech" and not s.escape_pilot and room() == "sbay", room())
@@ -97,7 +107,7 @@ func run(test: Node, kind: String) -> void:
 	var hang := "sbay"
 	for d in Boarding.ROOMS["sbay"]["cdoors"]: if float(d[4]) > 10.0: hang = str(d[5])   # (a mech-size door: into the hangar)
 	var ok := true
-	ok = await walk_to(CardRooms.spot(hang), 1.0, 5.0)
+	if hang != "sbay": ok = await walk_to(CardRooms.spot(hang), 1.0, 5.0)
 	t._check("%s: the mech walks from the launch lock into the hangar" % kind, ok and room() == hang, "%s %s" % [room(), stuck_at])
 	await shot("%s_4_hangar" % kind)
 	var kept := true
@@ -130,6 +140,12 @@ func run(test: Node, kind: String) -> void:
 			return
 	t._check("%s: every card taken from its guard on foot (%d)" % [kind, need], range(1, need + 1).all(func(k): return s._fleet_has(k)) and stuck_at == "", stuck_at)
 	if stuck_at != "": return
+	if bool(Boarding.INFO.get("facility", false)):   # (one run a facility: the other two jobs' rooms are walked to as well)
+		for q in F["targets"]:
+			if str(q) == kind: continue
+			var oat: Array = F["targets"][q]["at"]
+			var there: bool = await go(Vector3(float(oat[0]), float(oat[1]) + 6.0, float(oat[2])), 26.0 if str(q) == "sabotage" else 14.0)
+			t._check("%s: the way to the %s job's room is open too" % [kind, q], there, stuck_at)
 	var tgt: Vector3 = fl["target_at"]
 	ok = await go(tgt, 26.0 if kind == "sabotage" else 14.0)
 	t._check("%s: walked to the %s" % [kind, Boarding.ROOMS[str(F["targets"][kind]["room"])]["label"]], ok, stuck_at)
@@ -508,3 +524,100 @@ func fight(g: Dictionary, k: int, kind: String) -> void:
 		s._destroy_unit(g)
 		await t._wait(0.4)
 	say("%s card in hand: %s" % [ShipInterior.KEY_NAME[k], s._fleet_has(k)])
+
+## HL_PLAYID=station_<faction> HL_PLAYSHIP=visit: dock, WALK THE STATION, on foot to every service on every floor (ENTER opens its page, BACK TO DECK), and back to the ship.
+## =alarm: their lockdown: from the cells to your ship. =tour: a picture of every room
+func station_visit(fac: String, kind: String) -> void:
+	var sys := ""
+	for q in Data.SYSTEMS:
+		if main.card_station(str(q)).ends_with("station_%s.json" % fac.to_lower()) and not SystemBuilder.is_enemy_space(Data.SYSTEMS[q]):
+			sys = str(q)
+			break
+	t._check("%s: %s has a station with the tabletop's rooms" % [kind, fac], sys != "", sys)
+	if sys == "": return
+	if Factions.hostile(fac): Factions.set_neutral(fac)
+	main._load_system(sys, "station")
+	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
+	await t._wait(1.0)
+	main.dock_walk = false
+	main.dock(main.space.station)
+	await t._until(func(): return main.state == "hub" and main.hub.visible, 60.0)
+	t._check("%s: docked at %s" % [kind, main.hub.base.get("name", "")], main.state == "hub" and main.hub.visible, main.state)
+	if kind == "alarm": main._escape_in_space()
+	else: main.walk_station()
+	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
+	s = main.space
+	await t._wait(0.5)
+	t._check("%s: the station inside is made of the tabletop's rooms (%d)" % [kind, CardRooms.placed], CardRooms.placed > 4 and SpaceSystem.card_station(), "")
+	RenderingServer.render_loop_enabled = OS.get_environment("HL_DRAW") != ""
+	if kind == "tour":
+		await tour()
+		return
+	if kind == "alarm":
+		t._check("alarm: you start on foot in the cells, everybody after you", s.escape_pilot and str(Boarding.ROOMS[room()]["label"]) == "DETENTION CELLS" and s.stealth == "alert", "%s %s" % [room(), s.stealth])
+		await shot("alarm_1_cells")
+	else:
+		t._check("visit: aboard in the launch lock, a guest", room() == "sbay" and s.stealth == "neutral", "%s %s" % [room(), s.stealth])
+		await shot("visit_1_lock")
+		main._on_hud("eject")
+		await t._wait(1.0)
+		t._check("visit: every service has its room", s.station_spots.size() == SpaceSystem.CARD_SERVICES.size(), str(s.station_spots.size()))
+		var spots: Array = s.station_spots.duplicate()
+		spots.sort_custom(func(a, b): return (a["pos"] as Vector3).y < (b["pos"] as Vector3).y)
+		for sp in spots:
+			var ok: bool = await go((sp["pos"] as Vector3) + Vector3(0, 6, 0), 5.0)
+			await t._wait(0.2)
+			var pr: String = s.prompt()
+			await shot("visit_%s" % sp["screen"])
+			main._on_hud("spot")
+			await t._wait(0.5)
+			var opened: bool = main.state == "hub" and main.hub.visible
+			await shot("visit_%s_page" % sp["screen"])
+			main.back_to_deck()
+			await t._wait(0.3)
+			t._check("visit: walked to the %s, ENTER opens it, BACK TO DECK" % sp["label"], ok and pr == "spot" and opened and main.state == "flight" and s.stealth == "neutral", "%s prompt %s opened %s %s %s" % [stuck_at, pr, opened, main.state, s.stealth])
+			if not ok: return
+	var ok2: bool = await go(Boarding.START_AT, 6.0, true)
+	await t._until(func(): return main.state in ["hub", "flight"] and not (is_instance_valid(main.space) and main.space.boarding), 60.0)
+	t._check("%s: back to your ship, and out" % kind, (ok2 or not live()) and not main.space.boarding, "%s %s" % [stuck_at, main.state])
+	RenderingServer.render_loop_enabled = true
+	await shot("%s_9_out" % kind)
+	say("walked %d m through %d rooms; helped by the test: %s" % [int(steps_walked), seen_rooms.size(), "never"])
+
+## HL_PLAYID=facility_<faction>_<a|b> HL_PLAYSHIP=rescue|capture|sabotage: from the ground outside a real site of that faction, through the job, and back outside
+func facility(pid: String, kind: String) -> void:
+	var fac := pid.split("_")[1].capitalize()
+	var want := "res://assets/holodeck/%s.json" % pid
+	var sys := ""
+	for q in Data.SYSTEMS:
+		if str(Data.SYSTEMS[q].get("faction", "")) == Factions.rival(fac) and str((Data.SYSTEMS[q].get("planet", {}) as Dictionary).get("id", "")) != "" and Surface.PLANETS.has(str(Data.SYSTEMS[q]["planet"]["id"])):
+			sys = str(q)
+			break
+	t._check("%s: a world where %s holds a facility" % [kind, fac], sys != "", sys)
+	if sys == "": return
+	main._load_system(sys, "station")
+	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
+	var plid := str(Data.SYSTEMS[sys]["planet"]["id"])
+	var site: Dictionary = {}
+	for x in Surface.facility_sites(plid): if main.card_facility_of(fac, x) == want: site = (x as Dictionary).duplicate()
+	if site.is_empty(): site = (Surface.facility_sites(plid)[0] as Dictionary).duplicate()
+	var n := 0
+	var name0 := str(site["name"])
+	while main.card_facility_of(fac, site) != want or ["sabotage", "capture", "rescue"][absi(hash("mission:%s:%s" % [str(site.get("planet", "")), str(site["name"])])) % 3] != kind:
+		n += 1
+		site["name"] = "%s %d" % [name0, n]   # (a site always has the same facility and job: another name to get the ones asked for)
+	say("%s on %s (%s)%s" % [site["name"], plid, sys, "" if n == 0 else ", renamed for the test"])
+	main._load_surface(plid, int(site["tile"]))
+	await t._until(func(): return main.state == "flight" and main.space.surface_mode, 60.0)
+	await t._wait(1.0)
+	main.enter_facility(site)
+	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
+	s = main.space
+	await t._wait(0.5)
+	t._check("%s: inside is made of the tabletop's rooms (%d), %s's people hold it" % [kind, CardRooms.placed, fac], CardRooms.placed > 4 and str(main.board_from.get("faction", "")) == fac and str(main.board_from.get("kind", "")) == kind, str(main.board_from.get("kind", "")))
+	RenderingServer.render_loop_enabled = OS.get_environment("HL_DRAW") != ""
+	if kind == "tour":
+		await tour()
+		return
+	await inside(kind)
+	t._check("%s: back on the ground outside" % kind, main.space.surface_mode, "")

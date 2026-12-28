@@ -2897,7 +2897,10 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 	if OS.get_environment("HL_BTIME") != "": print("BTIME crew %d mechs %d stealth %d" % [_t4 - _t3, _t5 - _t4, Time.get_ticks_msec() - _t5])
 	if kind == "visit":
 		if bool(Boarding.INFO.get("station", false)) and not bool(info.get("alarm", false)):   # v13.527 (owner: "I got in ... there was a failure"; "building these stations"): the station's services are signs on the deck you dock on
-			_station_spots(root)
+			if card_station():
+				_card_spots(root)
+				for i in (fl["cards"] as Array).size(): fl["cards"][i] = true   # (a guest's pass: every floor is open to you)
+			else: _station_spots(root)
 			_thin_guards(Data.STATION_VISIT_GUARDS)
 			message.emit("Welcome aboard %s. Walk up to a sign for the BAR, the shops or the MISSION BOARD. Your ship waits in the %s." % [str(info["name"]), str(Boarding.ROOMS["sbay"]["label"])])
 			return
@@ -3395,6 +3398,7 @@ func _out_now() -> bool:
 	if here != "sbay": board["fleet"]["left_bay"] = true
 	var ek := fleet_exit_key()
 	if ek != "sbay": return here == ek and _fleet_may_leave()
+	if card_station() and stealth != "alert" and Vector2(player.global_position.x - Boarding.START_AT.x, player.global_position.z - Boarding.START_AT.z).length() > 9.0: return false   # (a guest walks through the launch lock on his way round: only the spot by your ship takes you out)
 	return here == "sbay" and bool(board["fleet"].get("left_bay", false)) and _fleet_may_leave()
 
 func _fleet_may_leave() -> bool:
@@ -4843,6 +4847,49 @@ func _thin_guards(n: int) -> void:
 const STATION_SPOTS := [["lounge", "BAR"], ["missions", "MISSION BOARD"], ["equipment", "EQUIPMENT"], ["ships", "SHIP DEALER"], ["repair", "MEDICAL BAY"], ["command", "COMMAND"], ["supplies", "SUPPLIES"], ["mechs", "MECH DEALER"]]
 const SPOT_R := 34.0
 var station_spots: Array = []   # {screen, label, pos, node}
+## a station of the tabletop's rooms: each service is in the room that is made for it: stand in it and ENTER comes up
+const CARD_SERVICES := {"MESS HALL": ["lounge", "BAR"], "BARRACKS": ["board", "MISSION BOARD"], "ARMORY": ["equipment", "WEAPONS"], "VEHICLE BAY": ["ships", "SHIP DEALER"], "MEDBAY": ["repair", "MEDICAL BAY"],
+	"COMMAND CENTER": ["faction", "COMMAND"], "CARGO HOLD": ["supplies", "SUPPLIES"], "MECH WORKSHOP": ["mechs", "MECH DEALER"], "OFFICERS QUARTERS": ["ship", "MY QUARTERS"]}
+static func card_station() -> bool: return str(Boarding.INFO.get("setmap", "")).begins_with("station/")
+func _card_spots(root: Node3D) -> void:
+	station_spots = []
+	for k in Boarding.ROOMS:
+		var R: Dictionary = Boarding.ROOMS[k]
+		var sv: Array = CARD_SERVICES.get(str(R.get("label", "")), [])
+		if sv.is_empty(): continue
+		var at := CardRooms.spot(str(k))
+		at.y = float(R["y"][0])
+		var lb := Label3D.new()
+		lb.name = "Spot_%s" % str(sv[0])
+		lb.text = str(sv[1])
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.font_size = 64
+		lb.pixel_size = 0.03
+		lb.outline_size = 14
+		lb.modulate = Color(0.55, 1.0, 0.7)
+		var deck = _deck_nodes.get(Boarding.deck_name(at.y), root)   # (its own floor's: only the floor you are on is drawn)
+		(deck as Node3D).add_child(lb)
+		lb.global_position = at + Vector3(0, 7.2, 0)
+		station_spots.append({"screen": str(sv[0]), "label": str(sv[1]), "pos": at, "node": lb, "sign": lb, "ring": null, "room": str(k)})
+
+## the alarm on a station of the tabletop's rooms: they had you locked up: you start on foot in the cells, floors away from your ship
+func wake_in_cells() -> void:
+	var cell := ""
+	for k in Boarding.ROOMS: if str(Boarding.ROOMS[k].get("label", "")) == "DETENTION CELLS": cell = str(k)
+	if cell == "" or not board.has("fleet"): return
+	var cs: Array = board["fleet"]["cards"]
+	for i in cs.size(): cs[i] = true   # (the lockdown is after you, not a card hunt)
+	if fleet_mech() and not escape_pilot and is_instance_valid(model) and not is_instance_valid(parked) and PilotRig.ready(): _fleet_eject()
+	board["fleet"]["left_bay"] = true
+	var at := CardRooms.spot(cell)
+	player.global_position = Vector3(at.x, float(Boarding.ROOMS[cell]["y"][0]) + 6.0, at.z)
+	vel = Vector3.ZERO
+	_ensure_deck(float(Boarding.ROOMS[cell]["y"][0]))
+	_fleet_show_deck(true)
+	_deck_guards_sync(true)
+	_stream_update(0.0, true)
+	_update_camera(1.0, true)
+
 func _station_spots(root: Node3D) -> void:
 	station_spots = []
 	var rooms: Array = []
@@ -4914,6 +4961,11 @@ const STATION_ROOM_SCREENS := [["Main Hub", "hub", "MAIN HUB"], ["Concourse", "h
 	["Weapons", "equipment", "WEAPONS"], ["Supplies", "supplies", "SUPPLIES"], ["Market", "supplies", "MARKET"], ["Lounge", "lounge", "PILOTS' LOUNGE"],
 	["Shipyard", "ships", "SHIPYARD"], ["Command", "faction", "COMMAND"], ["Quarters", "ship", "MY QUARTERS"]]
 func spot_near() -> Dictionary:
+	if boarding and Boarding.INFO.has("cards"):   # a place of the tabletop's rooms: its services, on a station you visit only (an enemy ship's command center offered ENTER COMMAND)
+		if not card_station() or stealth == "alert" or not is_instance_valid(player) or station_spots.is_empty(): return {}
+		var rc := Boarding.room_at(player.global_position)
+		for sp in station_spots: if str(sp["room"]) == rc: return {"screen": sp["screen"], "label": "ENTER %s" % sp["label"], "pos": player.global_position}
+		return {}
 	if boarding and bool(Boarding.INFO.get("station", false)) and stealth != "alert" and is_instance_valid(player):
 		var rk := Boarding.room_at(player.global_position)
 		if rk != "" and bool(Boarding.ROOMS[rk].get("conn", false)): rk = str(Boarding.ROOMS[rk].get("door_to", ""))   # (at its doorway counts: a mech can't go into a pilot room)

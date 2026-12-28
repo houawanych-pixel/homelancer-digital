@@ -1851,6 +1851,7 @@ func _flag(n: String) -> bool:
 
 func _run() -> void:
 	seed(1234)   # Nov 2 (owner): a fixed seed for the whole route test
+	main.card_places = _flag("HL_PLAYSHIP")   # the older tests walk the older station and facility decks; the tabletop's are played by scripts/play_ship.gd
 	main.dock_walk = _flag("HL_DOCKWALK")   # v13.176: the older route tests dock straight into the 360 hub
 	main.hub.dock_bay = _flag("HL_DOCKBAY")   # v13.187
 	main.hud.cl_open = true   # (v8.0: the windows start folded; the checks read them open)
@@ -6207,7 +6208,14 @@ func _run() -> void:
 		var offs: Array = BoardingJobs.offers("malachar", "Imperium")
 		var off_v: Array = BoardingJobs.offers("veranthos", "Unity")
 		var offs_u: Array = BoardingJobs.offers("synthari_capital", "Solarion")
-		_check("v13.608: a station whose rival has no ship of the tabletop's rooms yet offers no boarding job (Imperium station: Unity ships; Solarion station: Orion ships)", offs.is_empty() and offs_u.is_empty(), "%s | %s" % [str(offs.map(func(o): return o["id"])), str(offs_u.map(func(o): return o["id"]))])
+		_check("every station whose rival has ships offers them: the capital ship, the destroyer and the cruiser, built of the tabletop's rooms", offs.size() >= 3 and offs_u.size() >= 3 and offs.all(func(o): return str(o["id"]).begins_with("unity_")), "%d | %d" % [offs.size(), offs_u.size()])
+		var no_places: Array = []   # one station and two facilities for each faction, of the tabletop's rooms: every deck is there, whole, with its three targets
+		for fp in Factions.majors():
+			for w in ["station_%s", "facility_%s_a", "facility_%s_b"]:
+				var pp: String = "res://assets/holodeck/%s.json" % (w % str(fp).to_lower())
+				var LL: Dictionary = Boarding.fleet_layout(pp) if FileAccess.file_exists(pp) else {}
+				if LL.is_empty() or str((LL["info"] as Dictionary).get("cards", "")) == "" or ((LL["info"]["fleet"] as Dictionary)["targets"] as Dictionary).size() != 3: no_places.append(pp.get_file())
+		_check("every faction has its station and two facilities of the tabletop's rooms", no_places.is_empty(), str(no_places))
 		_check("v13.608: a Unity station offers the Imperium ships that are built of the tabletop's rooms, every job ready, with fighters and pay", off_v.size() >= 3 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium" and BoardingJobs.finished(str(o["id"])) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 8 and int(o["pay"]) > 0), str(off_v.map(func(o): return [o["id"], o["kind"]])))
 		var pts0: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [])
 		var pts1: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [{"center": Vector3(30000, 0, 0), "radius": 4000.0}])

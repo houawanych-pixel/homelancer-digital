@@ -1931,7 +1931,18 @@ func _on_walk_requested(id: String) -> void:
 ## invading this station to capture or rescue ... make everything universal"): the station's own deck plan
 ## (tools/trace/station_to_board.py -> assets/stations_board/<model>.json), played in the boarding engine like a fleet
 ## ship. "" = no plan for this station yet.
+## the tabletop's own station for the faction that owns the place: one for each faction, the same rooms as its ships, arranged another way
+static var card_places := true   # (the older station and facility tests turn it off: they are about the older decks)
+static func card_station(sys_id: String) -> String:
+	if not card_places: return ""
+	var S: Dictionary = Data.SYSTEMS.get(sys_id, {})
+	var st = S.get("station", {})
+	if not st is Dictionary or str((st as Dictionary).get("kind", "station")) != "station": return ""
+	var p := "res://assets/holodeck/station_%s.json" % str(Factions.owner_of(st, S)).to_lower()
+	return p if FileAccess.file_exists(p) else ""
+
 static func station_board_path(sys_id: String) -> String:
+	if card_station(sys_id) != "": return card_station(sys_id)
 	var m := str((Data.RETOPO_STATIONS.get(sys_id, {}) as Dictionary).get("*", ""))
 	if m == "": m = str((Data.STATION3D.get(sys_id, {}) as Dictionary).get("*", ""))   # v13.236: the capitals on STATION3D models (Senate Station, Aurelion Citadel)
 	var sp := str(Data.STATION_SHIP_DECK.get(m, ""))   # v13.219: a station built with the ship tools (the same deck as a fleet ship)
@@ -1945,7 +1956,7 @@ var alarm_on_deck := true   # (the older breakout tests turn it off)
 static func station_v2_deck(sys_id: String) -> String:
 	if not Data.STATION_V2_HOSTILE: return ""
 	var p := station_board_path(sys_id)
-	return p if p != "" and p in Data.STATION_SHIP_DECK.values() else ""
+	return p if p != "" and (p in Data.STATION_SHIP_DECK.values() or p == card_station(sys_id)) else ""
 
 func board_station(kind: String, job := {}, opts := {}) -> void:
 	if not is_instance_valid(space) or state == "boarding": return
@@ -1990,6 +2001,7 @@ func board_station(kind: String, job := {}, opts := {}) -> void:
 	if Data.FLEET_MECH:
 		Packs.request("mechs")
 		await Packs.wait("mechs", 60.0)
+	await _card_rooms_in(L, nm)
 	var _bt1 := Time.get_ticks_msec()
 	hub.release_room()   # v13.528: the hub's 360 picture and loop let go while you walk the deck (phone memory)
 	Boarding.use(L)
@@ -2006,6 +2018,7 @@ func board_station(kind: String, job := {}, opts := {}) -> void:
 	space.escape_pilot = not (Data.FLEET_MECH and Packs.is_ready("mechs"))
 	var _bt2 := Time.get_ticks_msec()
 	space.setup_boarding({"sys": board_from["sys"], "faction": fac, "name": nm, "escape": true, "mission": kind, "ship_id": ""})
+	if bool(opts.get("alarm", false)) and Boarding.INFO.has("cards"): space.wake_in_cells()
 	if bool(opts.get("alarm", false)): space.set_stealth("alert", "a price on your head")   # v13.237: the lockdown: every guard after you
 	if OS.get_environment("HL_BTIME") != "": print("BTIME setup %d" % (Time.get_ticks_msec() - _bt2))
 	_connect_space()
@@ -2907,15 +2920,28 @@ func facility_deck(site: Dictionary) -> String:
 		var ta: Array = Data.TOWER_DECKS
 		return "" if ta.is_empty() else str(ta[absi(hash("%s:%d:%d" % [str(site.get("planet", "")), int(site.get("tile", 0)), int(site.get("index", 0))])) % ta.size()])
 	if not facility_decks_on: return ""
+	var cd := card_facility(site)
+	if cd != "": return cd
 	var arr: Array = Data.FACILITY_DECKS.get(clampi(int(site.get("difficulty", 1)), 1, 5), [])
 	if arr.is_empty(): return ""
 	return str(arr[absi(hash("%s:%s" % [str(site.get("planet", "")), str(site.get("name", ""))])) % arr.size()])   # (v13.242: in the facilities pack; it's fetched on the way in)
 
+## who holds a facility: the rival of the system's faction (their soldiers are inside)
+func facility_side() -> String:
+	var fac := str(Data.SYSTEMS.get(space.sys_id if is_instance_valid(space) else GS.system_id, {}).get("faction", "Enemy"))
+	if Factions.rival(fac) != "": fac = Factions.rival(fac)
+	return fac if Factions.has(fac) else "Savagers"
+
+## two facilities for each faction, mixes of the tabletop's main rooms: the site always has the same one of its holder's two
+static func card_facility_of(fac: String, site: Dictionary) -> String:
+	var p := "res://assets/holodeck/facility_%s_%s.json" % [fac.to_lower(), "ab"[absi(hash("%s:%s" % [str(site.get("planet", "")), str(site.get("name", ""))])) % 2]]
+	return p if FileAccess.file_exists(p) else ""
+
+func card_facility(site: Dictionary) -> String: return "" if not card_places or bool(site.get("tower", false)) else card_facility_of(facility_side(), site)
+
 func _enter_facility_deck(site: Dictionary, path: String) -> void:
 	state = "boarding"
-	var fac := str(Data.SYSTEMS.get(space.sys_id, {}).get("faction", "Enemy"))
-	if Factions.rival(fac) != "": fac = Factions.rival(fac)
-	if not Factions.has(fac): fac = "Savagers"
+	var fac := facility_side()
 	var nm := str(site["name"])
 	# v13.314 (owner: "when I went inside, the screen is black"): everything it needs comes down together BEFORE the
 	# screen goes dark, with the progress showing, instead of one after another behind a black screen
@@ -2933,6 +2959,7 @@ func _enter_facility_deck(site: Dictionary, path: String) -> void:
 	await _door_in(out_at["focus"])
 	var got := await _wait_packs_shown(need, nm, Data.FACILITY_LOAD_WAIT)
 	var fpk := "towers" if bool(site.get("tower", false)) else "facilities_l%d" % clampi(int(site.get("difficulty", 1)), 1, 5)
+	if card_facility(site) != "": fpk = "tabletop_imperium"
 	var L := Boarding.fleet_layout(path) if Packs.is_ready(fpk) and FileAccess.file_exists(path) else {}
 	if L.is_empty() or not got:   # (it didn't come down: back to the world, never a stuck black screen)
 		await _back_outside(out_at)
@@ -2948,6 +2975,7 @@ func _enter_facility_deck(site: Dictionary, path: String) -> void:
 	if bool(site.get("tower", false)): board_from["tower"] = true
 	Sfx.play("whoosh", -2.0, 0.7)
 	GS.form = "mech"
+	CardRooms.reset()
 	Boarding.use(L)
 	Boarding.INFO["name"] = nm
 	var dm := {}
@@ -2973,6 +3001,9 @@ func _enter_facility_deck(site: Dictionary, path: String) -> void:
 func facility_packs(site: Dictionary, fac := "") -> Array:
 	var out: Array = ["towers" if bool(site.get("tower", false)) else "facilities_l%d" % clampi(int(site.get("difficulty", 1)), 1, 5), PilotRig.PACK, "crowd3d_orion" if fac.to_lower().begins_with("orion") else "crowd3d"]
 	if Data.FLEET_MECH: out.append("mechs")
+	if card_facility(site) != "":
+		out[0] = "tabletop_imperium"
+		out.append("props_tripo")
 	return out
 
 ## Waits for packs with "LOADING 45%" under the caption. False if the first (the must-have) didn't come in time.
@@ -3202,6 +3233,19 @@ func fleet_deck_ready(id: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.READ)
 	return f != null and f.get_as_text().contains("\"board\":")
 
+## v13.597: a place made of the tabletop's finished rooms (a ship, a station or a facility): they are all in before you step inside
+func _card_rooms_in(L: Dictionary, nm: String) -> void:
+	var pk := str((L.get("info", {}) as Dictionary).get("cards", ""))
+	if pk == "": return
+	CardRooms.reset()
+	Packs.request(pk)
+	Packs.request("props_tripo")   # (the door devices)
+	var cw := 0.0
+	while not Packs.is_ready(pk) and Packs.state.get(pk, "") == "loading" and cw < 120.0:
+		fx.sub = "%s  ·  LOADING THE ROOMS  %d%%" % [nm.to_upper(), int(Packs.progress(pk) * 100.0)]
+		await get_tree().process_frame
+		cw += get_process_delta_time()
+
 func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	if not is_instance_valid(space) or state == "boarding": return
 	var e := FleetCatalog.get_entry(id)
@@ -3258,15 +3302,7 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 			fx.sub = "%s  ·  BUILDING THE MAIN DECK  %d / 46" % [nm.to_upper(), Imp2Rooms.warmed]
 			await get_tree().process_frame
 			wt += get_process_delta_time()
-	var cards_pk := str((L.get("info", {}) as Dictionary).get("cards", ""))
-	if cards_pk != "":   # v13.597: a ship of the tabletop's finished rooms: they are all in before you step aboard
-		CardRooms.reset()
-		Packs.request(cards_pk)
-		var cw := 0.0
-		while not Packs.is_ready(cards_pk) and Packs.state.get(cards_pk, "") == "loading" and cw < 120.0:
-			fx.sub = "%s  ·  LOADING THE ROOMS  %d%%" % [nm.to_upper(), int(Packs.progress(cards_pk) * 100.0)]
-			await get_tree().process_frame
-			cw += get_process_delta_time()
+	await _card_rooms_in(L, nm)
 	bt.call("main deck rooms")
 	fx.sub = "%s  ·  BUILDING THE DECKS..." % nm.to_upper()
 	await get_tree().process_frame

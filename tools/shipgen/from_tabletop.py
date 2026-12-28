@@ -81,6 +81,7 @@ def add(k, piece, floor, ox, oy, r, tile, outline, furniture, doors, plugs, labe
         for j in range(int(bx[1]), int(bx[3]) + 1):
             p = box(i + .1, j + .1, i + .9, j + .9)
             if clear.contains(p) and all(g.distance(p) > .45 for g in F) and all(abs(d[1] / SQ - (i + .5 if d[0] == 'x' else j + .5)) > 1.6 or abs((d[2] + d[3]) / 2 / SQ - (j + .5 if d[0] == 'x' else i + .5)) > 1.8 for d in cd): free.append((i + .5, j + .5))
+    if not free and tile: free = [((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)]      # (a hall tile, all doorway: its middle)
     if not free: raise SystemExit('nowhere to stand in ' + k)
     free.sort(key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2); mid_of[k] = c
     rooms[k] = dict(r=[round(v * SQ, 2) for v in (bx[0], bx[2], bx[1], bx[3])], y=[floor * DECK_GAP] * 2, axis='x' if hs[0] >= hs[1] else 'z', h=h * SQ, label=label, guards=guards, hex=False, shape='poly', kind=kind,
@@ -163,7 +164,7 @@ real = {k for k, r in rooms.items() if r['kind'] != 'lift' and not r.get('flow_l
 sb = rooms['sbay']; sr = next(r for r in R if r['kind'] == 'start'); t = turner(sr['r'], 24, 16)(4.5, 8); start = [round((t[0] + sr['x']) * SQ, 1), 0.0, round((t[1] + sr['y']) * SQ, 1)]
 names = sorted([[f * DECK_GAP, 'FLOOR %d' % (f + 1)] for f in range(nf)], reverse=True)
 board = dict(scale=1.0, ax=0.0, cy=0.0, src_w=max(r[1] for r in xs) - min(r[0] for r in xs), src_h=max(r[3] for r in xs) - min(r[2] for r in xs), rooms=rooms, start=start, exit_x=1e6, entry_x=-1e6, core=T['sabotage']['at'], boss=T['sabotage']['at'], seal=['none'] * 2, escape=['none'] * 2, route_in=[], route_out=[],
-    info=dict(kind='fleet', look=SHIP.split('_')[0], blocked=[], setmap=NAME, station=True, cards=FOLDER, door_open_at=20.0, stream_steps=1, deck_names=names),
+    info=dict(kind='fleet', look=NAME.split('/')[1].split('-')[0] if '/' in NAME else 'imperium', **({'facility': True} if NAME.startswith('facility/') else {}), blocked=[], setmap=NAME, station=True, cards=FOLDER, door_open_at=20.0, stream_steps=1, deck_names=names),
     fleet=dict(locks=locks, cards=cards, targets=T, entry='sbay', levels={k: v for k, v in level.items() if k in real}, exit=dict(room='sbay', at=start), elev=elev, decks={'floor%d' % (f + 1): f * DECK_GAP for f in range(nf)}))
 live = os.path.join(ROOT, 'assets/holodeck', SHIP + '.json'); doc = json.load(open(live)) if os.path.exists(live) else {}; doc.pop('board', None); doc.setdefault('objectives', {})
 for q, v in T.items(): doc['objectives'][q] = dict(deck='main', room=rooms[v['room']]['label'], at=[0, 0], need=v['key'])
