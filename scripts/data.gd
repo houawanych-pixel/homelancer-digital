@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.625"
+const VERSION := "v13.626"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],

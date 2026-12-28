@@ -10300,7 +10300,7 @@ func _detour(goal: Vector3) -> Vector3:
 		if near.distance_to(c) >= r or c.distance_to(goal) < r or p.distance_to(c) < r * 0.9: continue
 		var side := near - c
 		if side.length() < 1.0: side = dir.cross(Vector3.UP)
-		return c + side.normalized() * r * 1.15 + dir * r * 0.8   # (beside it AND on past it: with the goal well round the back, the point beside it was a dead end, and the ship hung there for good)
+		return c + side.normalized() * r * 1.15 + dir * r * 0.8 * clampf(near.distance_to(c) / r * 2.0 - 1.0, 0.0, 1.0)   # (beside it, and once you are out there on past it: with the goal well round the back, the point beside it was a dead end, and the ship hung there for good)
 	return goal
 
 func _in_fire_cone(tv) -> bool:   # (untyped: a target freed this frame is just "no", not a script error)
