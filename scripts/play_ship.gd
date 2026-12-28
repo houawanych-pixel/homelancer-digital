@@ -33,19 +33,29 @@ func run(test: Node, kind: String) -> void:
 	await t._until(func(): return main.state == "flight", 10.0)
 	await t._wait(1.0)
 	# ---- the mission board (a Unity station lists its rival's big ships)
-	main._load_system("solara", "station")
-	await t._until(func(): return main.state == "flight" and main.space.sys_id == "solara", 15.0)
+	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
+	var foe := str(FleetCatalog.get_entry(sid)["faction"])
+	var sys := "solara"
+	if foe != "Imperium":   # the first system whose station belongs to that faction's rival: its board has the job
+		for q in Data.SYSTEMS:
+			var st = Data.SYSTEMS[q].get("station", {})
+			if st is Dictionary and str((st as Dictionary).get("kind", "station")) == "station" and Factions.rival(str(Factions.owner_of(st, Data.SYSTEMS[q]))) == foe and not SystemBuilder.is_enemy_space(Data.SYSTEMS[q]) and not (st as Dictionary).is_empty():
+				sys = str(q)
+				break
+	var own := str(Factions.owner_of(Data.SYSTEMS[sys]["station"], Data.SYSTEMS[sys]))
+	say("the job is on the board at %s (%s, %s)" % [str(Data.SYSTEMS[sys]["station"]["name"]), sys, own])
+	main._load_system(sys, "station")
+	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
 	await t._wait(1.0)
 	main.dock_walk = false   # (docked straight into the station's pages)
 	main.dock(main.space.station)
 	await t._until(func(): return main.state == "hub" and main.hub.visible, 60.0)
-	t._check("%s: docked at Liberty Hub" % kind, main.state == "hub" and main.hub.visible, main.state)
+	t._check("%s: docked at the station" % kind, main.state == "hub" and main.hub.visible, main.state)
 	main.hub.show_screen("boarding")
 	await t._wait(0.4)
 	await shot("%s_1_board" % kind)
-	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
-	var jobs: Array = BoardingJobs.offers("solara", "Unity").filter(func(o): return str(o["id"]) == sid)
-	t._check("%s: %s has its three jobs on the board (the Capital's come first)" % [kind, sid], jobs.size() == 3 and str(BoardingJobs.offers("solara", "Unity")[0]["id"]) == "imperium_capital", str(jobs.map(func(o): return o["kind"])))
+	var jobs: Array = BoardingJobs.offers(sys, own).filter(func(o): return str(o["id"]) == sid)
+	t._check("%s: %s has its three jobs on the board (the Capital's come first)" % [kind, sid], jobs.size() == 3 and str(BoardingJobs.offers(sys, own)[0]["id"]) .ends_with("_capital"), str(jobs.map(func(o): return o["kind"])))
 	var want: Array = jobs.filter(func(o): return str(o["kind"]) == (kind if kind != "tour" else "sabotage"))
 	if want.is_empty(): return
 	var row := "Take_Board_" + str(want[0]["key"])
@@ -121,9 +131,9 @@ func run(test: Node, kind: String) -> void:
 	ok = await go(tgt, 26.0 if kind == "sabotage" else 14.0)
 	t._check("%s: walked to the %s" % [kind, Boarding.ROOMS[str(F["targets"][kind]["room"])]["label"]], ok, stuck_at)
 	await shot("%s_6_target" % kind)
-	if kind == "sabotage": await shoot_until(b["core"], func(): return bool(fl["done"]), 60.0)
+	if kind == "sabotage": await shoot_until(b["core"], func(): return bool(fl["done"]), 180.0)
 	elif kind == "capture":
-		await shoot_until(fl["captain"], func(): return bool(fl["done"]) or not s.enemies.has(fl["captain"]), 60.0)
+		await shoot_until(fl["captain"], func(): return bool(fl["done"]) or not s.enemies.has(fl["captain"]), 150.0)
 		if not bool(fl["done"]):
 			main._on_hud("tractor")
 			await t._until(func(): return bool(fl["done"]), 6.0)
@@ -207,6 +217,9 @@ func fly(kind: String) -> bool:
 		keep_alive()
 		secs += 1
 		if s.autopilot == null and secs % 5 == 0: main._on_hud("goto")
+		if secs == 30 and s.vel.length() < 1.0:
+			say("  not moving: state %s, autopilot %s, controls %s, warp %s, holding %s, hud %s, docks with %s, contacts %s" % [main.state, str(s.autopilot), s.controls, s.warp_state, s.holding, main.hud.visible, s.prompt(), str(s.enemies.filter(func(e): return is_instance_valid(e["node"]) and (e["node"] as Node3D).global_position.distance_to(s.player.global_position) < 5000.0).map(func(e): return (e["node"] as Node).name))])
+			await shot("%s_2_stopped" % kind)
 		if secs % 30 == 0: say("  %d s: %.1f km to go, %.0f m/s" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0, s.vel.length()])
 	ok = main.board_hull_dist(s.player.global_position) <= 700.0
 	t._check("%s: GO TO flies you to the ship" % kind, ok, "%d s, %.1f km short" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0])

@@ -10190,7 +10190,11 @@ func _autopilot_input() -> Array:
 			else:
 				goal = en
 				kind = "waypoint"
+	var straight := goal
 	goal = _detour(goal)   # v11.91: round a (4x) station in the way, not through it
+	if goal != straight:   # v13.609: the point beside the station is on the way, not the destination: launching from Krepost Garrison the autopilot "arrived" there and never went on
+		if player.global_position.distance_to(goal) < 400.0: goal = straight
+		else: ap_via = true
 	_ap_goal = goal
 	var to := goal - player.global_position
 	var local := player.global_basis.inverse() * to.normalized()

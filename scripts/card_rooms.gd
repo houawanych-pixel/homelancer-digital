@@ -57,9 +57,48 @@ static func _show(n: MeshInstance3D, path: String) -> void:
 	var mesh = load(path)
 	if not (mesh is ArrayMesh): return
 	n.mesh = mesh
+	var look := str(Boarding.INFO.get("look", ""))
+	if Data.CARD_LOOKS.has(look) and path.get_file().begins_with("S04"): _own_fighters(n, look)
 	for s in (mesh as ArrayMesh).get_surface_count():
-		n.set_surface_override_material(s, _mat(path.get_base_dir(), (mesh as ArrayMesh).surface_get_name(s)))
+		if Data.CARD_LOOKS.has(look) and (mesh as ArrayMesh).surface_get_name(s) in IMPERIUM_FIGHTERS and n.get_child_count() > 0:
+			n.set_surface_override_material(s, _nothing())
+			continue
+		n.set_surface_override_material(s, _mat(path.get_base_dir(), (mesh as ArrayMesh).surface_get_name(s), "" if path.get_file().begins_with("S27") else str(Boarding.INFO.get("look", ""))))   # (the red card's hall stays red)
 	placed += 1
+
+## v13.609: the hangar card is painted with two Imperium fighters: in another faction's hangar its own Level 2 and 3 stand in their places
+const IMPERIUM_FIGHTERS := ["x19ed77fab1.webp", "x443768dcc3.webp"]
+const FIGHTER_SPOTS := [[-18.0, -14.2, "L2"], [18.0, -14.2, "L3"]]   # m from the card's middle (18.8 m across)
+static func _own_fighters(n: MeshInstance3D, look: String) -> void:
+	for f in FIGHTER_SPOTS:
+		var p := "res://assets/ships/fighters/HL_%s_Fighter_%s.glb" % [look.capitalize(), f[2]]
+		if not ResourceLoader.exists(p): return   # (its pack comes with the escort outside: it is here by the time you board)
+	for f in FIGHTER_SPOTS:
+		var inst: Node3D = (load("res://assets/ships/fighters/HL_%s_Fighter_%s.glb" % [look.capitalize(), f[2]]) as PackedScene).instantiate()
+		var bb := PilotRig._aabb(inst)
+		var k := 18.8 / maxf(0.01, maxf(bb.size.x, bb.size.z))
+		inst.scale = Vector3.ONE * k
+		inst.position = Vector3(float(f[0]) - bb.get_center().x * k, 1.2 - bb.position.y * k, float(f[1]) - bb.get_center().z * k)
+		n.add_child(inst)
+		for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for s in mi.mesh.get_surface_count():
+				var src = mi.mesh.surface_get_material(s)
+				if src is BaseMaterial3D:   # (the rooms have no lamps: it carries its own light, like them)
+					var m := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+					m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					m.albedo_color = Color(0.85, 0.85, 0.85)
+					mi.set_surface_override_material(s, m)
+
+static func _nothing() -> Material:
+	if not _mats.has("none"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+		m.albedo_color = Color(0, 0, 0, 0)
+		_mats["none"] = m
+	return _mats["none"]
 
 static func _on_pack(_name: String) -> void:
 	var still: Array = []
@@ -72,8 +111,23 @@ static func _on_pack(_name: String) -> void:
 static func reset() -> void: _pending = []
 
 ## the picture times the light baked on the corners; "flat" has its colours on the corners as well
-static func _mat(dir: String, pic: String) -> Material:
-	if _mats.has(pic): return _mats[pic]
+static func _mat(dir: String, pic: String, look := "") -> Material:
+	if not Data.CARD_LOOKS.has(look): look = ""
+	var key := pic + "|" + look
+	if _mats.has(key): return _mats[key]
+	if look != "":
+		if _look_shader == null:
+			_look_shader = Shader.new()
+			_look_shader.code = LOOK
+		var sm := ShaderMaterial.new()
+		sm.shader = _look_shader
+		sm.set_shader_parameter("room_light", Data.CARD_ROOM_LIGHT.r)
+		sm.set_shader_parameter("accent", Vector3(Data.CARD_LOOKS[look][0].r, Data.CARD_LOOKS[look][0].g, Data.CARD_LOOKS[look][0].b))
+		sm.set_shader_parameter("metal", Vector3(Data.CARD_LOOKS[look][1].r, Data.CARD_LOOKS[look][1].g, Data.CARD_LOOKS[look][1].b))
+		sm.set_shader_parameter("has_pic", pic != "flat")
+		if pic != "flat": sm.set_shader_parameter("pic", load(dir + "/tex/" + pic))
+		_mats[key] = sm
+		return sm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
@@ -81,8 +135,40 @@ static func _mat(dir: String, pic: String) -> Material:
 	if pic != "flat":
 		m.albedo_texture = load(dir + "/tex/" + pic)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_mats[pic] = m
+	_mats[key] = m
 	return m
+
+## v13.609: the same room in another faction's colours: what is red (stripes, lamps, red light) turns into its colour, the bare metal takes its tone.
+## Orange, yellow, green and the screens stay as they are. No pictures of its own, so it costs no download.
+static var _look_shader: Shader
+const LOOK := """
+shader_type spatial;
+render_mode unshaded;
+uniform sampler2D pic : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_pic = true;
+uniform float room_light = 1.0;
+uniform vec3 accent = vec3(1.0, 0.1, 0.1);
+uniform vec3 metal = vec3(1.0);
+float redness(vec3 c) {
+	float mx = max(c.r, max(c.g, c.b));
+	float d = mx - min(c.r, min(c.g, c.b));
+	return smoothstep(0.45, 0.72, d / max(mx, 0.0001)) * step(mx - 0.0001, c.r) * (1.0 - smoothstep(0.12, 0.34, abs(c.g - c.b) / max(d, 0.0001)));
+}
+void fragment() {
+	vec3 c = COLOR.rgb * room_light;
+	float red = 0.0;
+	if (has_pic) {
+		vec3 t = texture(pic, UV).rgb;
+		red = redness(t);   // (red paint, whatever light is on it)
+		c *= t;
+	}
+	red = max(red, redness(c));   // (and red light)
+	float mx = max(c.r, max(c.g, c.b));
+	float mn = min(c.r, min(c.g, c.b));
+	float sat = (mx - mn) / max(mx, 0.0001);
+	ALBEDO = mix(c * mix(vec3(1.0), metal, 1.0 - smoothstep(0.3, 0.7, sat)), accent * mx * 1.15 + vec3(mn * 0.5), red);
+}
+"""
 
 ## the light strips on a door's frame: green is open to everyone, else the colour of the card it needs
 static func _frame_light(root: Node3D, k: String, d: Array, y: float) -> void:

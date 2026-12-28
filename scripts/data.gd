@@ -28,7 +28,12 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.608"
+const VERSION := "v13.609"
+## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
+## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
+const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
+	"covenant": [Color(0.6, 0.25, 1.0), Color(0.9, 0.82, 1.1)], "solarion": [Color(1.0, 0.68, 0.16), Color(1.3, 1.14, 0.86)], "orion": [Color(0.1, 0.8, 0.38), Color(0.9, 1.12, 0.96)],
+	"savagers": [Color(1.0, 0.36, 0.06), Color(1.18, 0.92, 0.72)], "liberator": [Color(0.1, 0.82, 0.78), Color(1.16, 1.24, 1.22)]}
 const CARD_ROOM_LIGHT := Color(1.8, 1.8, 1.8)   # v13.597: the tabletop rooms' baked light, turned up for a phone screen (1 = as it comes)
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
@@ -3874,7 +3879,7 @@ const DOOR_LANE_PAST := 24.0     # v13.395: a doorway's clear lane runs this far
 const BOARD_MECH_PAD := 5.0    # v13.395 (owner: "I got stuck ... the mech was a little too big"): the mech's own room round it against walls aboard (it used the ship's 8 m: a 16 m hall fit it only dead centre)
 # v13.398 (owner: our ship insides "look like a bunch of cardboard boxes put together ... use Kenney's kit"): ships whose decks
 # are dressed with the Kenney Space Station Kit (CC0, kenney.nl). The deck plan, map, doors, keys and collision stay as they are.
-const KIT_SHIPS := ["unity_capital"]   # v13.597: the Imperium capital is the tabletop's finished rooms now
+const KIT_SHIPS := []   # v13.597: the Imperium capital is the tabletop's finished rooms now
 #const KIT_SHIPS_WAS := ["imperium_capital", "unity_capital"]   # v13.402: + Unity capital (the owner's panel art on its walls)
 const KIT_TILE_MECH := 25.0      # one kit tile in a mech room / hall (m): walls stack in rows of this height
 const KIT_TILE_PILOT := 6.0      # one kit tile in a pilot room (m)
