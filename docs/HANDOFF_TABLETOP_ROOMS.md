@@ -40,6 +40,19 @@ Repo `houawanych-pixel/hova-matrix`, folder `homelancer-tabletop` (v0.54 or newe
 The Imperium Capital Ship runs on the tabletop's pieces, all five floors, all three missions: see v13.597 in `docs/V1.2_BUILD.md`.
 The next Imperium ship is one command (`tools/shipgen/from_tabletop.py`), any missing pieces (`tools/shipgen/tabletop_pieces.gd`) and one play test (`HL_PLAYSHIP`).
 
+## Done (v13.647): everything on the plan of Dec 27 and 28
+For each of the eight factions: the capital ship, the destroyer and the cruiser (Imperium: the frigate too), one space station, two set facilities, one random facility and one random ship.
+- Set ones: `tools/shipgen/from_tabletop.py <tabletop> ship/<f>-<class> | station/<f> | facility/<f>-a|b ...`; their layouts are in the tabletop's `tools/rooms/digital_maps.js`.
+- Random ones: `scripts/card_shuffle.gd` (dealt in the game), rooms from `assets/holodeck/card_library.json` (`tools/shipgen/card_library.py`).
+- Play tests: `HL_PLAYID=<ship id> | station_<f> | facility_<f>_a|b|r | <f>_random` with `HL_PLAYSHIP=rescue|capture|sabotage|visit|alarm|tour`; `HL_FLYONLY=1` flies out only, `HL_BEHIND=1` puts the ship behind the station.
+
+## The random ones (owner, Dec 28 2026), built last, as asked: after every faction has its three ships, station and two set facilities
+- Facilities: three per faction. Two SET ones, the same every time. One RANDOM: the layout is shuffled each time the mission is taken, using ONLY that faction's own rooms.
+- Random ship: one per faction, shuffled each time the mission is taken, rooms from that faction's three ships (capital, destroyer, cruiser). What stays put: the launch lock and hangar where you board, the objective rooms (reactor, bridge, cells), and stairs and lifts that line up between floors.
+- Both: random connectors from the hall tiles (straight hall, T section, crossway, dead end), no more than two hall tiles in a row.
+- Every shuffle is checked before it is used: a clear route from the start to every key card, through every locked door, to the objective and back out. If it fails, shuffle again.
+- Aurora's terminal: one in a room near the entrance, its spot in the level data. Aurora does not know the map when you walk in. At the terminal she plugs in, the map opens, and from then on she can guide you. The check also confirms the terminal can be reached before the first locked door.
+
 ## Not done
 Doorway flicker and the capital ship "ballooning" on arrival are still open. See `docs/MASTER_GAMEPLAY_UPDATE.md` for
 the combat plan.

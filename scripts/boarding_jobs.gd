@@ -72,6 +72,20 @@ static func offers(sys_id: String, owner: String) -> Array:
 				"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [(card_brief(str(e["id"]), kind) if finished(str(e["id"])) else str(KIND_BRIEF[kind])), int(FIGHTERS[cls])]) if kind != ""
 					else "This ship's deck plan has no missions built yet."})
 	out.sort_custom(func(a, b): return int(a["pay"]) > int(b["pay"]))
+	out += random_offers(sys_id, rival)
+	return out
+
+## the rival's RANDOM ship (owner, Dec 28 2026): dealt anew each time you take the job (hub.gd gives the job its "deal"): its own rooms, never the same twice.
+## Outside it is one of their cruisers.
+static func random_offers(sys_id: String, rival: String) -> Array:
+	var out: Array = []
+	var hull := "%s_cruiser" % rival.to_lower()
+	if not finished(hull): return out
+	for kind in ["rescue", "capture", "sabotage"]:
+		out.append({"id": hull, "key": "%s_random_%s" % [rival.to_lower(), kind], "name": "%s Random Ship" % rival, "class": "Cruiser", "faction": rival, "sys": sys_id, "kind": kind, "ready": true, "random": true,
+			"fighters": int(FIGHTERS["Cruiser"]), "pay": int(round(float(PAY["Cruiser"]) * 1.15 * float(KIND_PAY[kind]) / 100.0)) * 100, "title": "BOARD A RANDOM %s SHIP: %s" % [rival.to_upper(), str(KIND_TITLE[kind])],
+			"brief": "Nobody has a map of this one: its rooms are different every time you take the job. Board in your mech, then EJECT in the hangar. Get Aurora to a terminal near the way in: she plugs in, and then she can guide you. Find the 4 key-card guards. %s Escort: %d fighters." % [
+				{"rescue": "Free the hostage in the detention cells, then go back to the launch lock.", "capture": "Take the captain on the bridge, then go back to the launch lock.", "sabotage": "Reach the reactor core and blow it. A clock starts: run back to the launch lock."}[kind], int(FIGHTERS["Cruiser"])]})
 	return out
 
 ## The three places the ship can wait, about the station at `c`: far out on three bearings; where the system has

@@ -6360,6 +6360,7 @@ func _boarding_page() -> void:
 				if not GS.mission.is_empty() or not GS.bounty.is_empty(): had = " " + Missions.disengage()
 				board_job = (o as Dictionary).duplicate(true)
 				board_job["pt"] = randi() % 3
+				if bool(o.get("random", false)): board_job["deal"] = "shuffle:ship:%s:%d" % [str(o["faction"]).to_lower(), randi()]   # a new ship each time the job is taken
 				var mk := FleetCatalog.model_key(str(o.get("id", "")))
 				# v13.569 (owner: "it needs to be loading while far away ... a fully scaled ship waiting for me"): the ship
 				# you will SEE comes down first, alone at the front of the line; its rooms follow in order behind it

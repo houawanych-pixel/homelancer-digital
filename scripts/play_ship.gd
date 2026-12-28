@@ -415,8 +415,8 @@ func walk_to(to: Vector3, reach: float, pad := 1.9) -> bool:
 			return true
 		say("held up at %s in %s, going to %s (try %d)" % [str(s.player.global_position.round()), room(), str(wps[i]), attempt + 1])
 		for e in s.enemies.duplicate():   # (somebody stands in the way: shoot him, as anyone would)
-			if live() and is_instance_valid(e.get("node")) and bool(e.get("soldier", false)) and (e["node"] as Node3D).global_position.distance_to(s.player.global_position) < 9.0:
-				await shoot_until(e, func(): return not s.enemies.has(e), 4.0, false)
+			if live() and is_instance_valid(e.get("node")) and (bool(e.get("soldier", false)) or not s.escape_pilot and bool(e.get("walker", false))) and (e["node"] as Node3D).global_position.distance_to(s.player.global_position) < (9.0 if s.escape_pilot else 14.0):   # (in the mech: an enemy mech in the doorway too)
+				await shoot_until(e, func(): return not s.enemies.has(e), 4.0 if bool(e.get("soldier", false)) else 15.0, false)
 		if attempt == 1:
 			var pp: Vector3 = s.player.global_position
 			say("   vel %s controls %s move %s keypad %s riding %s phase %s prev %s spot %s" % [str(s.vel), s.controls, str(s.move), str(s.keypad.keys()), str(s._elev.filter(func(e): return bool(e["ride"])).size()), str(s.board.get("phase")), str(s._board_prev), str(s.freeze_t) if "freeze_t" in s else "-"])
