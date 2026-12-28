@@ -44,6 +44,9 @@ func run(test: Node, kind: String) -> void:
 				break
 	var own := str(Factions.owner_of(Data.SYSTEMS[sys]["station"], Data.SYSTEMS[sys]))
 	say("the job is on the board at %s (%s, %s)" % [str(Data.SYSTEMS[sys]["station"]["name"]), sys, own])
+	if Factions.hostile(own):   # (their station would arrest you at the dock: a new pilot has to win the Savagers over before he sees their jobs)
+		Factions.set_neutral(own)
+		say("%s hate a new pilot: standing set to neutral first" % own)
 	main._load_system(sys, "station")
 	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
 	await t._wait(1.0)
@@ -478,10 +481,17 @@ func shoot_until(e: Dictionary, done: Callable, sec: float, follow := true) -> v
 			s.target = e["node"]
 			if i % 300 == 200:
 				var np: Vector3 = (e["node"] as Node3D).global_position
+				say("   (hit_r %s dormant %s locked %s, near him %s, crew near %s, things near %s)" % [str(e["def"].get("hit_r")), str(e.get("dormant")), str(e.get("locked")),
+					str(s.enemies.filter(func(o): return is_instance_valid(o.get("node")) and (o["node"] as Node3D).global_position.distance_to(np) < 12.0).map(func(o): return [str((o["node"] as Node3D).name), o.get("hp"), o.get("locked")])),
+					str(s.life.civs.filter(func(c): return (c["node"] as Node3D).global_position.distance_to(np) < 25.0).map(func(c): return [c["state"], (c["node"] as Node3D).global_position.round()])) if s.life != null else "",
+					str(s.life.props.filter(func(c): return (c["aabb"] as AABB).get_center().distance_to(np) < 25.0).map(func(c): return [c["broken"], c.get("hp"), c["aabb"]])) if s.life != null else ""])
 				say("   shooting from %s at %s: hp %s, sight %s, wall %s, energy %.0f, bolts %s" % [str(s.player.global_position.round()), str(np.round()), str(e.get("hp")), s.board_los(e["node"]), str(s.board_wall_hit(s.player.global_position, np)), GS.energy, str(s.bolts.filter(func(b): return str(b.get("owner")) == "player" and is_instance_valid(b["node"])).map(func(b): return [(b["node"] as Node3D).global_position.round(), (b["vel"] as Vector3).round()]).slice(0, 3))])
 			if follow and i % 120 == 119 and not e.get("board_core", false) and (not s.board_los(e["node"]) or Vector2((e["node"] as Node3D).global_position.x - s.player.global_position.x, (e["node"] as Node3D).global_position.z - s.player.global_position.z).length() > 30.0):
 				s.fire_held = false
 				await walk_to((e["node"] as Node3D).global_position, 20.0 if s.board_los(e["node"]) else 7.0)
+			if follow and i % 480 == 479 and not e.get("board_core", false) and is_instance_valid(e.get("node")):   # (one of the crew cowers in the line of fire and takes every shot: step round him, as anybody would)
+				s.fire_held = false
+				await walk_to(CardRooms.spot(room()) if i % 960 > 500 else (e["node"] as Node3D).global_position, 4.0)
 		s.fire_held = i % 240 < 170   # (bursts: the gun's energy comes back in between)
 		keep_alive()
 		await t.get_tree().process_frame

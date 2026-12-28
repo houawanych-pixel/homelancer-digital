@@ -12598,6 +12598,8 @@ func _update_enemies(dt: float) -> void:
 		# down there for half of every frame: your shots went through them, and theirs came up through the decks
 		if walker and boarding and Boarding.STACKED: n.global_position.y = Boarding.floor_at(n.global_position) + Data.WALKER_STAND * float(e.get("stand_k", Data.MECH_BOSS_SCALE if e.get("boss_mech", false) else 1.0))
 		elif walker and surface_mode: n.global_position.y = _ground(n.global_position.x, n.global_position.z) + Data.WALKER_STAND * float(e.get("stand_k", 1.0))   # (v1.9i: a boss stands taller)
+		# a step past his room's edge, where only ANOTHER floor has a room, put him up (or down) there, and there he froze for good: with his key card (seen on the Savagers ship)
+		if walker and boarding and Boarding.STACKED and e.has("home") and absf(n.global_position.y - float((e["home"] as Vector3).y)) > 60.0: n.global_position.y = float((e["home"] as Vector3).y)
 		if surface_mode and e.get("planet_invader", false):   # v13.384 (owner: "they're way too low ... above the city"): it holds its height over the ground
 			n.global_position.y = maxf(n.global_position.y, _ground(n.global_position.x, n.global_position.z) + Data.PLANET_BS_ALT * 0.85)
 		var sees := not boarding or board_los(n)   # v13.169: inside, nobody locks on or fires at you through a wall
