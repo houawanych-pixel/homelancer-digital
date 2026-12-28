@@ -6336,13 +6336,20 @@ func _boarding_page() -> void:
 		var row := HBoxContainer.new()
 		row.name = "Board_" + str(o["key"])
 		row.add_theme_constant_override("separation", 14)
-		var mine: bool = not board_job.is_empty() and str(board_job["id"]) == str(o["id"]) and str(board_job["kind"]) == str(o["kind"]) and str(board_job["sys"]) == str(o["sys"])
+		var mine: bool = not board_job.is_empty() and str(board_job.get("key", "")) == str(o["key"]) and str(board_job["kind"]) == str(o["kind"]) and str(board_job["sys"]) == str(o["sys"])
 		var e: Dictionary = FleetCatalog.get_entry(str(o["id"]))
 		var pic := TextureRect.new()
 		pic.custom_minimum_size = Vector2(96, 96)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if ResourceLoader.exists(str(e.get("token", ""))): pic.texture = load(str(e["token"]))
+		if bool(o.get("random", false)):   # (nobody knows which ship it is)
+			var qm := _label(64, CYAN)
+			qm.text = "?"
+			qm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			qm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			qm.set_anchors_preset(Control.PRESET_FULL_RECT)
+			pic.add_child(qm)
 		row.add_child(tier_frame(pic, Data.tier_of_pay(int(o["pay"]))))
 		var t := _label(Data.BOARD_FONT, CYAN)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -6360,13 +6367,13 @@ func _boarding_page() -> void:
 				if not GS.mission.is_empty() or not GS.bounty.is_empty(): had = " " + Missions.disengage()
 				board_job = (o as Dictionary).duplicate(true)
 				board_job["pt"] = randi() % 3
-				if bool(o.get("random", false)): board_job["deal"] = "shuffle:ship:%s:%d" % [str(o["faction"]).to_lower(), randi()]   # a new ship each time the job is taken
-				var mk := FleetCatalog.model_key(str(o.get("id", "")))
+				if bool(o.get("random", false)): BoardingJobs.deal_random(board_job)   # a new ship each time the job is taken, outside and inside
+				var mk := FleetCatalog.model_key(str(board_job.get("id", "")))
 				# v13.569 (owner: "it needs to be loading while far away ... a fully scaled ship waiting for me"): the ship
 				# you will SEE comes down first, alone at the front of the line; its rooms follow in order behind it
 				# (they all started at once, so the outside model shared the line with ~80 MB of rooms and arrived late)
 				Packs.request(ShipFactory.pack_of(mk) if ShipFactory.pack_of(mk) != "" else "faction_fleet")   # v13.236 (owner): start loading the target ship as the job is taken (v13.535: only its faction's pack)
-				Packs.queue(Boarding.interior_packs(str(o.get("id", ""))))   # v13.535 (owner: "it loaded forever"): its rooms too, while you fly there
+				Packs.queue(Boarding.interior_packs(str(board_job.get("id", ""))))   # v13.535 (owner: "it loaded forever"): its rooms too, while you fly there
 				if ShipFactory.has_real_model(mk): ResourceLoader.load_threaded_request(str(ShipFactory.entry(mk)[0]))
 				status.text = "Boarding job accepted: %s.%s" % [str(o["title"]), had]
 				_note_giver()

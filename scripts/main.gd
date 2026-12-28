@@ -816,7 +816,7 @@ func _board_job_spawn(j: Dictionary) -> void:
 	# v13.413 (owner: "you're going to be entering that ship, [so] be preloading the inside ... when I get in there,
 	# it's a black screen and it's like frozen"): what the inside needs comes down while you fly there, not at the door
 	Packs.queue([PilotRig.PACK, "crowd3d_orion" if str(e["faction"]).to_lower().begins_with("orion") else "crowd3d"] + (["mechs"] if Data.FLEET_MECH else []))   # v13.569: in line behind the ship's own model
-	board_ship.name = str(e["name"]).validate_node_name()   # v13.10: its own name on the GPS (it is the mission)
+	board_ship.name = str(j["name"] if j.has("deal") else e["name"]).validate_node_name()   # v13.10: its own name on the GPS (it is the mission)
 	board_ship.set_meta("kind", "board_target")
 	space.add_child(board_ship)
 	board_ship.global_position = pt["pos"]
@@ -2932,11 +2932,13 @@ func facility_side() -> String:
 	if Factions.rival(fac) != "": fac = Factions.rival(fac)
 	return fac if Factions.has(fac) else "Savagers"
 
-## three facilities for each faction: two set ones and a random one, mixes of the tabletop's main rooms: the site always has the same one of its holder's two
-static func card_facility_of(fac: String, site: Dictionary) -> String:
-	var pick := absi(hash("%s:%s" % [str(site.get("planet", "")), str(site.get("name", ""))])) % 3
-	if pick == 2: return "shuffle:facility:%s:%d" % [fac.to_lower(), randi()]   # their random one: laid out anew every time you go in
-	var p := "res://assets/holodeck/facility_%s_%s.json" % [fac.to_lower(), "ab"[pick]]
+## three facilities for each faction: two set ones and a random one, mixes of the tabletop's main rooms. From outside they are all the same building, and which
+## one is inside is drawn every time you go in (owner, Dec 28 2026: "you're not gonna know what's inside ... same thing with the facilities")
+static var facility_pick := ""   # (tests: "a", "b" or "r")
+static func card_facility_of(fac: String, _site: Dictionary) -> String:
+	var pick: String = facility_pick if facility_pick != "" else ["a", "b", "r"][randi() % 3]
+	if pick == "r": return "shuffle:facility:%s:%d" % [fac.to_lower(), randi()]   # their random one: laid out anew as well
+	var p := "res://assets/holodeck/facility_%s_%s.json" % [fac.to_lower(), pick]
 	return p if FileAccess.file_exists(p) else ""
 
 func card_facility(site: Dictionary) -> String: return "" if not card_places or bool(site.get("tower", false)) else card_facility_of(facility_side(), site)

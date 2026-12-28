@@ -6224,8 +6224,15 @@ func _run() -> void:
 					if db.is_empty() or CardShuffle.check(db) != "": bad_deals.append("%s %s %d" % [fp, w, q])
 					else: deals[hash(str(db["rooms"].keys()))] = true
 		_check("every faction's random ship and random facility: every shuffle passes its check, no two alike (%d)" % deals.size(), bad_deals.is_empty() and deals.size() == Factions.majors().size() * 24, str(bad_deals))
+		var seen_h := {}
+		for fp in Factions.majors():
+			for q in 40:
+				var dj := {"faction": str(fp)}
+				BoardingJobs.deal_random(dj)
+				seen_h[str(dj["id"])] = str(dj["class"])
+		_check("a faction's random ship can be any of its three from outside", seen_h.size() == Factions.majors().size() * 3, str(seen_h.keys()))
 		_check("every faction has its station and two facilities of the tabletop's rooms", no_places.is_empty(), str(no_places))
-		_check("v13.608: a Unity station offers the Imperium ships that are built of the tabletop's rooms, every job ready, with fighters and pay", off_v.size() >= 3 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium" and BoardingJobs.finished(str(o["id"])) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 8 and int(o["pay"]) > 0), str(off_v.map(func(o): return [o["id"], o["kind"]])))
+		_check("v13.608: a Unity station offers the Imperium ships that are built of the tabletop's rooms, every job ready, with fighters and pay", off_v.size() >= 3 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium" and (bool(o.get("random", false)) or BoardingJobs.finished(str(o["id"]))) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 8 and int(o["pay"]) > 0), str(off_v.map(func(o): return [o["id"], o["kind"]])))
 		var pts0: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [])
 		var pts1: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [{"center": Vector3(30000, 0, 0), "radius": 4000.0}])
 		_check("v13.02: three waiting places, each 16 km or more from the station; with a nebula in the system one is inside it", pts0.size() == 3 and pts0.all(func(q): return (q["pos"] as Vector3).length() >= 15900.0) and bool(pts1[0]["nebula"]) and (pts1[0]["pos"] as Vector3).is_equal_approx(Vector3(30000, 0, 0)), str(pts0))

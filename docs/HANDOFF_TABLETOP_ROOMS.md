@@ -53,6 +53,8 @@ For each of the eight factions: the capital ship, the destroyer and the cruiser 
 - Every shuffle is checked before it is used: a clear route from the start to every key card, through every locked door, to the objective and back out. If it fails, shuffle again.
 - Aurora's terminal: one in a room near the entrance, its spot in the level data. Aurora does not know the map when you walk in. At the terminal she plugs in, the map opens, and from then on she can guide you. The check also confirms the terminal can be reached before the first locked door.
 
+- v13.648 (owner): the random ship is any of the faction's three from outside, and which facility is inside is drawn at every visit: you never know before you go in.
+
 ## Not done
 Doorway flicker and the capital ship "ballooning" on arrival are still open. See `docs/MASTER_GAMEPLAY_UPDATE.md` for
 the combat plan.

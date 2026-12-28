@@ -42,8 +42,7 @@ func run(test: Node, kind: String) -> void:
 	# ---- the mission board (a Unity station lists its rival's big ships)
 	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
 	var rnd := sid.ends_with("_random")   # (a faction's random ship: HL_PLAYID=<faction>_random)
-	if rnd: sid = sid.replace("_random", "_cruiser")
-	var foe := str(FleetCatalog.get_entry(sid)["faction"])
+	var foe := sid.split("_")[0].capitalize() if rnd else str(FleetCatalog.get_entry(sid)["faction"])
 	var sys := "solara"
 	if foe != "Imperium":   # the first system whose station belongs to that faction's rival: its board has the job
 		for q in Data.SYSTEMS:
@@ -81,7 +80,15 @@ func run(test: Node, kind: String) -> void:
 	take.pressed.emit()
 	await t._wait(0.3)
 	t._check("%s: ACCEPT takes that job" % kind, str(main.hub.board_job.get("kind", "")) == str(want[0]["kind"]), str(main.hub.board_job.get("title", "")))
-	say("job taken: %s" % main.hub.board_job.get("title", ""))
+	say("job taken: %s; the ship: %s" % [main.hub.board_job.get("title", ""), main.hub.board_job.get("id", "")])
+	if rnd:
+		var rw := main.hub.find_child(row, true, false) as Control
+		var up: Node = rw
+		while up != null and not up is ScrollContainer: up = up.get_parent()
+		if up != null: (up as ScrollContainer).ensure_control_visible(rw)
+		await t._wait(0.3)
+		await shot("%s_1_taken" % kind)
+		t._check("%s: only this job shows as yours" % kind, main.hub.find_children("Accepted_Take_Board_*", "", true, false).size() == 1 and str(main.hub.board_job["id"]) in BoardingJobs.random_hulls(foe), str(main.hub.board_job["id"]))
 	if kind != "tour" and OS.get_environment("HL_PLAYSKIP") == "":
 		if not await fly(kind): return
 	else: await beside_it()
@@ -606,7 +613,7 @@ func station_visit(fac: String, kind: String) -> void:
 ## HL_PLAYID=facility_<faction>_<a|b> HL_PLAYSHIP=rescue|capture|sabotage: from the ground outside a real site of that faction, through the job, and back outside
 func facility(pid: String, kind: String) -> void:
 	var fac := pid.split("_")[1].capitalize()
-	var want := "res://assets/holodeck/%s.json" % pid
+	main.facility_pick = pid.right(1)
 	var sys := ""
 	for q in Data.SYSTEMS:
 		if str(Data.SYSTEMS[q].get("faction", "")) == Factions.rival(fac) and str((Data.SYSTEMS[q].get("planet", {}) as Dictionary).get("id", "")) != "" and Surface.PLANETS.has(str(Data.SYSTEMS[q]["planet"]["id"])):
@@ -618,18 +625,26 @@ func facility(pid: String, kind: String) -> void:
 	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
 	var plid := str(Data.SYSTEMS[sys]["planet"]["id"])
 	var site: Dictionary = {}
-	var same := func(x: Dictionary) -> bool: return main.card_facility_of(fac, x).begins_with("shuffle:") if pid.ends_with("_r") else main.card_facility_of(fac, x) == want
-	for x in Surface.facility_sites(plid): if same.call(x): site = (x as Dictionary).duplicate()
-	if site.is_empty(): site = (Surface.facility_sites(plid)[0] as Dictionary).duplicate()
+	site = (Surface.facility_sites(plid)[0] as Dictionary).duplicate()
 	var n := 0
 	var name0 := str(site["name"])
-	while not same.call(site) or ["sabotage", "capture", "rescue"][absi(hash("mission:%s:%s" % [str(site.get("planet", "")), str(site["name"])])) % 3] != kind:
+	while ["sabotage", "capture", "rescue"][absi(hash("mission:%s:%s" % [str(site.get("planet", "")), str(site["name"])])) % 3] != kind:
 		n += 1
-		site["name"] = "%s %d" % [name0, n]   # (a site always has the same facility and job: another name to get the ones asked for)
+		site["name"] = "%s %d" % [name0, n]   # (a site always has the same job: another name to get the one asked for)
 	say("%s on %s (%s)%s" % [site["name"], plid, sys, "" if n == 0 else ", renamed for the test"])
 	main._load_surface(plid, int(site["tile"]))
 	await t._until(func(): return main.state == "flight" and main.space.surface_mode, 60.0)
 	await t._wait(1.0)
+	for q in 60:
+		if (main.space.facility_base_at(name0)[0] as Vector3) != Vector3.INF: break
+		await t._wait(0.5)
+	var base: Vector3 = main.space.facility_base_at(name0)[0]
+	if base != Vector3.INF:
+		main.space.player.global_position = base + Vector3(0, 110, 330)
+		main.space.yaw = 0.0
+		main.space.pitch = -0.15
+		await t._wait(0.5)
+	await shot("%s_0_outside" % kind)
 	main.enter_facility(site)
 	await t._until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 150.0)
 	s = main.space
