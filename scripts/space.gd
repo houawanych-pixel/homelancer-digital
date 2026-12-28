@@ -2548,6 +2548,7 @@ func _board_update(dt: float) -> void:
 			if Boarding.ROOMS["sbay"].has("card") if Boarding.ROOMS.has("sbay") else false:   # v13.600: on open floor, by the room's real walls and furniture (a card guard could wander behind a machine where nobody could reach him)
 				if absf(q.y - p.y) < 60.0: q = CardRooms.guard_step(e, n.global_position)
 			n.global_position = Vector3(q.x, Boarding.floor_at(q) + Data.WALKER_STAND * float(e.get("stand_k", Data.MECH_BOSS_SCALE if e.get("boss_mech", false) else 1.0)), q.z)
+			if Boarding.STACKED and e.has("home") and absf(n.global_position.y - float((e["home"] as Vector3).y)) > 60.0: n.global_position.y = float((e["home"] as Vector3).y)   # (the same step past the edge, caught here too: he slept on another floor with his card)
 	_board_steps(dt)
 	_board_prev = player.global_position
 
@@ -10193,8 +10194,7 @@ func _autopilot_input() -> Array:
 	var straight := goal
 	goal = _detour(goal)   # v11.91: round a (4x) station in the way, not through it
 	if goal != straight:   # v13.609: the point beside the station is on the way, not the destination: launching from Krepost Garrison the autopilot "arrived" there and never went on
-		if player.global_position.distance_to(goal) < 400.0: goal = straight
-		else: ap_via = true
+		ap_via = true
 	_ap_goal = goal
 	var to := goal - player.global_position
 	var local := player.global_basis.inverse() * to.normalized()
@@ -10300,7 +10300,7 @@ func _detour(goal: Vector3) -> Vector3:
 		if near.distance_to(c) >= r or c.distance_to(goal) < r or p.distance_to(c) < r * 0.9: continue
 		var side := near - c
 		if side.length() < 1.0: side = dir.cross(Vector3.UP)
-		return c + side.normalized() * r * 1.15
+		return c + side.normalized() * r * 1.15 + dir * r * 0.8   # (beside it AND on past it: with the goal well round the back, the point beside it was a dead end, and the ship hung there for good)
 	return goal
 
 func _in_fire_cone(tv) -> bool:   # (untyped: a target freed this frame is just "no", not a script error)
