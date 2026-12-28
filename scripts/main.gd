@@ -2932,9 +2932,11 @@ func facility_side() -> String:
 	if Factions.rival(fac) != "": fac = Factions.rival(fac)
 	return fac if Factions.has(fac) else "Savagers"
 
-## two facilities for each faction, mixes of the tabletop's main rooms: the site always has the same one of its holder's two
+## three facilities for each faction: two set ones and a random one, mixes of the tabletop's main rooms: the site always has the same one of its holder's two
 static func card_facility_of(fac: String, site: Dictionary) -> String:
-	var p := "res://assets/holodeck/facility_%s_%s.json" % [fac.to_lower(), "ab"[absi(hash("%s:%s" % [str(site.get("planet", "")), str(site.get("name", ""))])) % 2]]
+	var pick := absi(hash("%s:%s" % [str(site.get("planet", "")), str(site.get("name", ""))])) % 3
+	if pick == 2: return "shuffle:facility:%s:%d" % [fac.to_lower(), randi()]   # their random one: laid out anew every time you go in
+	var p := "res://assets/holodeck/facility_%s_%s.json" % [fac.to_lower(), "ab"[pick]]
 	return p if FileAccess.file_exists(p) else ""
 
 func card_facility(site: Dictionary) -> String: return "" if not card_places or bool(site.get("tower", false)) else card_facility_of(facility_side(), site)
@@ -2960,7 +2962,7 @@ func _enter_facility_deck(site: Dictionary, path: String) -> void:
 	var got := await _wait_packs_shown(need, nm, Data.FACILITY_LOAD_WAIT)
 	var fpk := "towers" if bool(site.get("tower", false)) else "facilities_l%d" % clampi(int(site.get("difficulty", 1)), 1, 5)
 	if card_facility(site) != "": fpk = "tabletop_imperium"
-	var L := Boarding.fleet_layout(path) if Packs.is_ready(fpk) and FileAccess.file_exists(path) else {}
+	var L := Boarding.fleet_layout(path) if Packs.is_ready(fpk) and (path.begins_with("shuffle:") or FileAccess.file_exists(path)) else {}
 	if L.is_empty() or not got:   # (it didn't come down: back to the world, never a stuck black screen)
 		await _back_outside(out_at)
 		hud.flash_message("The facility didn't load (slow connection?). Press INFILTRATE to try again.")
@@ -3249,7 +3251,7 @@ func _card_rooms_in(L: Dictionary, nm: String) -> void:
 func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	if not is_instance_valid(space) or state == "boarding": return
 	var e := FleetCatalog.get_entry(id)
-	var L := Boarding.fleet_layout(str(e["stage"]))
+	var L := Boarding.fleet_layout(str((job as Dictionary).get("deal", e["stage"])))
 	if L.is_empty():
 		hud.flash_message("No deck for that ship yet.")
 		return
@@ -3258,6 +3260,7 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	var fac := str(e.get("faction", "Unity"))
 	if not Factions.has(fac): fac = "Unity"
 	var nm := "%s %s" % [fac, str(e.get("name", id))] if not str(e.get("name", "")).begins_with(fac) else str(e["name"])
+	if (job as Dictionary).has("deal"): nm = str(job["name"])
 	board_from = {"sys": space.sys_id, "pos": space.player.global_position if is_instance_valid(space.player) else Vector3.ZERO,
 		"ship_at": (board_ship.global_position if is_instance_valid(board_ship) else Vector3.ZERO), "name": nm, "faction": fac,
 		"fleet_deck": id, "job": not job.is_empty(), "kind": kind, "form": GS.form, "from": from}

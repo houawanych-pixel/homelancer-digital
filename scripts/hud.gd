@@ -3992,7 +3992,7 @@ func _fleet_map_full(mr: Rect2, deck: String) -> void:
 	var tw: float = g["fs"].position.x - mr.position.x - 28.0
 	_text(mr.position + Vector2(18, 32), str(space.board.get("ship", "SHIP")).to_upper(), 19, WHITE, HORIZONTAL_ALIGNMENT_LEFT, tw)
 	var vdeck := Boarding.deck_name(dy)
-	var mtag := "" if not Data.SHIP_MAP_FOG else ("  ·  MAPPED" if (fl.get("mapped", {}) as Dictionary).has(vdeck) else "  ·  FIND THE MAP ROOM")
+	var mtag := "" if not Data.SHIP_MAP_FOG else ("  ·  MAPPED" if (fl.get("mapped", {}) as Dictionary).has(vdeck) else ("  ·  FIND A TERMINAL" if Boarding.INFO.has("terminal") else "  ·  FIND THE MAP ROOM"))
 	_text(mr.position + Vector2(18, 56), vdeck + ((("  ·  YOU ARE IN " + cell) if cell != "" else "") if on_deck else "  ·  VIEWING") + mtag, 15, Color(1.0, 0.82, 0.25), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	_fmap_floor_tabs(g, fl)
 	_pill("pmap_call", "COMMS · CALL AURORA", on_call_evee(), Color(1.0, 0.82, 0.25), "she tells you where to go")

@@ -41,6 +41,8 @@ func run(test: Node, kind: String) -> void:
 		return
 	# ---- the mission board (a Unity station lists its rival's big ships)
 	var sid := OS.get_environment("HL_PLAYID") if OS.get_environment("HL_PLAYID") != "" else "imperium_capital"
+	var rnd := sid.ends_with("_random")   # (a faction's random ship: HL_PLAYID=<faction>_random)
+	if rnd: sid = sid.replace("_random", "_cruiser")
 	var foe := str(FleetCatalog.get_entry(sid)["faction"])
 	var sys := "solara"
 	if foe != "Imperium":   # the first system whose station belongs to that faction's rival: its board has the job
@@ -64,7 +66,7 @@ func run(test: Node, kind: String) -> void:
 	main.hub.show_screen("boarding")
 	await t._wait(0.4)
 	await shot("%s_1_board" % kind)
-	var jobs: Array = BoardingJobs.offers(sys, own).filter(func(o): return str(o["id"]) == sid)
+	var jobs: Array = BoardingJobs.offers(sys, own).filter(func(o): return str(o["id"]) == sid and bool(o.get("random", false)) == rnd)
 	t._check("%s: %s has its three jobs on the board (the Capital's come first)" % [kind, sid], jobs.size() == 3 and str(BoardingJobs.offers(sys, own)[0]["id"]) .ends_with("_capital"), str(jobs.map(func(o): return o["kind"])))
 	var want: Array = jobs.filter(func(o): return str(o["kind"]) == (kind if kind != "tour" else "sabotage"))
 	if want.is_empty(): return
@@ -122,6 +124,20 @@ func inside(kind: String) -> void:
 	await t._wait(1.0)
 	t._check("%s: EJECT puts the pilot on foot" % kind, s.escape_pilot and s.pilot_rig != null, "")
 	await shot("%s_5_on_foot" % kind)
+	if Boarding.INFO.has("terminal"):   # a random place: Aurora has no map until she is at the terminal
+		var T: Dictionary = Boarding.INFO["terminal"]
+		say("deal %s, %d rooms, dealt in %d tries" % [Boarding.INFO.get("deal", ""), Boarding.ROOMS.size(), CardShuffle.last_tries])
+		t._check("%s: Aurora has no map yet: no route, no marks" % kind, s.aurora_blind() and s.fleet_waypoint() == s.BLIND_LINE and s.fleet_route().is_empty(), "")
+		await shot("%s_5_map_before" % kind)
+		var tok: bool = await go(Vector3(float(T["at"][0]), 6.0, float(T["at"][2])), 7.0)
+		await t._wait(0.4)
+		var fm: Dictionary = b["fleet"]
+		t._check("%s: at the terminal, before any locked door, she plugs in: every floor mapped, the first step marked" % kind, tok and bool(fm.get("plugged", false)) and (fm["mapped"] as Dictionary).size() == Boarding.deck_names().size() and bool(fm.get("wp_on", false)) and not s._fleet_has(1), stuck_at)
+		await walk_to(CardRooms.spot(room()), 3.0)
+		s.yaw = atan2(-(float(T["at"][0]) - s.player.global_position.x), -(float(T["at"][2]) - s.player.global_position.z))
+		s.pitch = 0.0
+		await t._wait(0.5)
+		await shot("%s_5_terminal" % kind)
 	# ---- the cards, floor by floor, and the job
 	var fl: Dictionary = b["fleet"]
 	var need := int(fl.get("need", 0))
@@ -225,6 +241,9 @@ func fly(kind: String) -> bool:
 	if not ok: return false
 	await t._wait(2.0)
 	await shot("%s_2_launched" % kind)
+	if OS.get_environment("HL_BEHIND") != "":   # the worst place for the ship to wait: straight through the station from where you launch
+		var st0: Vector3 = main.space.station.global_position
+		main.board_ship.global_position = st0 + (st0 - main.space.player.global_position).normalized() * 40000.0
 	var ship: Node3D = main.board_ship
 	s = main.space
 	say("the ship waits %.1f km away, %d fighters with it" % [s.player.global_position.distance_to(ship.global_position) / 1000.0, main.board_escort.size()])
@@ -242,7 +261,7 @@ func fly(kind: String) -> bool:
 		if secs % 30 == 0: say("  %d s: %.1f km to go, %.0f m/s" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0, s.vel.length()])
 	ok = main.board_hull_dist(s.player.global_position) <= 700.0
 	t._check("%s: GO TO flies you to the ship" % kind, ok, "%d s, %.1f km short" % [secs, main.board_hull_dist(s.player.global_position) / 1000.0])
-	if not ok: return false
+	if not ok or OS.get_environment("HL_FLYONLY") != "": return false   # (HL_FLYONLY=1: just the flight out)
 	await shot("%s_2_arrive" % kind)
 	s.autopilot = null
 	secs = 0
@@ -599,11 +618,12 @@ func facility(pid: String, kind: String) -> void:
 	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 15.0)
 	var plid := str(Data.SYSTEMS[sys]["planet"]["id"])
 	var site: Dictionary = {}
-	for x in Surface.facility_sites(plid): if main.card_facility_of(fac, x) == want: site = (x as Dictionary).duplicate()
+	var same := func(x: Dictionary) -> bool: return main.card_facility_of(fac, x).begins_with("shuffle:") if pid.ends_with("_r") else main.card_facility_of(fac, x) == want
+	for x in Surface.facility_sites(plid): if same.call(x): site = (x as Dictionary).duplicate()
 	if site.is_empty(): site = (Surface.facility_sites(plid)[0] as Dictionary).duplicate()
 	var n := 0
 	var name0 := str(site["name"])
-	while main.card_facility_of(fac, site) != want or ["sabotage", "capture", "rescue"][absi(hash("mission:%s:%s" % [str(site.get("planet", "")), str(site["name"])])) % 3] != kind:
+	while not same.call(site) or ["sabotage", "capture", "rescue"][absi(hash("mission:%s:%s" % [str(site.get("planet", "")), str(site["name"])])) % 3] != kind:
 		n += 1
 		site["name"] = "%s %d" % [name0, n]   # (a site always has the same facility and job: another name to get the ones asked for)
 	say("%s on %s (%s)%s" % [site["name"], plid, sys, "" if n == 0 else ", renamed for the test"])

@@ -248,11 +248,16 @@ static func _area(p: PackedVector2Array) -> float:
 ## hallways are rects that join with NO door ("flow"), and every plan doorway is a short connector with one sliding
 ## door on the room's side. "fleet" carries the key-card locks, the card carriers and the mission targets.
 static func fleet_layout(path: String) -> Dictionary:
+	if path.begins_with("shuffle:"):   # a random ship or facility: dealt now (scripts/card_shuffle.gd), the same deal for the same number
+		var sb := CardShuffle.board(path)
+		return {} if sb.is_empty() else board_layout(sb, path)
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null: return {}
 	var d = JSON.parse_string(f.get_as_text())
 	if not (d is Dictionary) or not (d as Dictionary).has("board"): return {}
-	var B: Dictionary = d["board"]
+	return board_layout(d["board"], path)
+
+static func board_layout(B: Dictionary, path: String) -> Dictionary:
 	var rooms := {}
 	for k in B["rooms"]:
 		var R: Dictionary = (B["rooms"][k] as Dictionary).duplicate(true)

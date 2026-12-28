@@ -6215,6 +6215,15 @@ func _run() -> void:
 				var pp: String = "res://assets/holodeck/%s.json" % (w % str(fp).to_lower())
 				var LL: Dictionary = Boarding.fleet_layout(pp) if FileAccess.file_exists(pp) else {}
 				if LL.is_empty() or str((LL["info"] as Dictionary).get("cards", "")) == "" or ((LL["info"]["fleet"] as Dictionary)["targets"] as Dictionary).size() != 3: no_places.append(pp.get_file())
+		var bad_deals: Array = []   # the random ones: twelve deals each, every one found and fit to play
+		var deals := {}
+		for fp in Factions.majors():
+			for w in ["ship", "facility"]:
+				for q in 12:
+					var db: Dictionary = CardShuffle.board("shuffle:%s:%s:%d" % [w, str(fp).to_lower(), q])
+					if db.is_empty() or CardShuffle.check(db) != "": bad_deals.append("%s %s %d" % [fp, w, q])
+					else: deals[hash(str(db["rooms"].keys()))] = true
+		_check("every faction's random ship and random facility: every shuffle passes its check, no two alike (%d)" % deals.size(), bad_deals.is_empty() and deals.size() == Factions.majors().size() * 24, str(bad_deals))
 		_check("every faction has its station and two facilities of the tabletop's rooms", no_places.is_empty(), str(no_places))
 		_check("v13.608: a Unity station offers the Imperium ships that are built of the tabletop's rooms, every job ready, with fighters and pay", off_v.size() >= 3 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium" and BoardingJobs.finished(str(o["id"])) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 8 and int(o["pay"]) > 0), str(off_v.map(func(o): return [o["id"], o["kind"]])))
 		var pts0: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [])

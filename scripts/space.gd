@@ -3348,6 +3348,7 @@ func fleet_exit_key() -> String:
 ## your waypoint (the gold marker, the map's gold arrow, lifts first). Tapping the same room again clears it.
 func fleet_pick(key: String) -> String:
 	if not board.has("fleet") or not Boarding.ROOMS.has(key): return ""
+	if aurora_blind(): return BLIND_LINE
 	var fl: Dictionary = board["fleet"]
 	if str(fl.get("pick", {}).get("key", "")) == key:
 		fl.erase("pick")
@@ -3365,6 +3366,7 @@ func fleet_pick(key: String) -> String:
 ## you call again and she directs you to the next"): the next step only, until you reach it.
 func fleet_waypoint() -> String:
 	if not board.has("fleet"): return ""
+	if aurora_blind(): return BLIND_LINE
 	var steps := fleet_route()
 	if steps.is_empty(): return ""
 	var fl: Dictionary = board["fleet"]
@@ -3444,7 +3446,61 @@ func _fleet_tick(dt: float) -> void:
 
 ## v13.536 (owner: "fog of war ... or you can get the map data like Metroid"): each deck has a MAP ROOM (a green
 ## holo marker in the room); walk in and that deck's whole map downloads. Until then the map shows only where you've been.
+## AURORA'S TERMINAL (owner, Dec 28 2026: "Aurora does not know the map when you walk in. When the pilot reaches the terminal she plugs in, the map opens, and
+## from then on she can guide you"): a random place has one, in a room near the way in, its spot in the level data ("terminal"). Until then: no route, no marks.
+const TERMINAL_R := 9.0
+func aurora_blind() -> bool:
+	return boarding and Boarding.INFO.has("terminal") and board.has("fleet") and not bool(board["fleet"].get("plugged", false))
+const BLIND_LINE := "I don't have a map of this place, pilot. Find me a terminal near the way in and I'll plug in."
+func _terminal_tick(fl: Dictionary) -> void:
+	var T: Dictionary = Boarding.INFO["terminal"]
+	var at := Vector3(float(T["at"][0]), float(T["at"][1]), float(T["at"][2]))
+	if not fl.has("terminal_node"):
+		fl["map_rooms"] = {}
+		fl["mapped"] = {}
+		var R: Dictionary = Boarding.ROOMS[str(T["room"])]
+		var holder := Node3D.new()
+		holder.name = "AuroraTerminal"
+		(_deck_nodes.get(Boarding.deck_name(at.y), self) as Node3D).add_child(holder)
+		holder.global_position = at
+		var mid := CardRooms.spot(str(T["room"]))
+		holder.rotation.y = atan2(mid.x - at.x, mid.z - at.z)   # (its screen to the room)
+		var kit := PropKit.make("hl_prop_terminals_01", 4.6)
+		if kit != null: holder.add_child(kit)
+		var lb := Label3D.new()
+		lb.text = "TERMINAL"
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.font_size = 64
+		lb.pixel_size = 0.011
+		lb.outline_size = 12
+		lb.modulate = Data.SHIP_MAP_ROOM_COL
+		lb.position = Vector3(0, minf(6.4, float(R["h"]) - 1.4), 0)
+		holder.add_child(lb)
+		var li := OmniLight3D.new()
+		li.light_color = Data.SHIP_MAP_ROOM_COL
+		li.light_energy = 2.0
+		li.omni_range = 14.0
+		li.position = Vector3(0, 4.0, 0)
+		holder.add_child(li)
+		fl["terminal_node"] = holder
+		hail_face = "evee"
+		hail.emit("Aurora", BLIND_LINE, false)
+	if bool(fl.get("plugged", false)): return
+	var p := player.global_position
+	if absf(p.y - at.y) > 40.0 or Vector2(p.x - at.x, p.z - at.z).length() > TERMINAL_R: return
+	fl["plugged"] = true
+	for dn in Boarding.deck_names(): fl["mapped"][dn] = true
+	Sfx.play("button", -2.0, 0.6)
+	message.emit("AURORA IS PLUGGED IN: every floor is on your map now.")
+	hail_face = "evee"
+	var nxt := fleet_route()
+	hail.emit("Aurora", "I'm in. I've got the map of every floor." + ((" " + _evee_step_line(nxt[0])) if not nxt.is_empty() else ""), false)
+	fleet_waypoint()
+
 func _map_room_tick(fl: Dictionary, here_k: String) -> void:
+	if Boarding.INFO.has("terminal"):
+		_terminal_tick(fl)
+		return
 	if not Data.SHIP_MAP_FOG: return
 	if not fl.has("map_rooms"):
 		fl["map_rooms"] = Boarding.map_rooms()
@@ -3485,7 +3541,7 @@ func _map_room_tick(fl: Dictionary, here_k: String) -> void:
 ## v13.129 (owner: "plot the movement: get to A, then B, then C, then D ... to the objective"): the steps of this job,
 ## in order: each card you still need (the guard who carries it), then the job's target, then the way out.
 func fleet_route() -> Array:
-	if not board.has("fleet"): return []
+	if not board.has("fleet") or aurora_blind(): return []
 	var fl: Dictionary = board["fleet"]
 	var out: Array = []
 	if not bool(fl["done"]):
@@ -10349,10 +10405,17 @@ func _detour(goal: Vector3) -> Vector3:
 		var r: float = float(o[1]) + Data.DETOUR_PAD
 		var t := clampf((c - p).dot(dir), 0.0, L)
 		var near := p + dir * t
-		if near.distance_to(c) >= r or c.distance_to(goal) < r or p.distance_to(c) < r * 0.9: continue
+		if near.distance_to(c) >= r or c.distance_to(goal) < r or t <= 0.0: continue   # (t 0: you are past it or flying away from it)
+		var d := p.distance_to(c)
+		if d < r * 1.6:   # close in (just launched, on the wrong side of the station): out from it and round it, till the way is clear. Going straight on it pushed against the hull for good (Blackbilge Den)
+			var out := (p - c) / maxf(d, 1.0)
+			var round := dir - out * dir.dot(out)
+			if round.length() < 0.05: round = out.cross(Vector3.UP)
+			if round.length() < 0.05: round = Vector3.RIGHT
+			return p + (round.normalized() + out * clampf((r * 1.1 - d) / (r * 0.3), -0.3, 1.5)).normalized() * 1400.0   # (short of a warp jump)
 		var side := near - c
 		if side.length() < 1.0: side = dir.cross(Vector3.UP)
-		return c + side.normalized() * r * 1.15 + dir * r * 0.8 * clampf(near.distance_to(c) / r * 2.0 - 1.0, 0.0, 1.0)   # (beside it, and once you are out there on past it: with the goal well round the back, the point beside it was a dead end, and the ship hung there for good)
+		return c + side.normalized() * r * 1.15
 	return goal
 
 func _in_fire_cone(tv) -> bool:   # (untyped: a target freed this frame is just "no", not a script error)
