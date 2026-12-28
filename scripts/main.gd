@@ -1489,7 +1489,7 @@ func _aurora_page(dt: float) -> void:
 		AudioServer.set_bus_volume_db(0, Data.AURORA_TALK_DUCK_DB if quiet == 1 else 0.0)
 	_aur_n += 1
 	if _aur_n % 4 != 0: return   # (her picture of the game: once a second)
-	var d := {"version": Data.VERSION, "facts": Data.GAME_GUIDE, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}
+	var d := {"version": Data.VERSION, "screen": state, "facts": Data.GAME_GUIDE, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}
 	_aur_report = str(d["report"])
 	JavaScriptBridge.eval("window.__hlAurora = %s;" % JSON.stringify(d), true)
 var _aur_n := 0

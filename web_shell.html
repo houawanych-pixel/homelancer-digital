@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.606">
-<title>Homelancer Digital v13.606</title>
+<meta name="hl-version" content="v13.607">
+<title>Homelancer Digital v13.607</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -122,10 +122,20 @@ window.hlShowReport = function (t) {
 <script>window.AURORA_QUIET = /^\s*((USER )?(ERROR|WARNING)|at:|OpenGL|\[)/;</script>
 <script src="aurora/aurora.js?v=1.6" onerror="window.__noAurora = true"></script>
 <style>
-/* she comes out at the side, the game stays in view and keeps running (the tabletop shows her full screen) */
-#aur{position:fixed;inset:0 0 0 auto;width:min(36vw,340px);height:100%;margin:0;background:linear-gradient(90deg,transparent,#070c17e6 26%);z-index:31}
-#aur[open]{grid-template:minmax(0,52dvh) minmax(0,1fr)/minmax(0,1fr)}
-#aul p:not(:last-child){display:none}
+/* v13.607 (owner, after trying her: "that's very big, how am I supposed to play with that ... she should just be small like a
+   tablet screen, it should just be her ... I don't really need the text boxes if I can push her to speak"): a small window
+   with only her in it. Tap her to talk. The game stays in view and keeps running. */
+#aur{position:fixed;inset:16% 8px auto auto;width:min(21vw,180px);height:min(52vh,216px);margin:0;border:1.5px solid #9fdcff;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#15406fe6,#070c17e6 70%);z-index:31;overflow:hidden}
+#aur[open]{display:block}
+#aur #aufig{position:absolute;inset:0;height:100%}
+#aur #auc,#aur #auv{display:none}
+#aur.hl-type #auc{display:block;position:absolute;left:0;right:0;bottom:0}#aur.hl-type #aul,#aur.hl-type #auq{display:none}
+#aur.hl-type #auf input{min-width:0;width:60%;font-size:13px}
+#aur #autop{position:absolute;top:2px;right:2px;z-index:2;padding:0}
+#aur #aux,#aur #hlkey{min-height:30px;padding:0 9px;font-size:12.5px}
+#aur #autop{left:2px;display:flex;justify-content:space-between}
+#aur #aumic{font-size:12px}
+#aurb.hl-off,.aurt.hl-off{display:none!important}
 </style>
 <script>window.__engineScriptFailed = false;</script>
 <script src="$GODOT_URL" onerror="window.__engineScriptFailed = true"></script>
@@ -221,9 +231,16 @@ window.hlShowReport = function (t) {
       coach: () => null, extra: () => [String(A().report || '')], ask: ['What do I do next?', 'I’m stuck'] });
     const d = document.getElementById('aur');
     if (d) d.showModal = function () { this.show(); };   // beside the game, not over it: you keep playing
+    if (d && !(window.SpeechRecognition || window.webkitSpeechRecognition)) d.classList.add('hl-type');
+    const top = document.getElementById('autop');   // (owner: "unless you want to type to her"): a small switch for the typing line
+    if (top && d) { const k = document.createElement('button'); k.className = 'b'; k.id = 'hlkey'; k.textContent = 'Type'; k.setAttribute('aria-label', 'Type to Aurora'); k.onclick = () => d.classList.toggle('hl-type'); top.prepend(k); }   // (a browser that cannot listen keeps one line to type in)
     setInterval(() => {   // she listens: the game is silent, so the phone's mic hears only you
       const live = !!document.querySelector('#aur[open].live, #aur[open] .live');
       window.__hlQuiet = live ? 2 : (window.__hlTalk ? 1 : 0);
+      // v13.607 (owner: "I can't have her on the intro like that"): no Aurora on the title screen
+      const off = (A().screen || 'title') === 'title';
+      document.querySelectorAll('#aurb,.aurt').forEach(n => n.classList.toggle('hl-off', off));
+      if (off && d && d.open) d.close();
     }, 150);
   }
   const engine = new Engine(GODOT_CONFIG);
