@@ -496,6 +496,7 @@ func shoot_until(e: Dictionary, done: Callable, sec: float, follow := true) -> v
 		keep_alive()
 		await t.get_tree().process_frame
 	s.fire_held = false
+	stuck_at = ""   # (a side step in a fight that found no room is not being stuck)
 
 func fight(g: Dictionary, k: int, kind: String) -> void:
 	await shoot_until(g, func(): return s._fleet_has(k) or not s.enemies.has(g), 45.0)
