@@ -6202,45 +6202,42 @@ func _run() -> void:
 		_finish_group()
 		return
 	if _flag("HL_BOARDJOB"):   # v13.02 (owner): BOARDING missions on the station Mission Board
+		# v13.608 (owner: "any mission board that doesn't have a ship, we can kind of dump it because maybe it has the old kind of
+		# a ship"): the board offers only ships built of the tabletop's 3D rooms (the v13.02 / v13.03 lists of old-room ships are gone)
 		var offs: Array = BoardingJobs.offers("malachar", "Imperium")
-		_check("v13.02: an Imperium station lists its rival Unity's five big ships to board (no bomber, no scout)", offs.size() == 5 and offs.all(func(o): return str(o["faction"]) == "Unity" and str(o["class"]) in BoardingJobs.BIG), str(offs.map(func(o): return o["id"])))
-		_check("v13.02: every one has a deck mission, 10 to 15 fighters by size (the capital the most), and pay", offs.all(func(o): return bool(o["ready"]) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 10 and int(o["fighters"]) <= 15 and int(o["pay"]) > 0)
-			and int(offs.filter(func(o): return str(o["class"]) == "Capital")[0]["fighters"]) == 15, str(offs.map(func(o): return [o["id"], o["kind"], o["fighters"], o["pay"]])))
 		var off_v: Array = BoardingJobs.offers("veranthos", "Unity")
-		var off_c: Array = BoardingJobs.offers("sepheron", "Covenant")
-		_check("v13.03 (owner: build every fleet ship we have plans for): a Unity station now offers the five Imperium big ships, a Covenant station the four Elyza ones that have plans (no Elyza Troop Transport plan is built)",
-			off_v.map(func(o): return str(o["id"])).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() >= 5 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium") and off_c.filter(func(o): return bool(o["ready"]) and str(o["faction"]) == "Elyza").size() == 4, "%s | %s" % [str(off_v.map(func(o): return [o["id"], o["ready"]])), str(off_c.map(func(o): return [o["id"], o["ready"]]))])
 		var offs_u: Array = BoardingJobs.offers("synthari_capital", "Solarion")
-		_check("v13.02: a ship whose deck plan has no missions yet is listed but cannot be taken (Orion ships, at a Solarion station)", offs_u.size() >= 1 and offs_u.all(func(o): return not bool(o["ready"])), str(offs_u.map(func(o): return [o["id"], o["ready"]])))
+		_check("v13.608: a station whose rival has no ship of the tabletop's rooms yet offers no boarding job (Imperium station: Unity ships; Solarion station: Orion ships)", offs.is_empty() and offs_u.is_empty(), "%s | %s" % [str(offs.map(func(o): return o["id"])), str(offs_u.map(func(o): return o["id"]))])
+		_check("v13.608: a Unity station offers the Imperium ships that are built of the tabletop's rooms, every job ready, with fighters and pay", off_v.size() >= 3 and off_v.all(func(o): return bool(o["ready"]) and str(o["faction"]) == "Imperium" and BoardingJobs.finished(str(o["id"])) and str(o["kind"]) in ["sabotage", "capture", "rescue"] and int(o["fighters"]) >= 8 and int(o["pay"]) > 0), str(off_v.map(func(o): return [o["id"], o["kind"]])))
 		var pts0: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [])
 		var pts1: Array = BoardingJobs.points("aurelion", Vector3.ZERO, [{"center": Vector3(30000, 0, 0), "radius": 4000.0}])
 		_check("v13.02: three waiting places, each 16 km or more from the station; with a nebula in the system one is inside it", pts0.size() == 3 and pts0.all(func(q): return (q["pos"] as Vector3).length() >= 15900.0) and bool(pts1[0]["nebula"]) and (pts1[0]["pos"] as Vector3).is_equal_approx(Vector3(30000, 0, 0)), str(pts0))
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)
-		main._load_system("malachar", "station")
-		await _until(func(): return main.state == "flight" and main.space.sys_id == "malachar", 15.0)
+		main._load_system("veranthos", "station")
+		await _until(func(): return main.state == "flight" and main.space.sys_id == "veranthos", 15.0)
 		await _wait(1.0)
 		var sb := _sp()
 		_check("v13.02: no job, no target ship", not is_instance_valid(main.board_ship))
 		# the board page (docked at Malachar's station, Imperium)
-		main.hub.open(Data.SYSTEMS["malachar"]["station"])
+		main.hub.open(Data.SYSTEMS["veranthos"]["station"])
 		if main.hub.lockdown: main.hub._end_lockdown()
 		main.hub.show_screen("boarding")
 		await _wait(0.3)
 		var tabb: Node = main.hub.find_child("Tab_boarding", true, false)
-		var takeb := main.hub.find_child("Take_Board_unity_capital", true, false) as Button
-		_check("v13.02: the Mission Board has a BOARDING tab with the Unity Capital on it", tabb != null and takeb != null and takeb.text.begins_with("ACCEPT"))
-		var briefb := main.hub.find_child("Brief_Take_Board_unity_capital", true, false) as Button
+		var takeb := main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
+		_check("v13.02: the Mission Board has a BOARDING tab with the Imperium Capital on it", tabb != null and takeb != null and takeb.text.begins_with("ACCEPT"))
+		var briefb := main.hub.find_child("Brief_Take_Board_imperium_capital", true, false) as Button
 		_check("v13.10 (owner: same rules as the other jobs): MISSION BRIEF first, ACCEPT hidden until it is heard", briefb != null and not takeb.visible)
 		if briefb != null: briefb.pressed.emit()
 		await _wait(0.3)
-		takeb = main.hub.find_child("Take_Board_unity_capital", true, false) as Button
-		_check("v13.10: the brief is read out, then ACCEPT / DECLINE", main.hub.last_read.contains("BOARD THE") and takeb != null and takeb.visible and main.hub.find_child("Decline_Take_Board_unity_capital", true, false) != null, main.hub.last_read)
+		takeb = main.hub.find_child("Take_Board_imperium_capital", true, false) as Button
+		_check("v13.10: the brief is read out, then ACCEPT / DECLINE", main.hub.last_read.contains("BOARD THE") and takeb != null and takeb.visible and main.hub.find_child("Decline_Take_Board_imperium_capital", true, false) != null, main.hub.last_read)
 		await _shot("boardjob_board", 0.3)
 		if takeb != null: takeb.pressed.emit()
 		await _wait(0.3)
 		var jb: Dictionary = main.hub.board_job
-		_check("v13.02: ACCEPT takes the job and picks one of the three places at random", str(jb.get("id", "")) == "unity_capital" and int(jb.get("pt", -1)) in [0, 1, 2] and (main.hub.find_child("Take_Board_unity_capital", true, false) as Button).text == "DISENGAGE" and main.hub.find_child("Continue_Take_Board_unity_capital", true, false) != null, str(jb))
+		_check("v13.02: ACCEPT takes the job and picks one of the three places at random", str(jb.get("id", "")) == "imperium_capital" and int(jb.get("pt", -1)) in [0, 1, 2] and (main.hub.find_child("Take_Board_imperium_capital", true, false) as Button).text == "DISENGAGE" and main.hub.find_child("Continue_Take_Board_imperium_capital", true, false) != null, str(jb))
 		main.hub.visible = false
 		await _wait(1.2)
 		var ship: Node3D = main.board_ship

@@ -59,7 +59,9 @@ static func offers(sys_id: String, owner: String) -> Array:
 	if rival == "" or not rival in FleetCatalog.FACTIONS: return out
 	for e in FleetCatalog.of_faction(rival):
 		var cls := str(e["class"])
-		if not cls in BIG and not finished(str(e["id"])): continue   # (v13.602: a smaller warship too, once its rooms are the tabletop's)
+		# v13.608 (owner: "any mission board that doesn't have a ship, we can kind of dump it because maybe it has the old kind
+		# of a ship"): the board only offers ships built of the tabletop's 3D rooms. The others come back as they are built.
+		if not finished(str(e["id"])): continue
 		var ks := kinds_of(str(e["id"]))
 		var first := str(ks[absi(hash(sys_id + str(e["id"]))) % ks.size()]) if not ks.is_empty() else ""
 		# v13.599 (owner: "accept the mission ... blow the reactor, capture, or rescue"): a ship built of the tabletop's rooms offers all three jobs, not one of them
