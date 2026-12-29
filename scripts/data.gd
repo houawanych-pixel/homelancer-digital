@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.653"
+const VERSION := "v13.654"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -1481,6 +1481,9 @@ const SURFACE_PATROL_SLOT := 2                   # v1.8o: the rival patrol over 
 const WALKER_STAND := 7.0                       # m: a mech on foot stands this far over the ground (its middle)
 const SOLDIER_CHEST := 0.62                     # v13.653: a soldier's own point (marker, aim, line of sight) is this far up his height: his chest
 const WALL_OVER := 5.0                          # m: a shot or a look passing this little over a card room's wall top still hits it (that gap is ceiling)
+const AURORA_M := 2.1                           # v13.654: world units per metre aboard (a 3.8-unit pilot is 1.8 m): the distances Aurora calls
+const AURORA_AT_DOOR := 6.0                     # this near the next door she calls the one after it
+const AURORA_WAY_WORDS := ["which way", "where do i go", "where am i", "where to", "direction", "lost", "lead me", "guide me", "how do i get", "next waypoint", "where is", "where's", "way to go", "go left", "go right"]
 const WALKER_SPEED := 0.45                      # share of its flying speed when it walks
 const WALKER_HOLD := 220.0                      # m: this close (flat distance or not) it stops and fires
 const WALKER_STRIDE_RATE := 5.0                 # leg swings (rad / s)
@@ -1985,6 +1988,7 @@ FLYING: the left stick moves, the right stick looks. GO TO or the map sets a cou
 SPACE: each system is a 10 by 10 map of squares A to J and 1 to 10. Trade lanes join the stations, planets and gates. Nebula clouds hide things; rock fields inside them damage ships. Jump and warp gates lead to other systems.
 BOARDING A SHIP: fly into its hangar bay. Doors need key cards: yellow, then orange, then red (stations add purple). Guards and officers carry them: defeat the one holding a card to take it. Each locked door has a scanner box framed in the colour of the card it needs; stand next to it and it shows green for granted or red for denied. Big doors are for the mech; small pilot doors are too low, so press EJECT and go in on foot. Lifts change decks. The line at the top of the screen names the room, the objective and the card still needed. The ship map (MAP) shows rooms seen so far; tap a room to set a waypoint. After the objective, get back to the bay you came in by.
 MECHS: new mech frames are sold only at the mech dealers of certain systems; the dealer page says where each one is sold. An owned mech can be worn anywhere.
+WHICH WAY: aboard a ship or station, if the pilot asks where they are, which way to go, or is lost, read out "directions_right_now" from RIGHT NOW as it is (it comes from the map and the way they are facing). Never guess a direction yourself.
 PROBLEMS: if the pilot says something is broken, stuck or the screen went black, tell them to say "report a problem" to you, or tap REPORT PROBLEM in the top-left corner on board a ship: that writes up what the game is doing so they can copy it and paste it to the builder.
 If you do not know something, say you are not sure rather than guess."""
 const AI_BRAIN_ON := true

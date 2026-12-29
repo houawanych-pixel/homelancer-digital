@@ -1245,6 +1245,41 @@ static func doors() -> Array:
 	_dcache = _doors_find()
 	_dcache_rooms = ROOMS
 	return _dcache
+## v13.654 (owner: Aurora "has access to the map, she knows what direction I'm facing, and she can say either go
+## straight, go left, or go right. Or go back"): the doors to walk through from room a to room b on one deck (fewest
+## rooms; [] when they are the same room or no way joins them). Each is a doors() entry.
+static func route(a: String, b: String) -> Array:
+	if a == b or not ROOMS.has(a) or not ROOMS.has(b): return []
+	var adj := {}
+	for jt in doors():
+		var rr: Array = jt["rooms"]
+		for pair in [[rr[0], rr[1]], [rr[1], rr[0]]]:
+			if not adj.has(pair[0]): adj[pair[0]] = []
+			(adj[pair[0]] as Array).append([pair[1], jt])
+	var prev := {a: null}
+	var q: Array = [a]
+	var qi := 0
+	while qi < q.size():
+		var cur: String = q[qi]
+		qi += 1
+		if cur == b: break
+		for nb in adj.get(cur, []):
+			if prev.has(nb[0]): continue
+			prev[nb[0]] = [cur, nb[1]]
+			q.append(nb[0])
+	if not prev.has(b): return []
+	var out: Array = []
+	var at := b
+	while prev[at] != null:
+		out.push_front(prev[at][1])
+		at = prev[at][0]
+	return out
+
+## the middle of a doors() entry, on its floor
+static func door_mid(jt: Dictionary) -> Vector3:
+	var m := (float(jt["lo"]) + float(jt["hi"])) * 0.5
+	return Vector3(float(jt["at"]), float(jt["base"]), m) if str(jt["axis"]) == "x" else Vector3(m, float(jt["base"]), float(jt["at"]))
+
 static func _doors_find() -> Array:
 	# v13.227: only pairs whose edges line up are tried (rooms bucketed by their edge lines): the same joints in the same
 	# order as trying every pair, but a five-deck station (2000+ pieces) no longer takes seconds

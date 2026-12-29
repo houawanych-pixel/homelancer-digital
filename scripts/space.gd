@@ -3384,6 +3384,42 @@ func fleet_waypoint() -> String:
 		"RED CARD": "Red card's with a guard behind the orange doors. Marked.", "WAY OUT": "That way's your way out. Move!"}.get(str(steps[0]["label"]), "There. That's your target. Marked on your map.")
 	return "Aurora: \"%s\"" % _evee_step_line(steps[0])
 
+## v13.654 (owner, play-testing: "when I'm stopped and I ask her a question, she can tell me where I'm at, she has
+## access to the map, she knows what direction I'm facing, and she can say either go straight, go left, or go right. Or
+## go back"; "she can lead me to the next waypoint ... that should be how it works throughout all the missions"):
+## where you are, what is next, and which way to turn for the next door on the way, from the way you are looking.
+func aurora_directions() -> String:
+	if not boarding or not is_instance_valid(player): return ""
+	if aurora_blind(): return BLIND_LINE.replace("Aurora: ", "").trim_prefix("\"").trim_suffix("\"")
+	var p: Vector3 = player.global_position
+	var here := Boarding.room_at(p)
+	var here_lab := str(Boarding.ROOMS.get(here, {}).get("label", "a hallway")).capitalize()
+	var where := "You're in the %s%s." % [here_lab, (", " + Boarding.deck_name(Boarding.deck_y(p)).to_lower()) if Boarding.STACKED else ""]
+	var steps: Array = fleet_route() if board.has("fleet") else []
+	if steps.is_empty(): return where + " Nothing left to do here that I can see."
+	var st: Dictionary = steps[0]
+	var goal: Vector3 = st["at"]
+	var what := _evee_step_line(st).replace(" I've marked it.", "").replace(" Marked.", "").replace(": marked on your map.", "")
+	if Boarding.STACKED and absf(Boarding.deck_y(goal) - Boarding.deck_y(p)) < 1.0: what = what.replace(" on the " + Boarding.deck_name(Boarding.deck_y(goal)), "")   # (same floor: said once)
+	var to_room := Boarding.room_at(goal)
+	var path: Array = Boarding.route(here, to_room) if here != "" and to_room != "" else []
+	var aim: Vector3 = goal if path.is_empty() else Boarding.door_mid(path[0])
+	if not path.is_empty() and Vector2(aim.x - p.x, aim.z - p.z).length() < Data.AURORA_AT_DOOR and path.size() > 1: aim = Boarding.door_mid(path[1])   # (standing in the doorway: the one after)
+	var look := -cam.global_basis.z if is_instance_valid(cam) else -player.global_basis.z
+	var f2 := Vector2(look.x, look.z).normalized()
+	var d2 := Vector2(aim.x - p.x, aim.z - p.z)
+	var ang := rad_to_deg(f2.angle_to(d2.normalized())) if d2.length() > 0.5 and f2.length() > 0.5 else 0.0
+	var turn := "straight ahead" if absf(ang) < 35.0 else ("behind you, turn around" if absf(ang) > 140.0 else ("to your right" if ang > 0.0 else "to your left"))
+	var metres := int(maxf(5.0, snappedf(d2.length() / Data.AURORA_M, 5.0)))
+	var leg := ""
+	if path.is_empty(): leg = "It's in this room, %s, about %d metres." % [turn, metres]
+	else:
+		var rr: Array = path[0]["rooms"]
+		var nxt := str(rr[1] if str(rr[0]) == here else rr[0])
+		leg = "Go %s: the door to the %s, about %d metres. %s" % [turn.replace("behind you, turn around", "back, it's behind you"), str(Boarding.ROOMS.get(nxt, {}).get("label", "hallway")).capitalize(),
+			metres, "Then it's in there." if path.size() == 1 else "%d rooms to go after that." % (path.size() - 1)]
+	return "%s Next: %s %s" % [where, what, leg]
+
 ## v13.185 (owner: "a simple guide to where to go ... who is the keyholder ... a small reminder of what to do next"):
 ## Aurora's one line for a route step
 func _evee_step_line(st: Dictionary) -> String:

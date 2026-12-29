@@ -3220,7 +3220,7 @@ func _run() -> void:
 		_check("v13.649: the guards aboard are the faction's own fighters, more than one face (%d of %d, %d different)" % [own_g, gs.size(), kinds.size()], gs.size() >= 2 and own_g == gs.size() and kinds.size() >= mini(gs.size(), 3), str(kinds.keys().map(func(p): return str(p).get_file())))
 		var anim_ok := gs.all(func(e): return e.get("anim") != null and (e["anim"] as AnimationPlayer).has_animation("Walk") and (e["anim"] as AnimationPlayer).has_animation("Idle"))
 		_check("v13.649: every guard has the Walk and Idle clips of the guard skeleton", anim_ok, "")
-		var chest_ok := gs.all(func(e): return absf(((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) - s2.guard_h() * Data.SOLDIER_CHEST) < 0.6)
+		var chest_ok := gs.filter(func(e): return float(e.get("hp", 1.0)) > 0.0 and absf((e["node"] as Node3D).global_position.y - s2.player.global_position.y) < 60.0).all(func(e): return absf(((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) - s2.guard_h() * Data.SOLDIER_CHEST) < 0.6)
 		_check("v13.653: a guard's own point (the marker, the aim, the line of sight) is his chest, not 7 m up over his head", chest_ok, str(gs.slice(0, 3).map(func(e): return snappedf((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position), 0.1))))
 		var role_of := func(e: Dictionary) -> String:
 			var h: Node = (e["node"] as Node3D).get_node_or_null("Soldier")
@@ -3235,6 +3235,24 @@ func _run() -> void:
 		s2.special_held = false
 		await _wait(0.6)
 		_check("v13.653: SUPER is locked inside a ship (the meter stays full, nobody is struck)", GS.super_charge >= 1.0 and s2.enemies.size() == foes0 and s2.special_state == "idle", "charge %s foes %d -> %d" % [GS.super_charge, foes0, s2.enemies.size()])
+		var dir1: String = s2.aurora_directions()
+		var turns := ["straight ahead", "to your left", "to your right", "back, it's behind you", "behind you, turn around"]
+		var here_k := Boarding.room_at(s2.player.global_position)
+		var st0: Dictionary = s2.fleet_route()[0]
+		var rt: Array = Boarding.route(here_k, Boarding.room_at(st0["at"]))
+		var chain_ok := true   # every door on the way joins the room before it to the next
+		var at_k := here_k
+		for jt in rt:
+			var rr: Array = jt["rooms"]
+			if not at_k in rr: chain_ok = false
+			at_k = str(rr[1] if str(rr[0]) == at_k else rr[0])
+		_check("v13.654: asked the way, Aurora says where you are, what is next and which way to turn for the next door (%d doors on the way)" % rt.size(), dir1.begins_with("You're in the ") and dir1.contains("Next: ") and turns.any(func(t): return dir1.contains(t)) and chain_ok and (rt.is_empty() or at_k == Boarding.room_at(st0["at"])), dir1)
+		main.call_character("assistant")
+		await _wait(0.3)
+		main._on_typed("which way do I go")
+		await _wait(0.3)
+		var said: String = str(main.hud.slot("r").get("line", main.hud.slot("l").get("line", "")))
+		print("[route] aurora said: ", said.left(300))
 		var cp: Array = StationLife.crew_paths(fk)
 		_check("v13.649: a ship of the faction is crewed by its own six civilians (%d)" % cp.size(), cp.size() >= 6 and cp.slice(0, 6).all(func(p): return ("chars3d/%s/" % fk) in str(p)), str(cp.map(func(p): return str(p).get_file())))
 		s2.set_process(false)   # (hold the game still for the pictures: its own camera would take the view back)

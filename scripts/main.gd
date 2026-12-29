@@ -1460,6 +1460,10 @@ func _on_typed(txt: String) -> void:
 		Diag.show(self)
 		say_as(who, "I've written up what the game is doing right here. Tap COPY on the box, then paste it to Claude.")
 		return
+	if who == "assistant" and is_instance_valid(space) and space.boarding and Data.AURORA_WAY_WORDS.any(func(w): return txt.to_lower().contains(w)):   # v13.654: asked the way aboard, she reads the map
+		space.fleet_waypoint()
+		say_as(who, "[normal]" + space.aurora_directions())
+		return
 	var ctx := {"system": GS.system_id, "hostiles": space.hostiles_near(900.0), "hull": GS.hull / GS.max_hull(), "kills": GS.kills,
 		"credits": GS.credits, "on_planet": space.surface_mode}
 	await get_tree().create_timer(0.9).timeout   # a beat before they answer
@@ -1518,6 +1522,7 @@ func aurora_situation() -> Dictionary:
 		d["on_foot_outside_the_mech"] = space.on_foot
 		d["alarm"] = str(space.board.get("phase", ""))
 		if not steps.is_empty(): d["next_step"] = str(steps[0].get("label", ""))
+		d["directions_right_now"] = space.aurora_directions()   # v13.654: read this out when the pilot asks where they are or which way to go
 		d["decks"] = (Boarding.INFO.get("deck_names", []) as Array).map(func(x): return str(x[1]))
 	elif space.surface_mode: d["where"] = "flying over a planet"
 	else: d["where"] = "flying in space"
@@ -1544,6 +1549,7 @@ func call_character(id: String, incoming := false) -> void:
 	if id == "assistant" and not incoming:   # v13.169 (owner: "when I ask Aurora she should set me a waypoint, to know where I'm going")
 		var wp := evee_waypoint()
 		if wp != "": line = wp
+		if wp != "" and is_instance_valid(space) and space.boarding and not space.aurora_blind(): line = "[normal]" + space.aurora_directions()   # v13.654: and which way to turn from where you stand
 		if is_instance_valid(space) and space.boarding: line += " If something's broken, tell me \"I'm stuck\" or \"report a problem\" and I'll write it up for you to copy."   # v13.590
 	hud.open_comms("%s — %s" % [c["name"], c["role"]], line, "incoming" if incoming else "talk", m == "enraged",
 		c.get("face", ""), float(c.get("voice", 1.0)), bool(c.get("female", false)), id)
