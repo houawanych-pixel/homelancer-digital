@@ -3194,6 +3194,32 @@ func _run() -> void:
 		GS.god_mode = true
 		_finish_group()
 		return
+	if _flag("HL_ESCAPEWING"):   # v13.657 (owner: the big ship is still there when you leave with the hostage; fighters with disruptors try to stop your warp)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		var s4 := _sp()
+		var at4: Vector3 = s4.player.global_position + Vector3(0, -80.0, -1500.0)
+		var n0: int = s4.enemies.size()
+		var ch: Array = s4.board_escape("imperium_capital", at4, "Imperium")
+		await _wait(0.5)
+		_check("v13.657: out with the hostage, the ship you left is still there and %d of its fighters come for you, carrying disruptors" % ch.size(), is_instance_valid(s4.escape_hull) and s4.escape_hull.global_position.distance_to(at4) < 1.0 and ch.size() == Data.ESCAPE_WINGS * Data.ESCAPE_WING_SIZE and s4.enemies.size() == n0 + ch.size() and ch.all(func(e): return bool(e.get("disruptor", false)) and bool(e.get("provoked", false))), "hull %s enemies %d -> %d" % [is_instance_valid(s4.escape_hull), n0, s4.enemies.size()])
+		await _shot("escape_ship_and_wings", 0.5)
+		s4.enemy_fire_missile(ch[0])
+		var m4: Dictionary = s4.enemy_missiles[-1]
+		var was_dis := bool(m4.get("disrupt", false))
+		GS.shield = GS.max_shield()
+		(m4["node"] as Node3D).global_position = s4.player.global_position + Vector3(0, 0, Data.ENEMY_MISSILE_HIT * 0.5)
+		await _wait(0.4)
+		var jam: float = s4.warp_jam
+		var ans: String = s4.request_warp()
+		_check("v13.657: their missile is a disruptor: a hit jams the warp drive (%d s), and WARP says so until it clears" % int(Data.DISRUPT_JAM), was_dis and jam > Data.DISRUPT_JAM - 2.0 and ans == "jammed", "disrupt %s jam %s warp %s" % [was_dis, snappedf(jam, 0.1), ans])
+		s4.warp_jam = 0.0
+		for e in ch: s4.enemies.erase(e)
+		var ans2: String = s4.request_warp()
+		_check("v13.657: once it clears, the warp spools as usual", ans2 == "charging", ans2)
+		_finish_group()
+		return
 	if _flag("HL_HOSTAGE"):   # v13.656 (owner, play-testing the rescue): the hostage comes up, asks, follows; a shot guard falls and lies there
 		main.start_game()
 		await _until(func(): return main.state == "flight", 10.0)

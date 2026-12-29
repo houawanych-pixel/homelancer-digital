@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.656"
+const VERSION := "v13.657"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -2704,6 +2704,10 @@ const HOSTAGE_SHOW_AT := 160.0        # v13.178 (owner): m: the hostage appears 
 const HOSTAGE_TRACTOR_REACH := 160.0  # m: TRACTOR pulls the hostage's pod from this close
 const HOSTAGE_TALK_AT := 45.0         # v13.182 (owner): walk up, they talk and turn into a blue pod
 const HOSTAGE_STOW_AT := 14.0         # m: the pod reaches you: in the hold
+const ESCAPE_WINGS := 3                # v13.657 (owner: "that big ship should still be out there with tons of enemies waiting for you"): wings of fighters that come for you as you leave with the hostage / the captain
+const ESCAPE_WING_SIZE := 3            # fighters in each
+const ESCAPE_WING_OUT := 1400.0        # m from the ship they start
+const DISRUPT_JAM := 8.0               # s the warp drive is jammed after a disruptor missile hits
 const BODY_FALL := 0.45                # v13.656: s a shot guard takes to drop
 const BODY_LIE := 12.0                 # s he lies there before he is cleared away (memory)
 const HOSTAGE_FOLLOW_GAP := 14.0      # v13.656 (owner: "the hostage should be on a follow"): m behind you she keeps

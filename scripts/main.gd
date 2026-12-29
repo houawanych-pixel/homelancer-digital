@@ -1154,6 +1154,7 @@ func _on_hud(id: String) -> void:
 				"busy": hud.flash_message("Finish transforming first.")
 				"cancelled": hud.flash_message("Warp charge cancelled. Weapons unlocked.")
 				"cloaked": hud.flash_message("No warp while cloaked. Drop the cloak first.")
+				"jammed": hud.flash_message("Warp drive JAMMED by a disruptor: %d s. Shake them off!" % int(ceil(space.warp_jam)))
 				"off": hud.flash_message("Dropped out of warp. Weapons unlocked.")
 		"call":   # (v1.8q: no button of its own any more; LOG -> TARGET / CONTROL -> CALL lands here)
 			_call_target()
@@ -1769,7 +1770,7 @@ func dock(n: Node3D) -> void:
 	var bj := board_job()
 	if bool(bj.get("deliver", false)) and str(info.get("kind", "")) == "station":   # v13.170: the captain / hostage handed over here
 		GS.add_credits(int(bj["pay"]))
-		paid = "BOARDING MISSION COMPLETE: %s. %s handed over. Paid %d cr." % [str(bj["title"]), "The captain" if str(bj.get("kind", "")) == "capture" else "The hostage", int(bj["pay"])]
+		paid = ("CONGRATULATIONS! You brought the hostage home safe. %s complete. Reward: %d cr." % [str(bj["title"]), int(bj["pay"])]) if str(bj.get("kind", "")) != "capture" else ("CONGRATULATIONS! The captain is handed over. %s complete. Reward: %d cr." % [str(bj["title"]), int(bj["pay"])])   # v13.657 (owner: "congratulations, you successfully returned the hostages. Here's a reward")
 		hub.board_job = {}
 		board_ship = null
 	var scan: String = GS.customs_scan(GS.system_id, randf(), Factions.owner_of(info, Data.SYSTEMS[GS.system_id]))   # v13.268 (owner: "contraband: patrols scan you")
@@ -3440,6 +3441,8 @@ func _leave_fleet_ship(won: bool) -> void:
 		if is_instance_valid(board_ship): board_ship.queue_free()
 		board_ship = null
 		GS.save_game()
+		var fent := FleetCatalog.get_entry(str(bf.get("fleet_deck", "")))   # v13.657: the ship is still out here, and its fighters come for you with disruptors
+		if not fent.is_empty(): space.board_escape(str(bf.get("fleet_deck", "")), sat, str(fent.get("faction", "")))
 	elif done and bool(bf.get("job", false)) and not j.is_empty():   # (sabotage: the ship is gone; you're paid as you get out)
 		GS.add_credits(int(j["pay"]))
 		hub.board_job = {}

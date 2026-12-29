@@ -10194,6 +10194,7 @@ func _toggle_engine_kill() -> bool:
 ## nearby enemies see the charge and close in to stop you. Tap WARP again during the spool to cancel.
 func request_warp() -> String:
 	if cloaked and warp_state == "off": return "cloaked"   # v8.3 (owner): no warp while cloaked
+	if warp_jam > 0.0 and warp_state == "off": return "jammed"   # v13.657: a disruptor hit
 	if warp_state == "on":
 		drop_warp("Warp disengaged.")
 		return "off"
@@ -12140,6 +12141,33 @@ func _update_enemy_mines(dt: float) -> void:
 			enemy_mines.remove_at(i)
 
 ## An enemy launches a homing missile at the player.
+## v13.657 (owner, after the rescue: "you're still gonna see that big ship. It disappeared when I left so that big ship
+## should still be out there with tons of enemies waiting for you ... they have disruptors. So you're gonna have to
+## fight to get through their disruptors, so they can try and stop you from warping away ... if you can warp away,
+## then you can get free"): out of the ship with the hostage (or the captain), the ship is still there and its
+## fighters come for you. Their missiles are DISRUPTORS: a hit knocks you out of warp and jams the drive for a while.
+var warp_jam := 0.0
+var escape_hull: Node3D = null
+func board_escape(fid: String, at: Vector3, fac: String) -> Array:
+	var ent := FleetCatalog.get_entry(fid)
+	if not ent.is_empty():
+		escape_hull = SpaceSystem._fleet_standin(ent)
+		add_child(escape_hull)
+		escape_hull.global_position = at
+		escape_hull.rotation.y = float(absi(hash(fid)) % 628) / 100.0
+	var out: Array = []
+	for w in Data.ESCAPE_WINGS:
+		var ang := TAU * float(w) / float(Data.ESCAPE_WINGS) + 0.6
+		var grp := spawn_mission_group(at + Vector3(cos(ang), 0.15, sin(ang)) * Data.ESCAPE_WING_OUT, fac, Data.ESCAPE_WING_SIZE, 2, "", -1)
+		for e in grp:
+			e.erase("mission")
+			e["disruptor"] = true
+			e["aggro"] = true
+			e["escape_chaser"] = true
+			out.append(e)
+	message.emit("Their fighters are on you, and they carry DISRUPTORS: a hit jams your warp. Fight clear, then WARP for the station!")
+	return out
+
 func enemy_fire_missile(e: Dictionary) -> void:
 	var n: Node3D = e["node"]
 	var sig_id: String = e.get("def", {}).get("signature", "")
@@ -12150,10 +12178,10 @@ func enemy_fire_missile(e: Dictionary) -> void:
 	add_child(mi)
 	mi.global_position = n.global_position - n.global_basis.y * 1.5 - n.global_basis.z * 4.0
 	enemy_missiles.append({"node": mi, "vel": -n.global_basis.z * 80.0 + (e["vel"] as Vector3), "life": Data.ENEMY_MISSILE_LIFE, "lost": false,
-		"wp": _rng.randf() * TAU, "wf": _rng.randf_range(Data.WEAVE_HZ[0], Data.WEAVE_HZ[1]), "wo": _rng.randf() * TAU})
+		"wp": _rng.randf() * TAU, "wf": _rng.randf_range(Data.WEAVE_HZ[0], Data.WEAVE_HZ[1]), "wo": _rng.randf() * TAU, "disrupt": bool(e.get("disruptor", false))})
 	_trail_new(mi)
 	if n.global_position.distance_to(player.global_position) < 700.0: Sfx.play("missile", -8.0, 0.8)
-	message.emit("Missile incoming — boost sideways!")
+	message.emit("DISRUPTOR incoming — a hit jams your warp. Boost sideways!" if bool(e.get("disruptor", false)) else "Missile incoming — boost sideways!")
 
 # ---------------------------------------------------------------- Job N: signature attacks (Data.SIGNATURES)
 ## A flat hexagon ring (unit radius), shared by every hex spark, shard ring and lock-brand.
@@ -12290,6 +12318,7 @@ func _update_signatures(dt: float) -> void:
 ## Missiles homing on the player. Inside DODGE_RANGE a fast sideways move (a boost across its path, or an
 ## engine-kill slide after one) breaks the lock and the missile flies on straight.
 func _update_enemy_missiles(dt: float) -> void:
+	warp_jam = maxf(0.0, warp_jam - dt)
 	missile_warn = -1.0
 	_update_signatures(dt)
 	for i in range(enemy_missiles.size() - 1, -1, -1):
@@ -12311,6 +12340,10 @@ func _update_enemy_missiles(dt: float) -> void:
 				if dist < Data.ENEMY_MISSILE_HIT:
 					if sg.is_empty():
 						_player_hit(Data.ENEMY_SUPER_DAMAGE if m.get("super", false) else Data.ENEMY_MISSILE_DAMAGE, n.global_position)
+						if bool(m.get("disrupt", false)):   # v13.657: a disruptor: out of warp, and the drive is jammed
+							warp_jam = Data.DISRUPT_JAM
+							if warp_state != "off": drop_warp("")
+							message.emit("DISRUPTED! Warp drive jammed for %d s." % int(Data.DISRUPT_JAM))
 						_spark(n.global_position, Color(1, 0.6, 0.2), 8.0)
 						Sfx.play("explosion", -8.0, 1.3)
 					else:
