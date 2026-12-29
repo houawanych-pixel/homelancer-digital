@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.658">
-<title>Homelancer Digital v13.658</title>
+<meta name="hl-version" content="v13.659">
+<title>Homelancer Digital v13.659</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -147,7 +147,7 @@ window.hlShowReport = function (t) {
   const t0 = performance.now();
   const T = { download: null, engine: null, ready: null };
   const sec = (ms) => (ms / 1000).toFixed(1);
-  let phase = 'download', pct = 0, lastProgress = performance.now(), lastLine = '', lastErr = '';
+  let phase = 'download', pct = 0, lastProgress = performance.now(), lastLine = '', lastErr = '', waiting = false;
   const log = [];
   const STEPS = { download: 'CORE', engine: 'ENGINE', cockpit: 'SYSTEM', done: 'READY' };
 
@@ -191,7 +191,7 @@ window.hlShowReport = function (t) {
     if (phase === 'cockpit') show('Building star system…' + (lastLine ? ' (' + lastLine + ')' : ''));
     $('hint').textContent = steps();
     // watchdog: no download progress for 30 s, or engine/system start taking over 90 s
-    if (phase === 'download' && performance.now() - lastProgress > 30000) warn('The download has stopped at ' + pct + '%. Your connection may have dropped. Reload to try again.');
+    if (phase === 'download' && (performance.now() - lastProgress > 30000 || (waiting && performance.now() - lastProgress > 6000))) warn('The connection dropped at ' + pct + '%. Nothing is lost: it carries on by itself when the connection is back.');
     else if (phase !== 'download' && el - (T.download || 0) > 90000) warn('Starting is taking much longer than it should. Tap Copy details and send them, then Reload.');
     else clearWarn();
     setTimeout(tick, 250);
@@ -244,13 +244,82 @@ window.hlShowReport = function (t) {
     }, 150);
   }
   const engine = new Engine(GODOT_CONFIG);
-  engine.startGame({
-    onProgress(current, total) {
-      const t = total || totalBytes;
-      lastProgress = performance.now();
-      if (t > 0) { pct = Math.min(100, Math.floor(100 * current / t)); $('fill').style.width = pct + '%'; }
-      if (t > 0 && current >= t * 0.99) { setPhase('engine'); show('Starting engine…'); }
-    },
+  // v13.659 (owner, on his phone: the core download stopped with "network error" at 26%, 45% and 29%, and each Reload
+  // began again from nothing): the game core comes down in parts. A part that fails is asked for again, by itself, and
+  // the parts already here are kept (also across a Reload), so a dropped connection costs one part, not the lot.
+  const HL_BUILD = 'v13.659';
+  const EXE = GODOT_CONFIG.executable, PACK = GODOT_CONFIG.mainPack || (EXE + '.pck');
+  const packSize = (GODOT_CONFIG.fileSizes || {})[PACK] || 0, wasmSize = (GODOT_CONFIG.fileSizes || {})[EXE + '.wasm'] || 0;
+  const PART = Math.max(65536, parseInt(new URLSearchParams(location.search).get('part') || '0', 10) || 4 * 1024 * 1024);
+  let packGot = 0, wasmGot = 0;
+  function paint() {
+    const t = packSize + wasmSize;
+    lastProgress = performance.now(); waiting = false;
+    if (t > 0) { pct = Math.min(100, Math.floor(100 * (packGot + wasmGot) / t)); $('fill').style.width = pct + '%'; }
+    if (t > 0 && packGot + wasmGot >= t * 0.999) { setPhase('engine'); show('Starting engine…'); }
+  }
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function fetchPack() {
+    if (!packSize) return (await fetch(PACK)).arrayBuffer();   // (size unknown: the plain way)
+    const out = new Uint8Array(packSize), n = Math.ceil(packSize / PART), key = 'hl-core-' + HL_BUILD + '-' + packSize + '-' + PART;
+    let store = null;
+    try {
+      store = await caches.open(key);
+      for (const k of await caches.keys()) if (k.startsWith('hl-core-') && k !== key) caches.delete(k);   // (an older build's parts)
+    } catch (e) { store = null; }
+    let whole = false, next = 0, kept = 0;
+    async function part(i) {
+      const a = i * PART, b = Math.min(packSize, a + PART) - 1, name = PACK + '.part' + i;
+      if (store) {
+        try {
+          const hit = await store.match(name);
+          if (hit) { const u = new Uint8Array(await hit.arrayBuffer()); if (u.length === b - a + 1) { out.set(u, a); packGot += u.length; kept++; paint(); return; } }
+        } catch (e) {}
+      }
+      for (let tries = 0; ; tries++) {
+        if (whole) return;
+        try {
+          const ac = new AbortController();   // (a connection that goes quiet is dropped and asked again: 15 s with nothing)
+          let dog = setTimeout(() => ac.abort(), 15000);
+          const fed = () => { clearTimeout(dog); dog = setTimeout(() => ac.abort(), 15000); };
+          const r = await fetch(PACK, { headers: { Range: 'bytes=' + a + '-' + b }, cache: 'no-store', signal: ac.signal });
+          if (r.status === 200 && !whole) {   // (the server sent the whole file: take it as it comes)
+            whole = true; packGot = 0;
+            const rd = r.body.getReader(); let at = 0;
+            for (;;) { const x = await rd.read(); if (x.done) break; fed(); out.set(x.value, at); at += x.value.length; packGot = at; paint(); }
+            clearTimeout(dog);
+            if (at !== packSize) throw new Error('the game core came short (' + at + ' of ' + packSize + ')');
+            return;
+          }
+          if (r.status !== 206) throw new Error('HTTP ' + r.status);
+          const cr = r.headers.get('Content-Range') || '';
+          if (cr && !cr.endsWith('/' + packSize)) { fail('The game was updated while it was downloading. Reload to get the new one.'); throw new Error('updated'); }
+          const u = new Uint8Array(b - a + 1), rd2 = r.body.getReader();
+          let got = 0;
+          try {
+            for (;;) { const x = await rd2.read(); if (x.done) break; fed(); if (got + x.value.length > u.length) throw new Error('part came long'); u.set(x.value, got); got += x.value.length; packGot += x.value.length; paint(); }
+          } catch (e2) { packGot -= got; clearTimeout(dog); throw e2; }
+          clearTimeout(dog);
+          if (got !== u.length) { packGot -= got; throw new Error('part came short'); }
+          out.set(u, a);
+          if (store) store.put(name, new Response(u)).catch(() => {});
+          return;
+        } catch (e) {
+          if (phase === 'error') throw e;
+          log.push('part ' + i + ' try ' + (tries + 1) + ': ' + (e && e.message || e));
+          lastErr = String(e && e.message || e); waiting = true;
+          if (whole) { whole = false; packGot = 0; }
+          await nap(Math.min(6000, 700 * (tries + 1)));
+        }
+      }
+    }
+    async function worker() { while (next < n && !whole) { const i = next++; await part(i); } }
+    await Promise.all([worker(), worker(), worker()]);
+    if (kept) { log.push('picked up ' + kept + ' of ' + n + ' parts kept from before'); console.log('[load] picked up ' + kept + ' of ' + n + ' parts kept from before'); }
+    return out.buffer;
+  }
+  engine.config.update({
+    onProgress(current, total) { wasmGot = Math.min(current, wasmSize || current); paint(); },
     onPrint(...parts) {
       const line = parts.join(' ');
       console.log(line);
@@ -261,7 +330,10 @@ window.hlShowReport = function (t) {
       if (m) lastLine = m[1];
     },
     onPrintError(...parts) { const l = parts.join(' '); console.error(l); log.push('ERR ' + l); lastErr = l; },
-  }).then(() => {
+  });
+  engine.config.args = ['--main-pack', PACK].concat(engine.config.args);
+  Promise.all([engine.init(EXE), fetchPack().then((buf) => engine.preloadFile(buf, PACK))]).then(() => engine.start()
+  ).then(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (phase === 'error') return;
       setPhase('cockpit'); T.ready = performance.now() - t0; phase = 'done';
