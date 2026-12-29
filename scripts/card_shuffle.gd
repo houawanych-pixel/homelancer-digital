@@ -9,6 +9,7 @@ const SQ := 4.0
 const GAP := 170.0
 const FOLDER := "tabletop_imperium"
 const POOL := ["S02", "S03", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16", "S30"]
+const PEOPLE_ONLY := ["S02", "S09", "S10", "S13", "S16"]   # v13.649: mess, barracks, medbay, galley, officers: machines have none
 const GOALS := {"rescue": "S18", "sabotage": "S19", "capture": "S17"}   # the cells, the reactor, the bridge
 const SIDE := {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}
 const HALLS := ["S21", "S22", "S23"]
@@ -132,7 +133,8 @@ func _lay(what: String, fac: String, rng: RandomNumberGenerator) -> Dictionary:
 		for i in turn: o = Vector2i(-o.y, o.x)
 		W[s] = o
 	var mid := func(o: Vector2i) -> Vector2i: return Vector2i(4, 4) + o * 4   # its doorway on that way
-	var pool := _mix(rng, POOL)
+	var pool := _mix(rng, POOL.filter(func(i): return not i in PEOPLE_ONLY) if GiantDeck.is_giant(fac) else POOL)
+	if GiantDeck.is_giant(fac): pool += pool   # (fewer kinds of rooms: some come twice, floors apart)
 	var per: Array = [3, 4, 4, 4] if ship else _mix(rng, [3, 4, 4])
 	for f in nf:
 		_put("S22", f, 0, Vector2i.ZERO)["run"] = 1

@@ -28,12 +28,20 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.649"
+const VERSION := "v13.650"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
 	"covenant": [Color(0.6, 0.25, 1.0), Color(0.9, 0.82, 1.1)], "solarion": [Color(1.0, 0.68, 0.16), Color(1.3, 1.14, 0.86)], "orion": [Color(0.1, 0.8, 0.38), Color(0.9, 1.12, 0.96)],
-	"savagers": [Color(1.0, 0.36, 0.06), Color(1.18, 0.92, 0.72)], "liberator": [Color(0.1, 0.82, 0.78), Color(1.16, 1.24, 1.22)]}
+	"savagers": [Color(1.0, 0.36, 0.06), Color(1.18, 0.92, 0.72)], "liberator": [Color(0.1, 0.82, 0.78), Color(1.16, 1.24, 1.22)],
+	"cybermorph": [Color(1.0, 0.1, 0.72), Color(1.0, 1.02, 1.14)]}   # v13.649: chrome and magenta, as their ships are outside; CardRooms.TECH draws its light lines
+const GIANT_K := 3.5              # v13.649 (owner: "their ships are like mech sizes ... giant transformers"): a machine faction's decks, this many times a people ship's
+const GIANT_FACTIONS := ["cybermorph"]
+const GIANT_HP := 110.0           # one of the machines aboard (a people guard has GUARD_HP; you meet these in your mech)
+const GIANT_SH := 35.0
+const GIANT_LEVELS := [1.0, 1.0, 1.15, 1.35]   # how tall they come (and that much tougher)
+const GIANT_GAP := 9.0            # m: how near two mechs can stand, middle to middle
+const GIANT_RUN := 38.0           # m/s: changing place in a fight
 const CARD_ROOM_LIGHT := Color(1.8, 1.8, 1.8)   # v13.597: the tabletop rooms' baked light, turned up for a phone screen (1 = as it comes)
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
@@ -2758,6 +2766,7 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 ## the owner's Tripo lineups (kept on his PC, not in the repo), nose -Z, light copies at the owner's lengths.
 ## The factions holding systems fly them there; HOSTILE_UNPLACED hold none yet (the galaxy layout waits for the owner).
 const HOSTILE_FLEET_FILES := {"Arctides": "Arctides", "Celeste": "CelestineChoir", "Cybermorph": "Cybermorph", "Exile": "ExiledFleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "NetherCourt", "Nexus": "NexusCollective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "YezerDominion", "Zard": "ZardBrood", "CorsairPirates": "CorsairPirates", "Creators": "Creators", "DriftTamers": "DriftTamers", "EnforcerSyndicate": "EnforcerSyndicate", "HeartWardens": "HeartWardens", "HollowRequiem": "HollowRequiem", "Hollowfang": "Hollowfang", "IronHalo": "IronHalo", "RogueDrones": "RogueDrones"}
+const HOSTILE_STANDIN := {"cybermorph_cruiser": "Frigate"}   # v13.649: a class with no model of its own yet, for the boarding jobs only: [its id]: whose hull it wears (at its own size)
 const HOSTILE_DROP_CLASSES := ["Cruiser", "Resupply"]   # v13.389 (owner: "drop the enemy cruiser and the enemy resupply"): the enemy fleets fly 7 classes, not 9
 const HOSTILE_FIGHTER_SCOUTS := true   # v13.389 (owner: "the fighters for the enemy should become the scouts"): an enemy faction's pilots fly its scout
 ## v13.513 (owner, 14 Dec 2026: "that's where the 9 go, do a sign, put them in" and "the 9 should have more than one adjacent

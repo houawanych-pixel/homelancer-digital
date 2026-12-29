@@ -158,6 +158,18 @@ static func hostile_all() -> Dictionary:
 				"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "HL_%s_Fleet_Sheet.png" % f, "token": "",
 				"stats": PLACEHOLDER_STATS[c], "stats_placeholder": true, "presence": PRESENCE[c], "is_capital": c == "Capital",
 				"map_sprite": "", "hostile": true}
+	# v13.649: the machine faction's three ships you can board (its deck: assets/holodeck/<id>.json); the class that was dropped from the
+	# enemy fleets (the cruiser) is only here for that job, in a stand-in hull (Data.HOSTILE_STANDIN)
+	for g: String in Data.GIANT_FACTIONS:
+		var f2: String = g.capitalize()
+		for c in ["Capital", "Destroyer", "Cruiser"]:
+			var id2 := id_of(f2, c)
+			if not _hostile.has(id2):
+				_hostile[id2] = {"id": id2, "name": "%s %s" % [Data.HOSTILE_NAME.get(f2, f2), CLASS_NAME[c]], "faction": f2, "class": c, "role": ROLE[c],
+					"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "", "token": "", "stats": PLACEHOLDER_STATS[c], "stats_placeholder": true,
+					"presence": PRESENCE[c], "is_capital": false, "map_sprite": "", "hostile": true, "standin": true}
+			var st2 := "%s%s.json" % [HOLODECK_DIR, id2]
+			if FileAccess.file_exists(st2): _hostile[id2]["stage"] = st2
 	return _hostile
 ## v13.140: the ShipFactory key of a fleet ship's 3D model ("unity_capital" -> "unity_fleet_capital"); has_model: its file is here
 static func model_key(id: String) -> String:

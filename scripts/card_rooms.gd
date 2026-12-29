@@ -18,6 +18,8 @@ static func build(root: Node3D, boxes: Array, segs: Array, k: String, R: Diction
 	n.name = "Card_" + k
 	n.position = Vector3(float(R["at"][0]), y, float(R["at"][1]))
 	n.rotation.y = -PI * 0.5 * float(R.get("turn", 0))
+	var g := GiantDeck.k()   # v13.649: 1, or a machine faction's size
+	n.scale = Vector3.ONE * g
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.set_meta("room", k)
 	n.set_meta("card", str(R["card"]))
@@ -31,17 +33,18 @@ static func build(root: Node3D, boxes: Array, segs: Array, k: String, R: Diction
 		var a := ol[i]
 		var b := ol[(i + 1) % ol.size()]
 		if _is_door(R, a, b): continue
-		segs.append([root, a, b, y - 2.0, y + 60.0])
+		segs.append([root, a, b, y - 2.0, y + maxf(60.0, float(R["h"]) + 4.0)])
 	close_gaps(R)
+	var deep := 4.0 if g <= 1.0 else 80.0   # (machine size: a truck is so wide that the nearest way out of its box was down through the floor, and a mech knocked into one stayed in it)
 	for s in R.get("solid", []):
 		# [what holds it, the box you can't walk through (always tall: he stands with his middle 6 m up), its real top: a shot, a look and the camera go over a low table]
-		boxes.append([root, AABB(Vector3(float(s[0]), y - 4.0, float(s[2])), Vector3(float(s[1]) - float(s[0]), 64.0 if float(s[4]) > 20.0 else 40.0, float(s[3]) - float(s[2]))), y + float(s[4])])
+		boxes.append([root, AABB(Vector3(float(s[0]), y - deep, float(s[2])), Vector3(float(s[1]) - float(s[0]), deep - 4.0 + (maxf(64.0, float(R["h"]) + 8.0) if float(s[4]) > 20.0 * g else 40.0 if g <= 1.0 else float(s[4]) + 4.0), float(s[3]) - float(s[2]))), y + (float(s[4]) if g <= 1.0 else minf(float(s[4]), float(R["h"]) + 4.0))])   # (grown, a wall reached up into the next floor: an unseen wall that ate your shots there)
 
 static func _is_door(R: Dictionary, a: Vector2, b: Vector2) -> bool:
 	for d in R.get("cdoors", []):
 		var at := float(d[1])
-		var lo := float(d[2]) - 0.3
-		var hi := float(d[3]) + 0.3
+		var lo := float(d[2]) - 0.3 * GiantDeck.k()
+		var hi := float(d[3]) + 0.3 * GiantDeck.k()
 		if str(d[0]) == "x" and absf(a.x - at) < 0.3 and absf(b.x - at) < 0.3 and minf(a.y, b.y) >= lo and maxf(a.y, b.y) <= hi: return true
 		if str(d[0]) == "z" and absf(a.y - at) < 0.3 and absf(b.y - at) < 0.3 and minf(a.x, b.x) >= lo and maxf(a.x, b.x) <= hi: return true
 	return false
@@ -124,6 +127,7 @@ static func _mat(dir: String, pic: String, look := "") -> Material:
 		sm.set_shader_parameter("room_light", Data.CARD_ROOM_LIGHT.r)
 		sm.set_shader_parameter("accent", Vector3(Data.CARD_LOOKS[look][0].r, Data.CARD_LOOKS[look][0].g, Data.CARD_LOOKS[look][0].b))
 		sm.set_shader_parameter("metal", Vector3(Data.CARD_LOOKS[look][1].r, Data.CARD_LOOKS[look][1].g, Data.CARD_LOOKS[look][1].b))
+		sm.set_shader_parameter("tech", 1.0 if GiantDeck.is_giant(look) else 0.0)
 		sm.set_shader_parameter("has_pic", pic != "flat")
 		if pic != "flat": sm.set_shader_parameter("pic", load(dir + "/tex/" + pic))
 		_mats[key] = sm
@@ -149,11 +153,19 @@ uniform bool has_pic = true;
 uniform float room_light = 1.0;
 uniform vec3 accent = vec3(1.0, 0.1, 0.1);
 uniform vec3 metal = vec3(1.0);
+uniform float tech = 0.0;   // v13.649: a machine faction: polished dark plates with running lines of light
+varying vec3 wp;
+varying vec3 wn;
 float redness(vec3 c) {
 	float mx = max(c.r, max(c.g, c.b));
 	float d = mx - min(c.r, min(c.g, c.b));
 	return smoothstep(0.45, 0.72, d / max(mx, 0.0001)) * step(mx - 0.0001, c.r) * (1.0 - smoothstep(0.12, 0.34, abs(c.g - c.b) / max(d, 0.0001)));
 }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	vec3 c = COLOR.rgb * room_light;
 	float red = 0.0;
@@ -167,6 +179,24 @@ void fragment() {
 	float mn = min(c.r, min(c.g, c.b));
 	float sat = (mx - mn) / max(mx, 0.0001);
 	ALBEDO = mix(c * mix(vec3(1.0), metal, 1.0 - smoothstep(0.3, 0.7, sat)), accent * mx * 1.15 + vec3(mn * 0.5), red);
+	if (tech > 0.0) {
+		float l = dot(ALBEDO, vec3(0.3, 0.55, 0.15));
+		ALBEDO = mix(ALBEDO, vec3(mix(l, l * l * 1.6, 0.55) * 1.15 + 0.03) * metal, (1.0 - red) * (1.0 - smoothstep(0.45, 0.85, sat)));   // (bare metal: darker darks, brighter edges)
+		vec3 an = abs(wn);
+		vec2 q = (an.y > 0.6) ? wp.xz : ((an.x > an.z) ? wp.zy : wp.xy);   // (the plates of the wall you look at)
+		vec2 cell = floor(q / 14.0);
+		vec2 f = fract(q / 14.0);
+		float r = hash(cell);
+		float across = (r < 0.5) ? f.y : f.x;
+		float along = (r < 0.5) ? q.x : q.y;
+		float w = max(fwidth(q.x) + fwidth(q.y), 0.02) / 14.0;
+		float line = step(0.62, hash(cell + 7.0)) * (1.0 - smoothstep(0.012, 0.012 + w * 1.5, abs(across - 0.5)));
+		float seam = 1.0 - smoothstep(0.006, 0.006 + w * 1.5, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		float near = 1.0 - smoothstep(0.1, 0.5, w * 10.0);
+		float run = 0.35 + 0.9 * pow(0.5 + 0.5 * sin(along * 0.12 - TIME * 3.0 + r * 40.0), 6.0);
+		ALBEDO *= 1.0 - 0.45 * seam * near;
+		ALBEDO += accent * line * run * near;
+	}
 }
 """
 
@@ -177,11 +207,12 @@ static func _frame_light(root: Node3D, k: String, d: Array, y: float) -> void:
 	var ax: bool = str(d[0]) == "x"
 	var r: Array = Boarding.ROOMS[k]["r"]
 	var c := (float(r[0]) + float(r[1])) * 0.5 if ax else (float(r[2]) + float(r[3])) * 0.5
-	var face := float(d[1]) + (2.92 if c > float(d[1]) else -2.92)   # (just proud of the frame, on this room's side)
+	var g := GiantDeck.k()
+	var face := float(d[1]) + (2.92 if c > float(d[1]) else -2.92) * g   # (just proud of the frame, on this room's side)
 	var lo := float(d[2])
 	var hi := float(d[3])
 	var h := float(d[4])
-	for q in [[lo + 0.14, h * 0.5, 0.26, h * 0.78], [hi - 0.14, h * 0.5, 0.26, h * 0.78], [(lo + hi) * 0.5, h + 0.42, (hi - lo) * 0.5, 0.24]]:
+	for q in [[lo + 0.14 * g, h * 0.5, 0.26 * g, h * 0.78], [hi - 0.14 * g, h * 0.5, 0.26 * g, h * 0.78], [(lo + hi) * 0.5, h + 0.42 * g, (hi - lo) * 0.5, 0.24 * g]]:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.12, float(q[3]), float(q[2])) if ax else Vector3(float(q[2]), float(q[3]), 0.12)
@@ -230,7 +261,7 @@ static func close_gaps(R: Dictionary) -> void:
 				if hi - lo < 0.4: continue
 				var g0 := minf(float(a[1 + ax * 2]), float(b[1 + ax * 2]))
 				var g1 := maxf(float(a[ax * 2]), float(b[ax * 2]))
-				if g1 - g0 < 0.05 or g1 - g0 > Data.CARD_GAP_MIN: continue
+				if g1 - g0 < 0.05 or g1 - g0 > Data.CARD_GAP_MIN * GiantDeck.k(): continue
 				var top := minf(float(a[4]), float(b[4]))
 				add.append([g0, g1, lo, hi, top] if ax == 0 else [lo, hi, g0, g1, top])
 	sol.append_array(add)
@@ -246,20 +277,20 @@ static func spot(k: String, rng: RandomNumberGenerator = null) -> Vector3:
 ## how far (0..1) a camera can go from the pilot's shoulders along `seg` before a wall, a shut door, furniture or the ceiling
 static func cam_free(from: Vector3, seg: Vector3, boxes: Array) -> float:
 	const N := 24
-	const PAD := 0.45
+	var pad := 0.45 * GiantDeck.k()
 	var room := Boarding.room_at(from)
 	if room == "": return 0.0
 	var near: Array = []
-	var span := AABB(from, Vector3.ZERO).expand(from + seg).grow(PAD)
+	var span := AABB(from, Vector3.ZERO).expand(from + seg).grow(pad)
 	for b in boxes:
-		if is_instance_valid(b[0]) and (b[1] as AABB).intersects(span): near.append(real_box(b).grow(PAD))
+		if is_instance_valid(b[0]) and (b[1] as AABB).intersects(span): near.append(real_box(b).grow(pad))
 	for i in range(1, N + 1):
 		var p := from + seg * (float(i) / N)
 		var stop := false
 		var k := Boarding.room_at(p)
 		if k == "" or not Boarding.ROOMS[k].has("card"): stop = true
-		elif p.y > float(Boarding.ROOMS[k]["y"][0]) + float(Boarding.ROOMS[k]["h"]) - 0.7 or p.y < float(Boarding.ROOMS[k]["y"][0]) + 0.5: stop = true
-		elif k != room and p.y > float(Boarding.ROOMS[k]["y"][0]) + 5.0: stop = true   # (through a doorway only as high as the doorway)
+		elif p.y > float(Boarding.ROOMS[k]["y"][0]) + float(Boarding.ROOMS[k]["h"]) - 0.7 * GiantDeck.k() or p.y < float(Boarding.ROOMS[k]["y"][0]) + 0.5: stop = true
+		elif k != room and p.y > float(Boarding.ROOMS[k]["y"][0]) + 5.0 * GiantDeck.k(): stop = true   # (through a doorway only as high as the doorway)
 		else:
 			for b in near:
 				if b.has_point(p) and not b.has_point(from): stop = true; break
@@ -268,10 +299,10 @@ static func cam_free(from: Vector3, seg: Vector3, boxes: Array) -> float:
 
 ## the big thing in a room's middle (the reactor): x, z and its half width
 static func centrepiece(k: String, near: Vector3) -> Vector3:
-	var out := Vector3(near.x, near.z, 8.0)
+	var out := Vector3(near.x, near.z, 8.0 * GiantDeck.k())
 	var best := 0.0
 	for b in Boarding.ROOMS[k]["solid"]:
-		if float(b[4]) > 20.0: continue
+		if float(b[4]) > 20.0 * GiantDeck.k(): continue
 		var w := minf(float(b[1]) - float(b[0]), float(b[3]) - float(b[2]))
 		if w > best:
 			best = w
@@ -307,7 +338,7 @@ static func stands(p: Vector3, pad: float) -> bool:
 
 ## A guard's step, kept on open floor: he slides along a wall or a table, and never ends up in a corner you can't get to.
 static func guard_step(e: Dictionary, to: Vector3) -> Vector3:
-	var pad := 1.9 if bool(e.get("soldier", false)) else 2.5   # (no closer than the pilot himself can get: a gap he does not fit through is a hiding place nobody can reach)
+	var pad := (1.9 if bool(e.get("soldier", false)) else 2.5) * GiantDeck.k()   # (no closer than the pilot himself can get: a gap he does not fit through is a hiding place nobody can reach)
 	if stands(to, pad):
 		e["card_ok"] = to
 		return to

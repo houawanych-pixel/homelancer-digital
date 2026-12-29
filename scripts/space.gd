@@ -833,8 +833,9 @@ func _bump_ships() -> void:
 		if not is_instance_valid(n): continue
 		# v13.597: on foot aboard, a guard is a person to walk round, not a ship's hull: his box and the ship-sized room round
 		# you stopped the pilot 9 m away from him (a guard in a hall shut the whole hall)
-		if boarding and escape_pilot and (bool(e.get("soldier", false)) or bool(e.get("walker", false))):
+		if boarding and (escape_pilot or e.has("giant")) and (bool(e.get("soldier", false)) or bool(e.get("walker", false))):
 			var gap: float = Data.BOARD_PERSON_GAP if bool(e.get("soldier", false)) else Data.BOARD_MECH_GAP   # (a mech: his feet)
+			if e.has("giant"): gap = Data.GIANT_GAP * float(e.get("stand_k", 1.0)) * (1.0 if not escape_pilot else 0.6)   # v13.649: mech to mech
 			var off := Vector2(player.global_position.x - n.global_position.x, player.global_position.z - n.global_position.z)
 			if absf(n.global_position.y - p.y) < 12.0 and off.length() < gap:
 				var on := off.normalized() if off.length() > 0.05 else Vector2(1, 0)
@@ -2825,9 +2826,9 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 					var md := CardRooms.centrepiece(str(T[kind]["room"]), tp)
 					(core["node"] as Node3D).global_position = Vector3(md.x, tp.y + 6.0, md.y)
 					core["def"] = (core["def"] as Dictionary).duplicate()
-					core["def"]["hit_r"] = md.z + 4.0
+					core["def"]["hit_r"] = md.z + 4.0 * GiantDeck.k()
 					var lk := (core["node"] as Node3D).get_child(-1) as Node3D
-					lk.scale = Vector3(0.32, 0.2, 0.32)
+					lk.scale = Vector3(0.32, 0.2, 0.32) * GiantDeck.k()
 					for c3 in lk.get_children(): if c3 is Light3D: (c3 as Light3D).visible = false   # (the rooms carry their own light)
 				(core["node"] as Node3D).name = "Generator"
 				core["locked"] = false
@@ -2842,7 +2843,7 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 					var cap := crew_of(fac, -1, str(info.get("ship_id", "")))
 					if cap.is_empty(): _soldierify(k, fac)
 					else: _standify(k, fac, cap)
-					for key in ["hp", "max"]: k[key] = Data.GUARD_HP * 3.0
+					for key in ["hp", "max"]: k[key] = Data.GUARD_HP * 3.0 if not k.has("giant") else Data.GIANT_HP * 2.5
 					k["fleet_target"] = true
 					(k["node"] as Node3D).name = "%s Captain" % fac if cap.is_empty() else "%s (Captain)" % str(cap["name"])
 					fl["captain"] = k
@@ -3465,29 +3466,29 @@ func _terminal_tick(fl: Dictionary) -> void:
 		holder.global_position = at
 		var mid := CardRooms.spot(str(T["room"]))
 		holder.rotation.y = atan2(mid.x - at.x, mid.z - at.z)   # (its screen to the room)
-		var kit := PropKit.make("hl_prop_terminals_01", 4.6)
+		var kit := PropKit.make("hl_prop_terminals_01", 4.6 * GiantDeck.k())
 		if kit != null: holder.add_child(kit)
 		var lb := Label3D.new()
 		lb.text = "TERMINAL"
 		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lb.font_size = 64
-		lb.pixel_size = 0.011
+		lb.pixel_size = 0.011 * GiantDeck.k()
 		lb.outline_size = 12
 		lb.modulate = Data.SHIP_MAP_ROOM_COL
-		lb.position = Vector3(0, minf(6.4, float(R["h"]) - 1.4), 0)
+		lb.position = Vector3(0, minf(6.4 * GiantDeck.k(), float(R["h"]) - 1.4), 0)
 		holder.add_child(lb)
 		var li := OmniLight3D.new()
 		li.light_color = Data.SHIP_MAP_ROOM_COL
 		li.light_energy = 2.0
-		li.omni_range = 14.0
-		li.position = Vector3(0, 4.0, 0)
+		li.omni_range = 14.0 * GiantDeck.k()
+		li.position = Vector3(0, 4.0 * GiantDeck.k(), 0)
 		holder.add_child(li)
 		fl["terminal_node"] = holder
 		hail_face = "evee"
 		hail.emit("Aurora", BLIND_LINE, false)
 	if bool(fl.get("plugged", false)): return
 	var p := player.global_position
-	if absf(p.y - at.y) > 40.0 or Vector2(p.x - at.x, p.z - at.z).length() > TERMINAL_R: return
+	if absf(p.y - at.y) > 40.0 or Vector2(p.x - at.x, p.z - at.z).length() > TERMINAL_R * GiantDeck.k(): return
 	fl["plugged"] = true
 	for dn in Boarding.deck_names(): fl["mapped"][dn] = true
 	Sfx.play("button", -2.0, 0.6)
@@ -3665,6 +3666,9 @@ const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSold
 ## ground mech made a soldier: the faction's GLB soldier at the pilot's size (its own Walk / Idle clips), a soldier's
 ## health, no chest cannon. (If the soldier pack isn't in, it stays a mech.)
 func _soldierify(e: Dictionary, fac: String) -> void:
+	if GiantDeck.on():   # v13.649
+		_machinify(e, fac)
+		return
 	var path := GUARD_GLB_ORION if fac.to_lower().begins_with("orion") and ResourceLoader.exists(GUARD_GLB_ORION) else GUARD_GLB
 	var own := FactionChars.fighters(fac)   # v13.649 (owner: "they need to be the real enemies. From the factions"): the faction's own six fighters, in turn
 	if not own.is_empty():
@@ -3705,6 +3709,21 @@ func _soldierify(e: Dictionary, fac: String) -> void:
 		break
 	_soldier_clip(e, "Idle")
 	(e["node"] as Node3D).name = "%s Guard %d" % [fac, _enemy_serial]
+
+## v13.649 (owner: "They're giant transformers ... so it's not a people ship anymore"): aboard a machine ship the crew are mechs. Same
+## orders as any guard (their beat, the alarm, the squad), their own size, legs and guns.
+func _machinify(e: Dictionary, fac: String) -> void:
+	var lv := _rng.randi() % Data.GIANT_LEVELS.size()
+	var kk := float(Data.GIANT_LEVELS[lv])
+	var model: Node3D = e.get("model")
+	if model != null and is_instance_valid(model): model.scale *= kk
+	e["stand_k"] = kk
+	e["soldier"] = true
+	e["giant"] = true
+	for key in ["hp", "max"]: e[key] = Data.GIANT_HP * kk
+	for key in ["sh", "sh_max"]: e[key] = Data.GIANT_SH * kk
+	for key in ["l", "r", "side_max"]: e[key] = Data.GIANT_HP * kk * Data.SECTION_SHARE
+	(e["node"] as Node3D).name = "%s %s %d" % [fac, ["Drone", "Trooper", "Enforcer", "Titan"][lv], _enemy_serial]
 
 ## v13.148 (owner): one of a faction's named crew as a STANDEE: his picture cut out on a board on a stand, a pilot's
 ## height, turning to face you. Guard rules as any soldier; TALK / his radio calls show his face.
@@ -4245,6 +4264,7 @@ func set_stealth(st: String, why := "") -> void:
 ## v13.148 (owner: "populate the ship better, multiple characters instead of just soldiers"): the faction's crew who
 ## carry no card walk round the ship too (on a visit the captain as well), each in a random room you can reach.
 func _crew_walkers(fac: String, kind: String, ship_id: String) -> void:
+	if GiantDeck.on(): return   # v13.649: machines have no cooks and clerks: everybody aboard is a fighter
 	var rr: RandomNumberGenerator = board.get("fleet_rng", null)
 	if rr == null:
 		rr = RandomNumberGenerator.new()
@@ -4587,7 +4607,7 @@ func _room_spawns() -> void:
 			if enemies.size() >= (Data.TOWER_SPAWN_CAP if bool(Boarding.INFO.get("tower", false)) else Data.ROOM_SPAWN_CAP): continue   # (v13.345: a tower, ten floors of it in memory, holds fewer)
 			var r: Array = R["r"]
 			var area := absf((float(r[1]) - float(r[0])) * (float(r[3]) - float(r[2])))
-			var n := clampi(int(area / Data.ROOM_SPAWN_AREA), 1, Data.ROOM_SPAWN_MAX)
+			var n := clampi(int(area / Data.ROOM_SPAWN_AREA / (GiantDeck.k() * GiantDeck.k())), 1, Data.ROOM_SPAWN_MAX)
 			for i in n:
 				var at := Vector3(lerpf(float(r[0]), float(r[1]), randf_range(0.25, 0.75)), 0.0, lerpf(float(r[2]), float(r[3]), randf_range(0.25, 0.75)))
 				at.y = Boarding.floor_at(at)
@@ -12781,7 +12801,7 @@ func _unit_fx(e: Dictionary, dt: float, dist: float) -> void:
 			var p := Sections.side_point(e["vis"], side, e["model"])
 			_spark_v(p, Vector3(_rng.randfn(0, 6), _rng.randfn(0, 6), _rng.randfn(0, 6)), Color(1.0, 0.85, 0.5), 2.2, 0.16)
 			if _rng.randf() < 0.5: _spark_v(p, Vector3(0, 2.5, 0), Color(0.4, 0.4, 0.45), 3.5, 0.6)
-	if e.get("soldier", false):   # v12.46: a guard: its own walk / idle
+	if e.get("soldier", false) and not e.has("giant"):   # v12.46: a guard: its own walk / idle
 		_soldier_clip(e, "Walk" if (e["vel"] as Vector3).length() > 3.0 else "Idle")
 		return
 	if e["mech"]:
@@ -14688,7 +14708,9 @@ func _cam_clip(rel: Vector3) -> Vector3:
 	var c: Vector3 = P + rel
 	var seg := rel - pivot_rel
 	var card: bool = boarding and escape_pilot and not fleet_mech_driving() and Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card")
-	if card:   # v13.597: a card ship's people rooms are 9 m high: the old pivot (over the frame's middle) was in the ceiling, so you saw the room from its roof. It is his shoulders now
+	if GiantDeck.on() and fleet_mech_driving(): card = true   # v13.649: the mech in rooms of its own size: the same careful camera, from its shoulders
+	if card and fleet_mech_driving(): pass
+	elif card:   # v13.597: a card ship's people rooms are 9 m high: the old pivot (over the frame's middle) was in the ceiling, so you saw the room from its roof. It is his shoulders now
 		pivot_rel = player.global_basis.y * (-6.0 + Data.FOOT_H * 0.85)
 		pivot = P + pivot_rel
 		seg = rel - pivot_rel

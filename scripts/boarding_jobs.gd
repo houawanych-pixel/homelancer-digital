@@ -10,6 +10,7 @@ class_name BoardingJobs
 const BIG := ["Capital", "Cruiser", "Destroyer", "TroopTransport", "Resupply"]   # "for now, just the big ships"
 const FIGHTERS := {"Capital": 15, "Cruiser": 13, "Destroyer": 12, "TroopTransport": 11, "Resupply": 10, "Frigate": 8}
 const PAY := {"Capital": 9000, "Cruiser": 7000, "Destroyer": 6000, "TroopTransport": 5000, "Resupply": 4500, "Frigate": 4000}
+const GIANT_PAY := 1.5   # v13.649: the machines are the harder fight
 const KIND_PAY := {"sabotage": 1.0, "capture": 1.2, "rescue": 1.35}
 const KIND_TITLE := {"sabotage": "BLOW UP THE GENERATOR", "capture": "CAPTURE THE CAPTAIN", "rescue": "RESCUE THE HOSTAGE"}
 ## v13.135 (owner's boarding formula): cards in order to the big middle room, then out another way
@@ -47,6 +48,9 @@ static func card_brief(id: String, kind: String) -> String:
 	var names: Array = []
 	for k in range(1, n + 1): names.append(str(ShipInterior.KEY_NAME[k]).to_lower())
 	var where := "the %s on floor %d" % [str(room["label"]).to_lower(), int(round(float(room["y"][0]) / 170.0)) + 1]
+	if GiantDeck.is_giant(id.split("_")[0]):   # v13.649
+		return "A machine ship: every room is built for giants, so you STAY IN YOUR MECH all the way. Find the %d key-card machines (%s). %s" % [n, ", ".join(names),
+			{"sabotage": "Reach %s and blow it. A clock starts: run back to the launch lock.", "capture": "Beat its commander in %s and take him, then go back to the launch lock.", "rescue": "Free the hostage in %s, then go back to the launch lock."}[kind] % where]
 	var big: bool = (d["board"]["rooms"]["sbay"]["cdoors"] as Array).any(func(c): return float(c[4]) > 10.0)
 	return "Board in your mech, then EJECT in the %s: the rest is on foot. Find the %d key-card guards (%s). %s" % ["hangar" if big else "launch lock", n, ", ".join(names),
 		{"sabotage": "Reach %s and blow it. A clock starts: run back to the launch lock.", "capture": "Take the captain in %s, then go back to the launch lock.", "rescue": "Free the hostage in %s, then go back to the launch lock."}[kind] % where]
@@ -54,10 +58,16 @@ static func card_brief(id: String, kind: String) -> String:
 ## The board's list at a station owned by `owner`: its rival's big ships, biggest first. A ship whose deck plan has no
 ## missions yet is listed but cannot be taken ("ready" false).
 static func offers(sys_id: String, owner: String) -> Array:
-	var out: Array = []
 	var rival := Factions.rival(owner)
-	if rival == "" or not rival in FleetCatalog.FACTIONS: return out
-	for e in FleetCatalog.of_faction(rival):
+	if rival == "" or not rival in FleetCatalog.FACTIONS: return []
+	var out := offers_of(sys_id, rival)
+	for g: String in Data.GIANT_FACTIONS: out += offers_of(sys_id, g.capitalize())   # v13.649: everybody's enemy: after the rival's, on every board
+	return out
+
+static func offers_of(sys_id: String, rival: String) -> Array:
+	var out: Array = []
+	var giant := GiantDeck.is_giant(rival)
+	for e in (FleetCatalog.of_faction(rival) if not giant else ["Capital", "Destroyer", "Cruiser"].map(func(c): return FleetCatalog.get_entry(FleetCatalog.id_of(rival, c)))):
 		var cls := str(e["class"])
 		# v13.608 (owner: "any mission board that doesn't have a ship, we can kind of dump it because maybe it has the old kind
 		# of a ship"): the board only offers ships built of the tabletop's 3D rooms. The others come back as they are built.
@@ -67,7 +77,7 @@ static func offers(sys_id: String, owner: String) -> Array:
 		# v13.599 (owner: "accept the mission ... blow the reactor, capture, or rescue"): a ship built of the tabletop's rooms offers all three jobs, not one of them
 		for kind: String in ([first] + ks.filter(func(q): return str(q) != first) if finished(str(e["id"])) else [first]):
 			out.append({"id": str(e["id"]), "key": str(e["id"]) + ("" if kind == first else "_" + kind), "name": str(e["name"]), "class": cls, "faction": rival, "sys": sys_id, "kind": kind, "ready": kind != "",
-				"fighters": int(FIGHTERS[cls]), "pay": int(round(float(PAY[cls]) * float(KIND_PAY.get(kind, 1.0)) / 100.0)) * 100,
+				"fighters": int(FIGHTERS[cls]), "pay": int(round(float(PAY[cls]) * float(KIND_PAY.get(kind, 1.0)) * (GIANT_PAY if giant else 1.0) / 100.0)) * 100,
 				"title": "BOARD THE %s: %s" % [str(e["name"]).to_upper(), str(KIND_TITLE.get(kind, "DECK NOT BUILT YET"))],
 				"brief": ("%s Escort: %d fighters. The ship shows up once you take the job, well away from the station." % [(card_brief(str(e["id"]), kind) if finished(str(e["id"])) else str(KIND_BRIEF[kind])), int(FIGHTERS[cls])]) if kind != ""
 					else "This ship's deck plan has no missions built yet."})
@@ -82,9 +92,9 @@ static func random_offers(sys_id: String, rival: String) -> Array:
 	if random_hulls(rival).is_empty(): return out
 	for kind in ["rescue", "capture", "sabotage"]:
 		out.append({"id": "%s_random" % rival.to_lower(), "key": "%s_random_%s" % [rival.to_lower(), kind], "name": "Unknown %s Ship" % rival, "class": "Cruiser", "faction": rival, "sys": sys_id, "kind": kind, "ready": true, "random": true,
-			"fighters": int(FIGHTERS["Cruiser"]), "pay": int(round(float(PAY["Cruiser"]) * 1.15 * float(KIND_PAY[kind]) / 100.0)) * 100, "title": "BOARD AN UNKNOWN %s SHIP: %s" % [rival.to_upper(), str(KIND_TITLE[kind])],
-			"brief": "Nobody knows which ship it is, or what is inside: both are different every time you take the job. Board in your mech, then EJECT in the hangar. Get Aurora to a terminal near the way in: she plugs in, and then she can guide you. Find the 4 key-card guards. %s Escort: unknown." % {
-				"rescue": "Free the hostage in the detention cells, then go back to the launch lock.", "capture": "Take the captain on the bridge, then go back to the launch lock.", "sabotage": "Reach the reactor core and blow it. A clock starts: run back to the launch lock."}[kind]})
+			"fighters": int(FIGHTERS["Cruiser"]), "pay": int(round(float(PAY["Cruiser"]) * 1.15 * (GIANT_PAY if GiantDeck.is_giant(rival) else 1.0) * float(KIND_PAY[kind]) / 100.0)) * 100, "title": "BOARD AN UNKNOWN %s SHIP: %s" % [rival.to_upper(), str(KIND_TITLE[kind])],
+			"brief": "Nobody knows which ship it is, or what is inside: both are different every time you take the job. %s Get Aurora to a terminal near the way in: she plugs in, and then she can guide you. Find the 4 key-card guards. %s Escort: unknown." % ["Every room is built for giants: stay in your mech all the way." if GiantDeck.is_giant(rival) else "Board in your mech, then EJECT in the hangar.", {
+				"rescue": "Free the hostage in the detention cells, then go back to the launch lock.", "capture": "Take the captain on the bridge, then go back to the launch lock.", "sabotage": "Reach the reactor core and blow it. A clock starts: run back to the launch lock."}[kind]]})
 	return out
 
 static func random_hulls(fac: String) -> Array: return ["capital", "destroyer", "cruiser"].map(func(c): return "%s_%s" % [fac.to_lower(), c]).filter(func(id): return finished(id))

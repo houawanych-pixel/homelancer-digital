@@ -9,6 +9,8 @@ class_name GuardTactics
 ## He moves sideways and backwards with his gun still on you. Spots are the room's own open floor (the tabletop's cards),
 ## so he never walks into a machine or a wall.
 
+static func run() -> float: return Data.GUARD_TAC_RUN if not GiantDeck.on() else Data.GIANT_RUN
+
 static func on() -> bool:
 	return Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card")
 
@@ -32,10 +34,10 @@ static func goal(s, e: Dictionary, n: Node3D, ppos: Vector3, dt: float) -> Vecto
 		if Vector3(aim.x, 0, aim.z).normalized().dot(-flat.normalized()) > Data.GUARD_TAC_AIMED or hit:
 			var side := flat.normalized().cross(Vector3.UP) * (1.0 if s._rng.randf() < 0.5 else -1.0)
 			for k in [1.0, -1.0]:
-				var q: Vector3 = me + side * k * Data.GUARD_TAC_SIDESTEP
-				if CardRooms.stands(q, 1.2):
+				var q: Vector3 = me + side * k * Data.GUARD_TAC_SIDESTEP * GiantDeck.k()
+				if CardRooms.stands(q, 1.2 * GiantDeck.k()):
 					t["at"] = q
-					t["t"] = Data.GUARD_TAC_SIDESTEP / Data.GUARD_TAC_RUN + 0.3
+					t["t"] = Data.GUARD_TAC_SIDESTEP * GiantDeck.k() / run() + 0.3
 					t["dodge"] = s._rng.randf_range(Data.GUARD_TAC_DODGE_EVERY[0], Data.GUARD_TAC_DODGE_EVERY[1])
 					return q
 	if hit and hp < float(e.get("max", Data.GUARD_HP)) * Data.GUARD_TAC_HURT and float(t["duck"]) < -Data.GUARD_TAC_DUCK_AGAIN:
@@ -63,6 +65,7 @@ static func _roles(s, e: Dictionary) -> void:
 		mates[i]["tac"]["role"] = jobs[mini(i, jobs.size() - 1)] if mates.size() > 1 else (["rush", "left", "right"][s._rng.randi() % 3])
 
 static func _pick(s, e: Dictionary, n: Node3D, ppos: Vector3) -> Vector3:
+	var gk := GiantDeck.k()   # (v13.649: machines fight across a room their own size)
 	var me := n.global_position
 	var room := Boarding.room_at(me)
 	if room == "" or not Boarding.ROOMS[room].has("free"): return me
@@ -71,11 +74,11 @@ static func _pick(s, e: Dictionary, n: Node3D, ppos: Vector3) -> Vector3:
 	var spots: Array = (Boarding.ROOMS[room]["free"] as Array).duplicate()
 	if proom != "" and proom != room and Boarding.ROOMS[proom].has("free") and absf(float(Boarding.ROOMS[proom]["y"][0]) - float(Boarding.ROOMS[room]["y"][0])) < 1.0 and not Boarding.joint(room, proom).is_empty():
 		spots += Boarding.ROOMS[proom]["free"]   # (through the door after you)
-	var eye_y: float = Boarding.floor_at(ppos) + Data.FOOT_H * 0.85
+	var eye_y: float = Boarding.floor_at(ppos) + (Data.FOOT_H * 0.85 if gk <= 1.0 else Data.BOARD_LOS_Y)
 	var eye := Vector3(ppos.x, eye_y, ppos.z)
 	var aim: Vector3 = -s.player.global_basis.z
 	var right := Vector3(aim.x, 0, aim.z).normalized().cross(Vector3.UP)
-	var want: Array = Data.GUARD_TAC_RANGE.get(str(t["role"]), Data.GUARD_TAC_RANGE["hold"])
+	var want: Array = (Data.GUARD_TAC_RANGE.get(str(t["role"]), Data.GUARD_TAC_RANGE["hold"]) as Array).map(func(v): return float(v) * gk)
 	var duck: bool = float(t["duck"]) > 0.0
 	var best := me
 	var bs := -INF
@@ -86,18 +89,18 @@ static func _pick(s, e: Dictionary, n: Node3D, ppos: Vector3) -> Vector3:
 		var sc := 0.0
 		if duck: sc += 60.0 if not sees else -20.0   # hurt: out of your sight
 		else: sc += 50.0 if sees else -10.0 - d * 0.5   # (no shot from anywhere: the spot nearest you, to come and find you)
-		if d < float(want[0]): sc -= (float(want[0]) - d) * 2.5
-		elif d > float(want[1]): sc -= (d - float(want[1])) * 1.2
+		if d < float(want[0]): sc -= (float(want[0]) - d) * 2.5 / gk
+		elif d > float(want[1]): sc -= (d - float(want[1])) * 1.2 / gk
 		var sideways := Vector3(q.x - ppos.x, 0, q.z - ppos.z).normalized().dot(right)
 		if str(t["role"]) == "left": sc += -sideways * 22.0
 		elif str(t["role"]) == "right": sc += sideways * 22.0
 		var step := me.distance_to(q)
-		if step < Data.GUARD_TAC_MIN_STEP: sc -= 30.0   # he moves
-		sc -= step * 0.25
+		if step < Data.GUARD_TAC_MIN_STEP * GiantDeck.k(): sc -= 30.0   # he moves
+		sc -= step * 0.25 / gk
 		for o: Dictionary in s.enemies:   # clear of the others' spots
 			if o == e or not o.has("tac"): continue
 			var od: float = (o["tac"]["at"] as Vector3).distance_to(q)
-			if od < Data.GUARD_TAC_APART: sc -= (Data.GUARD_TAC_APART - od) * 5.0
+			if od < Data.GUARD_TAC_APART * gk: sc -= (Data.GUARD_TAC_APART * gk - od) * 5.0 / gk
 		sc += s._rng.randf() * 6.0
 		if sc > bs:
 			bs = sc
@@ -108,4 +111,4 @@ static func _pick(s, e: Dictionary, n: Node3D, ppos: Vector3) -> Vector3:
 static func vel(e: Dictionary, n: Node3D, to: Vector3) -> Vector3:
 	var d := Vector3(to.x - n.global_position.x, 0, to.z - n.global_position.z)
 	if d.length() < 1.2: return Vector3.ZERO
-	return d.normalized() * Data.GUARD_TAC_RUN
+	return d.normalized() * run()
