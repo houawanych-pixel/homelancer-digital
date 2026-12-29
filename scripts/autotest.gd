@@ -3194,6 +3194,61 @@ func _run() -> void:
 		GS.god_mode = true
 		_finish_group()
 		return
+	if _flag("HL_FACCHARS"):   # v13.649 (owner: "all the enemies look the same. They need to be the real enemies. From the factions"): each faction's own rigged fighters guard its ships, its own civilians crew them
+		var fid2 := "imperium_capital" if OS.get_environment("HL_FACCHARS") in ["", "1"] else OS.get_environment("HL_FACCHARS")
+		var fk := FactionChars.key(fid2.get_slice("_", 0))
+		var all_ok := true
+		for k in FactionChars.FIGHTERS:
+			for n in 12:
+				if not ResourceLoader.exists(FactionChars.path(k, n)): all_ok = false
+		_check("v13.649: all eight factions have their twelve rigged characters in place", all_ok and FactionChars.key("Liberators") == "liberator" and FactionChars.key("Savager raiders") == "savagers" and FactionChars.key("Kaijurai") == "", "files %s" % all_ok)
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship(fid2, "capture", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)
+		await _wait(2.0)
+		var s2 := _sp()
+		var gs: Array = s2.enemies.filter(func(e): return bool(e.get("soldier", false)))
+		var gp: Array = []
+		for e in gs:
+			var h: Node = (e["node"] as Node3D).get_node_or_null("Soldier")
+			if h != null and h.get_child_count() > 0: gp.append(str(h.get_child(0).scene_file_path))
+		var own_g: int = gp.filter(func(p): return ("chars3d/%s/" % fk) in p).size()
+		var kinds := {}
+		for p in gp: kinds[p] = true
+		_check("v13.649: the guards aboard are the faction's own fighters, more than one face (%d of %d, %d different)" % [own_g, gs.size(), kinds.size()], gs.size() >= 2 and own_g == gs.size() and kinds.size() >= mini(gs.size(), 3), str(kinds.keys().map(func(p): return str(p).get_file())))
+		var anim_ok := gs.all(func(e): return e.get("anim") != null and (e["anim"] as AnimationPlayer).has_animation("Walk") and (e["anim"] as AnimationPlayer).has_animation("Idle"))
+		_check("v13.649: every guard has the Walk and Idle clips of the guard skeleton", anim_ok, "")
+		var cp: Array = StationLife.crew_paths(fk)
+		_check("v13.649: a ship of the faction is crewed by its own six civilians (%d)" % cp.size(), cp.size() >= 6 and cp.slice(0, 6).all(func(p): return ("chars3d/%s/" % fk) in str(p)), str(cp.map(func(p): return str(p).get_file())))
+		s2.set_process(false)   # (hold the game still for the pictures: its own camera would take the view back)
+		s2.set_physics_process(false)
+		var tc := Camera3D.new()
+		s2.add_child(tc)
+		for who in [["guard", gs[0]["node"] if gs.size() > 0 else null], ["guard2", gs[1]["node"] if gs.size() > 1 else null], ["guard3", gs[4]["node"] if gs.size() > 4 else null]]:
+			var nd: Node3D = who[1]
+			if nd == null: continue
+			nd.visible = true
+			var mdl: Node3D = nd.get_node("Soldier").get_child(0)
+			var hh: float = 1.8 * mdl.global_transform.basis.get_scale().y
+			var fw := mdl.global_transform.basis.z.normalized()   # (the models face +Z)
+			var foot := mdl.global_position
+			var lamp := OmniLight3D.new()
+			lamp.omni_range = hh * 8.0
+			lamp.light_energy = 2.0
+			s2.add_child(lamp)
+			lamp.global_position = foot + fw * hh * 1.5 + Vector3.UP * hh * 1.2
+			tc.global_position = foot + fw * hh * 2.3 + Vector3.UP * hh * 0.6
+			tc.look_at(foot + Vector3.UP * hh * 0.5, Vector3.UP)
+			for i in 20:
+				tc.current = true
+				await get_tree().process_frame
+			await _capture("facchars_%s_%s" % [fk, who[0]])
+			lamp.queue_free()
+		tc.queue_free()
+		_finish_group()
+		return
 	if _flag("HL_CREWLIFE"):   # v13.163 (owner: "board allied ships ... a lot of NPCs moving around like Sims, talk until an alarm goes off, then cautious mode, move to hide")
 		var fid := "orion_capital" if OS.get_environment("HL_CREWLIFE") in ["", "1"] else OS.get_environment("HL_CREWLIFE")
 		main.start_game()
@@ -3204,7 +3259,7 @@ func _run() -> void:
 		await _wait(1.0)
 		var s := _sp()
 		var lf: StationLife = s.life
-		var orion: bool = lf.civs.all(func(c): return str((c["inst"] as Node3D).scene_file_path).contains("Orion"))
+		var orion: bool = lf.civs.all(func(c): return str((c["inst"] as Node3D).scene_file_path).to_lower().contains("orion"))
 		var rooms0: Array = lf.civs.map(func(c): return str(c["room"]))
 		_check("v13.163: a fleet ship is full of its faction's own rigged crew (%d aboard, Orion: %s)" % [lf.civs.size(), orion], lf.fleet and lf.civs.size() >= 18 and orion and lf.civs.all(func(c): return c.has("drv")), "%d civs orion %s" % [lf.civs.size(), orion])
 		var shown: int = lf.civs.filter(func(c): return (c["node"] as Node3D).visible).size()

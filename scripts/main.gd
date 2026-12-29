@@ -815,7 +815,7 @@ func _board_job_spawn(j: Dictionary) -> void:
 		Packs.pack_ready.connect(swap)
 	# v13.413 (owner: "you're going to be entering that ship, [so] be preloading the inside ... when I get in there,
 	# it's a black screen and it's like frozen"): what the inside needs comes down while you fly there, not at the door
-	Packs.queue([PilotRig.PACK, "crowd3d_orion" if str(e["faction"]).to_lower().begins_with("orion") else "crowd3d"] + (["mechs"] if Data.FLEET_MECH else []))   # v13.569: in line behind the ship's own model
+	Packs.queue([PilotRig.PACK, "crowd3d_orion" if str(e["faction"]).to_lower().begins_with("orion") else "crowd3d"] + (["mechs"] if Data.FLEET_MECH else []) + ([FactionChars.pack(str(e["faction"]))] if FactionChars.pack(str(e["faction"])) != "" else []))   # v13.569: in line behind the ship's own model
 	board_ship.name = str(j["name"] if j.has("deal") else e["name"]).validate_node_name()   # v13.10: its own name on the GPS (it is the mission)
 	board_ship.set_meta("kind", "board_target")
 	space.add_child(board_ship)
@@ -1892,7 +1892,9 @@ func _escape_in_space(retry := false, calm := false) -> void:
 	await Packs.wait(PilotRig.PACK, 60.0)   # v12.44: on the web your pilot comes in its own pack: have him before going in
 	var gpk := "crowd3d_orion" if fac.to_lower().begins_with("orion") else "crowd3d"   # v12.46: the guards are the faction's soldiers
 	Packs.request(gpk)
+	var gpk2 := FactionChars.request(fac)   # v13.649: the faction's own fighters and civilians
 	await Packs.wait(gpk, 30.0)
+	if gpk2 != "": await Packs.wait(gpk2, 30.0)
 	# v12.47 (owner: "Tripo space stations give you a good shell to build on"): the station's own 3D model shapes the
 	# deck plan (its silhouette) and is set round it as the shell
 	var skey := breakout_shell_key(fac)
@@ -1996,7 +1998,9 @@ func board_station(kind: String, job := {}, opts := {}) -> void:
 	await Packs.wait(PilotRig.PACK, 60.0)
 	var gpk := "crowd3d_orion" if fac.to_lower().begins_with("orion") else "crowd3d"
 	Packs.request(gpk)
+	var gpk2 := FactionChars.request(fac)   # v13.649: the faction's own fighters and civilians
 	await Packs.wait(gpk, 30.0)
+	if gpk2 != "": await Packs.wait(gpk2, 30.0)
 	GS.form = "mech"
 	if Data.FLEET_MECH:
 		Packs.request("mechs")
@@ -3284,8 +3288,10 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 	bt.call("pilot pack")
 	var gpk := "crowd3d_orion" if fac.to_lower().begins_with("orion") else "crowd3d"
 	Packs.request(gpk)
+	var gpk2 := FactionChars.request(fac)   # v13.649: the faction's own fighters and civilians
 	fx.sub = "%s  ·  LOADING THE CREW..." % nm.to_upper()
 	await Packs.wait(gpk, 30.0)
+	if gpk2 != "": await Packs.wait(gpk2, 30.0)
 	await Packs.wait("props_tripo", Data.PROPS_WAIT)   # v13.574: the door devices (a short wait: the plain boxes stand in if it is late)
 	bt.call("crew pack")
 	GS.form = "mech"

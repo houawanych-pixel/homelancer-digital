@@ -548,6 +548,8 @@ static func crew_paths(faction: String) -> Array:
 	if out.is_empty() and Packs.is_ready("crowd3d"):
 		var P: Dictionary = CREW_SETS["placeholder"]
 		for nm in P["names"]: out.append(str(P["dir"]) % nm)
+	var own := FactionChars.civilians(faction)   # v13.649: the faction's own scientists, medics, technician and engineer
+	if not own.is_empty(): out = own + (out if key.begins_with("orion") else [])
 	return out.filter(func(p): return ResourceLoader.exists(p))
 
 var fleet := false              # a fleet ship (the Sims-style crew life, the NEUTRAL / CAUTION / ALERT states)
@@ -570,6 +572,8 @@ func _add_people(faction: String) -> void:
 		if Packs.is_ready("crowd3d"):
 			for nm in ["phenom_isara", "phenom_thalen", "phenom_vyrela", "phenom_xerathion"]: paths.append("res://assets/crowd3d/%s.glb" % nm)
 		paths = paths.filter(func(p): return ResourceLoader.exists(p))
+		var own := FactionChars.civilians(faction)   # v13.649: the station's people are its faction's own
+		if not own.is_empty(): paths = own + paths.filter(func(p): return "crowd3d_orion" in p)
 	if paths.is_empty(): return
 	var cache := {}   # (one loaded model per character: every copy shares its mesh and textures)
 	var cap := FLEET_CIV_MAX if fleet else CIV_MAX

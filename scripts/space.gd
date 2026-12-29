@@ -3658,6 +3658,7 @@ func _fleet_line(where: String) -> String:
 	var ntxt := "" if need <= 0 or _fleet_has(need) else "  ·  needs the %s card" % ShipInterior.KEY_NAME[need]
 	return "%s%s  ·  %s%s%s" % [alert, where, FLEET_MISSION_TEXT.get(kind, kind).to_upper(), ntxt, cards]
 
+var _guard_pick := 0   # v13.649: which of the faction's fighters the next guard is
 const GUARD_GLB := "res://assets/crowd3d/future_soldier.glb"
 const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSoldier_Rigged.glb"
 ## v12.46 (owner: "why am I fighting mechs, I'm a pilot ... they should be guards, the station faction's guards"): a
@@ -3665,6 +3666,10 @@ const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSold
 ## health, no chest cannon. (If the soldier pack isn't in, it stays a mech.)
 func _soldierify(e: Dictionary, fac: String) -> void:
 	var path := GUARD_GLB_ORION if fac.to_lower().begins_with("orion") and ResourceLoader.exists(GUARD_GLB_ORION) else GUARD_GLB
+	var own := FactionChars.fighters(fac)   # v13.649 (owner: "they need to be the real enemies. From the factions"): the faction's own six fighters, in turn
+	if not own.is_empty():
+		path = own[_guard_pick % own.size()]
+		_guard_pick += 1
 	if not ResourceLoader.exists(path): return
 	var inst: Node3D = (load(path) as PackedScene).instantiate()
 	var bb := PilotRig._aabb(inst)

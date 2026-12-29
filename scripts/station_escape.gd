@@ -89,6 +89,7 @@ func start(fac: String) -> void:
 	pilot_who = {"holder": body_mesh}
 	Packs.request(PILOT_PACK)
 	Packs.request(guard_glb()[1])
+	FactionChars.request(faction)   # v13.649
 	Packs.request(FLAT_PACK)
 	_beam = MeshInstance3D.new()
 	var bm := StandardMaterial3D.new()
@@ -570,6 +571,8 @@ const GUARD_PACK := "crowd3d"
 const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSoldier_Rigged.glb"
 const GUARD_PACK_ORION := "crowd3d_orion"
 func guard_glb() -> Array:
+	var own := FactionChars.fighters(faction)   # v13.649: the faction's own fighters
+	if not own.is_empty(): return [own[0], FactionChars.pack(faction)]
 	return [GUARD_GLB_ORION, GUARD_PACK_ORION] if faction == "orion" else [GUARD_GLB, GUARD_PACK]
 var pilot_who := {}   # {holder, anim, dressed}
 
