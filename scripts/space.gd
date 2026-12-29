@@ -4220,7 +4220,11 @@ func _hostage_tick(dt: float) -> void:
 	if not board.has("fleet"): return
 	var fl: Dictionary = board["fleet"]
 	var hn = fl.get("hostage")
-	if hn == null or not is_instance_valid(hn) or bool(fl.get("secured", false)): return
+	if hn == null or not is_instance_valid(hn): return
+	if bool(fl.get("follow", false)):   # v13.656: she walks with you, a few steps behind
+		_hostage_walk(hn, player.global_position, dt, Data.HOSTAGE_FOLLOW_GAP)
+		return
+	if bool(fl.get("secured", false)): return
 	var hp := (hn as Node3D).global_position
 	var hd := Vector2(player.global_position.x - hp.x, player.global_position.z - hp.z).length()
 	if not (hn as Node3D).visible:
@@ -4229,41 +4233,57 @@ func _hostage_tick(dt: float) -> void:
 			Sfx.play("button", -4.0, 1.2)
 			message.emit("HOSTAGE FOUND! Walk up to them.")
 		return
-	if not bool(fl.get("pod", false)):
-		if hd < Data.HOSTAGE_TALK_AT:
-			fl["pod"] = true
-			for c in (hn as Node3D).get_children(): (c as Node3D).visible = false
-			var mi := MeshInstance3D.new()
-			var cm := CapsuleMesh.new()
-			cm.radius = guard_h() * 0.12
-			cm.height = guard_h() * 0.5
-			mi.mesh = cm
-			mi.material_override = ShipFactory.mat(Color(0.8, 0.85, 0.95), false, 0.2)
-			mi.position.y = guard_h() * 0.4
-			hn.add_child(mi)
-			var glow := MeshInstance3D.new()
-			var gm := SphereMesh.new()
-			gm.radius = guard_h() * 0.32
-			gm.height = guard_h() * 0.64
-			glow.mesh = gm
-			glow.material_override = _glow_mat(Color(0.25, 0.55, 1.0))
-			glow.position.y = guard_h() * 0.4
-			hn.add_child(glow)
-			Sfx.play("pickup", -6.0, 1.3)
-			message.emit("Hostage: \"You came for me! Get me out of here.\" TRACTOR them in.")
+	# v13.656 (owner, play-testing: "they should come up to you and say are you here to rescue me? ... it should just be
+	# one hostage and the hostage should be on a follow. So she'll always be following you"; "congratulations, you got
+	# the hostage now. Get out of there"): no pod, no tractor: she comes to you, asks, and walks with you from then on
+	if hd > Data.HOSTAGE_TALK_AT:
+		_hostage_walk(hn, player.global_position, dt, Data.HOSTAGE_TALK_AT * 0.6)   # (she comes up to you)
 		return
-	if bool(fl.get("pulling", false)):   # the tractor pulls the pod in, like a bounty pilot
-		var to := player.global_position + Vector3(0, esc_h() * 0.3, 0) - hp
-		(hn as Node3D).global_position += to.normalized() * minf(to.length(), (80.0 + to.length() * 1.5) * dt)
-		(hn as Node3D).rotate_y(dt * 2.0)
-		if int(Time.get_ticks_msec() / 33) % 2 == 0: _spark_v(hp, Vector3.ZERO, Color(0.4, 0.7, 1.0), 2.0, 0.25)
-		if to.length() < Data.HOSTAGE_STOW_AT:
-			fl["secured"] = true
-			(hn as Node3D).visible = false
-			Sfx.play("pickup", -4.0)
-			_popup(hp, "HOSTAGE SECURED", Color(0.4, 0.7, 1.0))
-			_fleet_done()
-	else: (hn as Node3D).rotate_y(dt * 0.8)
+	fl["pod"] = true
+	fl["secured"] = true
+	fl["follow"] = true
+	Sfx.play("pickup", -6.0, 1.3)
+	_popup(hp, "HOSTAGE RESCUED", Color(0.4, 0.7, 1.0))
+	_fleet_done()
+	message.emit("Hostage: \"Are you here to rescue me?\"  You've got the hostage: she follows you. Now get out of there!")
+
+## v13.656: the hostage walks (her own Walk / Idle clips) toward a point, stopping `gap` short; on your floor always
+## (a lift or a long way: she is brought to your side). Straight at you, sliding along walls rather than through them.
+func _hostage_walk(hn: Node3D, to: Vector3, dt: float, gap: float) -> void:
+	var hp := hn.global_position
+	var d := Vector2(to.x - hp.x, to.z - hp.z)
+	var ap: AnimationPlayer = hn.get_meta("anim") if hn.has_meta("anim") else null
+	if ap == null:
+		var aps := hn.find_children("*", "AnimationPlayer", true, false)
+		if not aps.is_empty():
+			ap = aps[0]
+			for nm in ["Walk", "Idle"]:
+				if ap.has_animation(nm): ap.get_animation(nm).loop_mode = Animation.LOOP_LINEAR
+		hn.set_meta("anim", ap)
+	var far: bool = d.length() > Data.HOSTAGE_LOST_AT or (Boarding.STACKED and absf(Boarding.deck_y(to) - Boarding.deck_y(hp + Vector3(0, guard_h() * Data.SOLDIER_CHEST, 0))) > 1.0)   # (her feet are on the deck: asked at her chest)
+	if far:
+		var side := player.global_basis.x.normalized() * gap * 0.8
+		hn.global_position = Vector3(to.x + side.x, Boarding.floor_at(to), to.z + side.z)
+		return
+	var moving := d.length() > gap
+	if moving:
+		var step := d.normalized() * minf(d.length() - gap, Data.HOSTAGE_SPEED * dt)
+		var nxt := hp + Vector3(step.x, 0, step.y)
+		var chest := Vector3(0, guard_h() * Data.SOLDIER_CHEST, 0)
+		if board_wall_t(hp + chest, nxt + chest + Vector3(step.x, 0, step.y).normalized() * 3.0) >= 1.0:
+			hn.global_position = Vector3(nxt.x, Boarding.floor_at(nxt + chest), nxt.z)
+			hn.set_meta("stuck", 0.0)
+		else:
+			moving = false
+			hn.set_meta("stuck", float(hn.get_meta("stuck", 0.0)) + dt)   # a wall between you: after a moment she is at your side again
+			if float(hn.get_meta("stuck", 0.0)) > Data.HOSTAGE_STUCK:
+				hn.set_meta("stuck", 0.0)
+				var side2 := -player.global_basis.z.normalized() * -gap * 0.8
+				hn.global_position = Vector3(to.x + side2.x, Boarding.floor_at(to), to.z + side2.z)
+		hn.rotation.y = lerp_angle(hn.rotation.y, atan2(d.x, d.y), minf(1.0, dt * 8.0))   # (the model looks down +Z)
+	if ap != null:
+		var want := "Walk" if moving else "Idle"
+		if ap.has_animation(want) and ap.current_animation != want: ap.play(want, 0.2)
 
 var _door_tints := {}
 func _door_tint(c: Color) -> Material:
@@ -12543,8 +12563,10 @@ func _destroy_unit(e: Dictionary) -> void:
 	if e.get("board_core", false): _core_down()
 	if e.has("card") and boarding: _fleet_card(int(e["card"]), n.global_position)   # v13.89: he dropped his key card
 	if e.get("fleet_target", false) and boarding: _fleet_done()
-	_explode(n.global_position, float(n.get_meta("radius", 7.0)))
-	_spark(n.global_position, Color(1.0, 0.95, 0.85), 40.0, 0.35)
+	var person: bool = bool(e.get("soldier", false)) and not e.has("giant") and not e.has("standee_mech")   # v13.656 (owner: "instead of them blowing up because they're pilots, they should just fall down and not blow up and they should just lie down. And disappear later for memory")
+	if not person:
+		_explode(n.global_position, float(n.get_meta("radius", 7.0)))
+		_spark(n.global_position, Color(1.0, 0.95, 0.85), 40.0, 0.35)
 	enemies.erase(e)
 	if bool(e.get("police", false)): crime("cop_kill", Data.HEAT_COP_KILL)   # v13.284 (you downed it)
 	if str(e.get("gang", "")) != "": _gang_adjust(str(e["gang"]), -Data.GANG_KILL_REP)   # v13.287
@@ -12576,6 +12598,18 @@ func _destroy_unit(e: Dictionary) -> void:
 	n.set_meta("kind", "wreck")
 	if str(e["def"].get("class", "")) in Data.CAPITAL_BOOM_CLASSES and not e.has("part_role"):   # v13.384: the hull stays while it goes up
 		_capital_film(n)
+		return
+	if person and n.has_node("Soldier"):   # he drops where he stands, lies there a while, then is cleared away
+		var hold: Node3D = n.get_node("Soldier")
+		for ap in hold.find_children("*", "AnimationPlayer", true, false): (ap as AnimationPlayer).pause()
+		var stand: float = Data.WALKER_STAND * float(e.get("stand_k", 1.0))
+		var tf := n.create_tween()
+		tf.set_parallel(true)
+		tf.tween_property(hold, "rotation:x", -PI * 0.5 * (1.0 if _rng.randf() < 0.5 else -1.0), Data.BODY_FALL).set_ease(Tween.EASE_IN)
+		tf.tween_property(hold, "position:y", hold.position.y - stand + guard_h() * 0.08, Data.BODY_FALL).set_ease(Tween.EASE_IN)
+		tf.set_parallel(false)
+		tf.tween_interval(Data.BODY_LIE)
+		tf.tween_callback(n.queue_free)
 		return
 	if _breakup(e):   # v11.67 (owner, Freelancer: "really good explosions for the fighters"): the ship breaks into burning pieces
 		n.visible = false

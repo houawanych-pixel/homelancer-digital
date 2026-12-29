@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.655"
+const VERSION := "v13.656"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -2704,6 +2704,12 @@ const HOSTAGE_SHOW_AT := 160.0        # v13.178 (owner): m: the hostage appears 
 const HOSTAGE_TRACTOR_REACH := 160.0  # m: TRACTOR pulls the hostage's pod from this close
 const HOSTAGE_TALK_AT := 45.0         # v13.182 (owner): walk up, they talk and turn into a blue pod
 const HOSTAGE_STOW_AT := 14.0         # m: the pod reaches you: in the hold
+const BODY_FALL := 0.45                # v13.656: s a shot guard takes to drop
+const BODY_LIE := 12.0                 # s he lies there before he is cleared away (memory)
+const HOSTAGE_FOLLOW_GAP := 14.0      # v13.656 (owner: "the hostage should be on a follow"): m behind you she keeps
+const HOSTAGE_SPEED := FOOT_SPEED * 1.15   # she keeps up with the pilot on foot
+const HOSTAGE_STUCK := 1.2             # s held up by a wall before she is brought to your side
+const HOSTAGE_LOST_AT := 220.0        # m: further than this (or another floor: a lift), she is brought to your side
 # v6.9 (owner): the SPECIAL is now an electric storm: every hostile in tractor range is shocked: shields gone, frozen in
 # place for a few seconds, and hit about as hard as a heavy (super) missile. Same rules for when it is ready (half hull,
 # then critical); until then a tap is still an evasive move.

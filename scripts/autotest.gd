@@ -3194,6 +3194,46 @@ func _run() -> void:
 		GS.god_mode = true
 		_finish_group()
 		return
+	if _flag("HL_HOSTAGE"):   # v13.656 (owner, play-testing the rescue): the hostage comes up, asks, follows; a shot guard falls and lies there
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		main.board_fleet_ship("imperium_capital" if OS.get_environment("HL_HOSTAGE") in ["", "1"] else OS.get_environment("HL_HOSTAGE"), "rescue", {})
+		await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 120.0)
+		await _wait(2.0)
+		var s3 := _sp()
+		var fl3: Dictionary = s3.board["fleet"]
+		var hn3: Node3D = fl3["hostage"]
+		_check("v13.655: the hostage is a civilian of the faction, not a soldier with a rifle", hn3 != null and hn3.get_child_count() > 0 and "chars3d/" in str(hn3.get_child(0).scene_file_path) and hn3.find_child("Weapon", true, false) == null, str(hn3.get_child(0).scene_file_path).get_file() if hn3 != null and hn3.get_child_count() > 0 else "none")
+		var g3: Array = s3.enemies.filter(func(e): return bool(e.get("soldier", false)) and not e.has("card") and not s3.other_floor(e))
+		if not g3.is_empty():
+			var gn: Node3D = g3[0]["node"]
+			var booms0: int = s3.get_child_count()
+			s3._destroy_unit(g3[0])
+			await _wait(Data.BODY_FALL + 0.3)
+			var hold3: Node3D = gn.get_node_or_null("Soldier") if is_instance_valid(gn) else null
+			_check("v13.656: a shot guard falls down and lies there (no explosion), and is cleared away later", is_instance_valid(gn) and hold3 != null and absf(absf(hold3.rotation.x) - PI * 0.5) < 0.1 and not s3.enemies.has(g3[0]), "rot %s" % (str(snappedf(hold3.rotation.x, 0.01)) if hold3 != null else "gone"))
+			await _shot("hostage_guard_down", 0.2)
+		for e in s3.enemies: e["aggro"] = false
+		if s3.fleet_mech():   # (the hostage is in a pilot room: on foot)
+			s3.eject()
+			await _wait(0.8)
+		var hp3 := hn3.global_position
+		s3.player.global_position = Vector3(hp3.x + Data.HOSTAGE_TALK_AT * 1.6, Boarding.floor_at(hp3) + (s3.player.global_position.y - Boarding.floor_at(s3.player.global_position)), hp3.z)
+		await _wait(0.6)
+		var d0: float = Vector2(hn3.global_position.x - s3.player.global_position.x, hn3.global_position.z - s3.player.global_position.z).length()
+		await _until(func(): return bool(fl3.get("follow", false)), 8.0)
+		_check("v13.656: she shows when you are near, comes up to you and asks; she is with you and the job turns to the way out (no pod, no tractor)", hn3.visible and bool(fl3.get("follow", false)) and bool(fl3.get("secured", false)) and bool(fl3["done"]), "from %d m, follow %s done %s" % [int(d0), fl3.get("follow", false), fl3["done"]])
+		await _shot("hostage_with_you", 0.5)
+		var away := s3.player.global_position + Vector3(0, 0, 40.0)
+		if s3.board_wall_t(s3.player.global_position, away) >= 1.0: s3.player.global_position = away
+		await _wait(2.5)
+		var d1: float = Vector2(hn3.global_position.x - s3.player.global_position.x, hn3.global_position.z - s3.player.global_position.z).length()
+		_check("v13.656: she follows you (%d m behind after you walk off)" % int(d1), d1 < Data.HOSTAGE_FOLLOW_GAP * 2.5 and absf(Boarding.deck_y(hn3.global_position + Vector3(0, 2.0, 0)) - Boarding.deck_y(s3.player.global_position)) < 1.0, "")
+		var dir3: String = s3.aurora_directions()
+		_check("v13.656: with the hostage, Aurora leads you back to the way out", dir3.containsn("way out") or dir3.containsn("lift"), dir3)
+		_finish_group()
+		return
 	if _flag("HL_FACCHARS"):   # v13.649 (owner: "all the enemies look the same. They need to be the real enemies. From the factions"): each faction's own rigged fighters guard its ships, its own civilians crew them
 		var fid2 := "imperium_capital" if OS.get_environment("HL_FACCHARS") in ["", "1"] else OS.get_environment("HL_FACCHARS")
 		var fk := FactionChars.key(fid2.get_slice("_", 0))
