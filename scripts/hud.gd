@@ -2484,7 +2484,7 @@ func _draw() -> void:
 	var gm: bool = space.ground_mode   # v1.8r: GROUND: gravity on, walk / land
 	_corner("ground", "GROUND", "ground", GREEN, gm, "", 0.0, false, ("WALKING" if GS.form == "mech" else "LANDED") if gm and space.grounded else ("FALLING" if gm else ("WALK" if GS.form == "mech" else "LAND")))
 	for lid in ["lock_a", "lock_c"]: _padlocked(lid, "")
-	_corner("spare_l", "SHIELD", "shield", Color(0.4, 0.8, 1.0), space.laser_shield or space.ram_shield, "", 0.0, space.on_foot or space.escape_pilot)   # v12.15 (owner): the mech's laser shield; v13.75: the ship's ram shield
+	_corner("spare_l", "SHIELD", "shield", Color(0.4, 0.8, 1.0), space.laser_shield or space.ram_shield, "", 0.0, (space.on_foot or space.escape_pilot) and GS.form != "mech")   # v12.15 (owner): the mech's laser shield; v13.75: the ship's ram shield
 	_sword_locks()
 	_corner("cutter", "CUTTER", "cutter", Color(1.0, 0.6, 0.2), space.cut_a != Vector3.INF, "" if GS.has_cutter else "-")   # v13.74 (owner): ship, mech and pilot
 	_corner("sidestep", "SWORD", "sword", Color(0.55, 0.9, 1.0), space.sword_kind != "" or not space.boomers.is_empty(), str(space.sword_locks.size()) if not space.sword_locks.is_empty() else "")   # v12.15 (owner): the sword; v12.55: in the ship too (burst / evade / throw)
@@ -2893,7 +2893,7 @@ func _dashboard() -> void:
 	_corner("repair", "HULL REPAIR", "repair", GOLD, false, str(GS.repairs), space.repair_cd / 1.5)
 	_corner("form", "TRANSFORM", "form", GREEN, space.transform_t > 0.0, "", 0.0, space.warp_state != "off")
 	var armed: bool = space.special_ready() != "" or space.special_state != "idle"
-	_corner("special", "SUPER", "special", ORANGE, armed and pulse > 0.4, "", 0.0, false)
+	_corner("special", "SUPER", "special", ORANGE, armed and pulse > 0.4 and not space.boarding, "", 0.0, space.boarding)   # v13.653: locked inside a ship
 	_dock_tabs(g)   # (v11.58: the A -> B bar and SPEED are in the top bar now)
 
 ## v10.6 / v11.1 (owner): the fold tabs. Out, a side's tab stands at the far outside end of its button block with an

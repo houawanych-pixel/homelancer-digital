@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.652"
+const VERSION := "v13.653"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -1479,6 +1479,8 @@ const PLANET_INV_FIGHTERS := 16                 # v12.56: fighters with the batt
 const MISSION_GROUND_MECHS := [1, 2]            # mechs on foot at [the first point, the last point]
 const SURFACE_PATROL_SLOT := 2                   # v1.8o: the rival patrol over a planet sector sends soldiers up to this slot
 const WALKER_STAND := 7.0                       # m: a mech on foot stands this far over the ground (its middle)
+const SOLDIER_CHEST := 0.62                     # v13.653: a soldier's own point (marker, aim, line of sight) is this far up his height: his chest
+const WALL_OVER := 5.0                          # m: a shot or a look passing this little over a card room's wall top still hits it (that gap is ceiling)
 const WALKER_SPEED := 0.45                      # share of its flying speed when it walks
 const WALKER_HOLD := 220.0                      # m: this close (flat distance or not) it stops and fires
 const WALKER_STRIDE_RATE := 5.0                 # leg swings (rad / s)

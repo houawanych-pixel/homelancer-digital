@@ -3220,6 +3220,21 @@ func _run() -> void:
 		_check("v13.649: the guards aboard are the faction's own fighters, more than one face (%d of %d, %d different)" % [own_g, gs.size(), kinds.size()], gs.size() >= 2 and own_g == gs.size() and kinds.size() >= mini(gs.size(), 3), str(kinds.keys().map(func(p): return str(p).get_file())))
 		var anim_ok := gs.all(func(e): return e.get("anim") != null and (e["anim"] as AnimationPlayer).has_animation("Walk") and (e["anim"] as AnimationPlayer).has_animation("Idle"))
 		_check("v13.649: every guard has the Walk and Idle clips of the guard skeleton", anim_ok, "")
+		var chest_ok := gs.all(func(e): return absf(((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) - s2.guard_h() * Data.SOLDIER_CHEST) < 0.6)
+		_check("v13.653: a guard's own point (the marker, the aim, the line of sight) is his chest, not 7 m up over his head", chest_ok, str(gs.slice(0, 3).map(func(e): return snappedf((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position), 0.1))))
+		var role_of := func(e: Dictionary) -> String:
+			var h: Node = (e["node"] as Node3D).get_node_or_null("Soldier")
+			return str(h.get_child(0).scene_file_path).get_file().get_slice("_", 1) if h != null and h.get_child_count() > 0 else ""
+		var caps: Array = gs.filter(func(e): return str((e["node"] as Node3D).name).contains("Captain"))
+		var plain: Array = gs.filter(func(e): return not e.has("card") and not e.has("crew") and not str((e["node"] as Node3D).name).contains("Captain"))
+		_check("v13.653: the captain is the faction's leader (06), the plain guards are the trooper and the elite guard (01, 05), the card carriers the named pilots (02-04)", caps.size() == 1 and role_of.call(caps[0]) == "06" and plain.all(func(e): return role_of.call(e) in ["01", "05"]) and gs.filter(func(e): return e.has("card")).all(func(e): return role_of.call(e) in ["02", "03", "04"]), "captain %s plain %s cards %s" % [caps.map(role_of), plain.map(role_of), gs.filter(func(e): return e.has("card")).map(role_of)])
+		GS.super_charge = 1.0
+		var foes0: int = s2.enemies.size()
+		s2.special_held = true
+		await _wait(0.4)
+		s2.special_held = false
+		await _wait(0.6)
+		_check("v13.653: SUPER is locked inside a ship (the meter stays full, nobody is struck)", GS.super_charge >= 1.0 and s2.enemies.size() == foes0 and s2.special_state == "idle", "charge %s foes %d -> %d" % [GS.super_charge, foes0, s2.enemies.size()])
 		var cp: Array = StationLife.crew_paths(fk)
 		_check("v13.649: a ship of the faction is crewed by its own six civilians (%d)" % cp.size(), cp.size() >= 6 and cp.slice(0, 6).all(func(p): return ("chars3d/%s/" % fk) in str(p)), str(cp.map(func(p): return str(p).get_file())))
 		s2.set_process(false)   # (hold the game still for the pictures: its own camera would take the view back)

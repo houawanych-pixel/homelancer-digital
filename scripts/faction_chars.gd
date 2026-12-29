@@ -52,3 +52,24 @@ static func _list(faction: String, from: int) -> Array:
 ## The faction's six fighters / six civilians, once its pack is in (empty until then: the caller keeps its stand-in).
 static func fighters(faction: String) -> Array: return _list(faction, 0)
 static func civilians(faction: String) -> Array: return _list(faction, 6)
+
+## v13.653 (owner, play-testing: "it didn't know what a hostage character looks like or what a pilot character or
+## civilian character looks like. It doesn't have the correct characters in the correct spaces"): who plays what.
+##   guard    the trooper and the elite guard (01, 05), in turn
+##   officer  the named pilots (02, 03, 04): they carry the key cards, one each
+##   captain  the faction's leader (06)
+##   crew     the six civilians (07-12), in turn: the ship's own people, no rifle
+##   hostage  a civilian
+## "" while the pack is not in or the faction has no set (the caller keeps its stand-in).
+const GUARDS := [0, 4, 0]
+static func cast(faction: String, role: String, n: int) -> String:
+	var k := key(faction)
+	if k == "" or not Packs.is_ready("chars3d_" + k): return ""
+	var i := 0
+	match role:
+		"officer": i = 1 + posmod(n, 3)
+		"captain": i = 5
+		"crew", "hostage": i = 6 + posmod(n, 6)
+		_: i = GUARDS[posmod(n, GUARDS.size())]
+	var p := path(k, i)
+	return p if ResourceLoader.exists(p) else ""

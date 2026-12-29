@@ -2794,15 +2794,15 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 			k["orbit"] = _rng.randf() * TAU
 			k["aggro"] = false
 			var cw := crew_of(fac, int(c["key"]), str(info.get("ship_id", "")))   # v13.148: a named crew member carries it, where the faction has them
-			if cw.is_empty(): _soldierify(k, fac)
-			else: _standify(k, fac, cw)
+			if cw.is_empty(): _soldierify(k, fac, "officer", int(c["key"]) - 1)
+			else: _standify(k, fac, cw, "officer", int(c["key"]) - 1)
 			k["card"] = int(c["key"])
 			var cm := MeshInstance3D.new()   # the card he carries, over his head in its colour
 			var bm := BoxMesh.new()
 			bm.size = Vector3(4.0, 2.6, 0.6)
 			cm.mesh = bm
 			cm.material_override = _glow_mat(ShipInterior.KEY_COL[int(c["key"])])
-			cm.position = Vector3(0, guard_h() - Data.WALKER_STAND + 3.0, 0)
+			cm.position = Vector3(0, guard_h() - Data.WALKER_STAND * float(k.get("stand_k", 1.0)) + 3.0, 0)
 			cm.name = "Card"
 			(k["node"] as Node3D).add_child(cm)
 			(k["node"] as Node3D).name = "%s · %s card" % [str(cw["name"]) if not cw.is_empty() else "%s Guard" % fac, ShipInterior.KEY_NAME[int(c["key"])]]
@@ -2842,8 +2842,8 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 					k["orbit"] = 0.0
 					k["aggro"] = false
 					var cap := crew_of(fac, -1, str(info.get("ship_id", "")))
-					if cap.is_empty(): _soldierify(k, fac)
-					else: _standify(k, fac, cap)
+					if cap.is_empty(): _soldierify(k, fac, "captain", 0)
+					else: _standify(k, fac, cap, "captain", 0)
 					for key in ["hp", "max"]: k[key] = Data.GUARD_HP * 3.0 if not k.has("giant") else Data.GIANT_HP * 2.5
 					k["fleet_target"] = true
 					(k["node"] as Node3D).name = "%s Captain" % fac if cap.is_empty() else "%s (Captain)" % str(cap["name"])
@@ -2853,8 +2853,10 @@ func _fleet_setup(root: Node3D, info: Dictionary, fac: String) -> void:
 				hn.name = "Hostage"
 				root.add_child(hn)
 				hn.global_position = tp
-				if ResourceLoader.exists(GUARD_GLB):
-					var inst: Node3D = (load(GUARD_GLB) as PackedScene).instantiate()
+				var hpath := FactionChars.cast(fac, "hostage", 3)   # v13.653: a civilian, not a soldier with a rifle
+				if hpath == "": hpath = GUARD_GLB
+				if ResourceLoader.exists(hpath):
+					var inst: Node3D = (load(hpath) as PackedScene).instantiate()
 					var bb := PilotRig._aabb(inst)
 					var sk := guard_h() / maxf(0.01, bb.size.y)
 					inst.scale = Vector3.ONE * sk
@@ -3666,21 +3668,29 @@ const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSold
 ## v12.46 (owner: "why am I fighting mechs, I'm a pilot ... they should be guards, the station faction's guards"): a
 ## ground mech made a soldier: the faction's GLB soldier at the pilot's size (its own Walk / Idle clips), a soldier's
 ## health, no chest cannon. (If the soldier pack isn't in, it stays a mech.)
-func _soldierify(e: Dictionary, fac: String) -> void:
+func _soldierify(e: Dictionary, fac: String, role := "guard", who := -1) -> void:
 	if GiantDeck.on():   # v13.650
 		_machinify(e, fac)
 		return
 	var path := GUARD_GLB_ORION if fac.to_lower().begins_with("orion") and ResourceLoader.exists(GUARD_GLB_ORION) else GUARD_GLB
-	var own := FactionChars.fighters(fac)   # v13.649 (owner: "they need to be the real enemies. From the factions"): the faction's own six fighters, in turn
-	if not own.is_empty():
-		path = own[_guard_pick % own.size()]
-		_guard_pick += 1
+	var own := FactionChars.cast(fac, role, who if who >= 0 else _guard_pick)   # v13.649 (owner: "they need to be the real enemies. From the factions"); v13.653: each in his own place (guard, officer, captain, crew)
+	if own != "":
+		path = own
+		if who < 0: _guard_pick += 1
 	if not ResourceLoader.exists(path): return
 	var inst: Node3D = (load(path) as PackedScene).instantiate()
 	var bb := PilotRig._aabb(inst)
 	var k := guard_h() / maxf(0.01, bb.size.y)
 	inst.scale = Vector3.ONE * k
-	inst.position = Vector3(-bb.get_center().x * k, -bb.position.y * k - Data.WALKER_STAND, -bb.get_center().z * k)
+	# v13.653 (owner, play-testing on his phone: "their target is way above their head. It should be on their chest";
+	# "there's characters behind the walls I can shoot through"): a soldier's own point (what the marker, the aim and
+	# the line of sight use) was the mech's middle, 7 m up: over a 3.8 m person's head and over the top of the walls.
+	# It is his chest now; he stands on the deck as before.
+	var sk := clampf(guard_h() * Data.SOLDIER_CHEST / Data.WALKER_STAND, 0.1, 1.0)
+	var drop := Data.WALKER_STAND * (1.0 - sk)
+	(e["node"] as Node3D).global_position.y -= drop
+	if e.has("home") and e["home"] is Vector3: e["home"] = (e["home"] as Vector3) - Vector3(0, drop, 0)
+	inst.position = Vector3(-bb.get_center().x * k, -bb.position.y * k - Data.WALKER_STAND * sk, -bb.get_center().z * k)
 	inst.rotation.y = PI / 2 if bb.size.z > bb.size.x * 1.3 else PI   # (the models face +Z: turned to look down -Z)
 	var holder := Node3D.new()
 	holder.name = "Soldier"
@@ -3695,7 +3705,7 @@ func _soldierify(e: Dictionary, fac: String) -> void:
 	e["soldier"] = true
 	e["mech"] = false
 	e["vis"] = {"l": [], "r": []}
-	e["stand_k"] = 1.0
+	e["stand_k"] = sk
 	e["hp"] = Data.GUARD_HP
 	e["max"] = Data.GUARD_HP
 	e["sh"] = 0.0
@@ -3749,8 +3759,8 @@ static func crew_of(fac: String, card: int, ship_id := "") -> Dictionary:
 	if sc.is_empty(): return {}
 	return sc[3] if card < 0 else (sc[card - 1] if card >= 1 and card <= 3 else {})
 
-func _standify(e: Dictionary, fac: String, crew: Dictionary) -> void:
-	_soldierify(e, fac)
+func _standify(e: Dictionary, fac: String, crew: Dictionary, role := "officer", who := 0) -> void:
+	_soldierify(e, fac, role, who)
 	var n: Node3D = e["node"]
 	if not Data.STANDEES:   # v13.540: a real 3D soldier who walks on real clips; his face still shows when he talks / calls
 		e["crew"] = crew
@@ -4287,7 +4297,7 @@ func _crew_walkers(fac: String, kind: String, ship_id: String) -> void:
 				k["home"] = (k["node"] as Node3D).global_position
 				k["orbit"] = _rng.randf() * TAU
 				k["aggro"] = false
-				_soldierify(k, fac)
+				_soldierify(k, fac, "crew", made)
 				k["armed_civ"] = rr.randf() < Data.CREW_ARMED   # (a few pull a gun when it kicks off)
 				_crew_routine(k, Boarding.room_at(at0), rr)
 				if k.has("job"): (k["node"] as Node3D).name = "%s %s" % [fac, str(k["job"]).to_lower()]
@@ -4305,7 +4315,7 @@ func _crew_walkers(fac: String, kind: String, ship_id: String) -> void:
 			k["home"] = (k["node"] as Node3D).global_position
 			k["orbit"] = _rng.randf() * TAU
 			k["aggro"] = false
-			_standify(k, fac, c)
+			_standify(k, fac, c, "officer", walk.find(c))   # v13.653: the named crew are the named pilots, each a different one
 			var rk := Boarding.room_at(at)
 			if not (board["guards"] as Dictionary).has(rk): board["guards"][rk] = []
 			board["guards"][rk].append(k)
@@ -4888,7 +4898,7 @@ func board_wall_hit(from: Vector3, to: Vector3) -> Array:
 		if hit2 == null: continue
 		var k2: float = f2.distance_to(hit2) / maxf(f2.distance_to(t2), 0.001)
 		var hy: float = lerpf(from.y, to.y, k2)
-		if hy < float(sg[3]) + xf.origin.y or hy > float(sg[4]) + xf.origin.y or k2 >= best: continue
+		if hy < float(sg[3]) + xf.origin.y or hy > float(sg[4]) + xf.origin.y + Data.WALL_OVER or k2 >= best: continue   # (v13.653: the gap over a wall is ceiling, not a window)
 		best = k2
 		var wn := Vector3(b3.z - a3.z, 0, a3.x - b3.x).normalized()
 		bn = wn if wn.dot(from - to) > 0.0 else -wn
@@ -16998,7 +17008,9 @@ func _update_special(dt: float) -> void:
 	match special_state:
 		"idle":
 			var pressed := special_held and not _special_was_held_prev
-			if pressed and controls and warp_state == "off" and special_ready() != "":
+			if pressed and controls and boarding:   # v13.653 (owner, play-testing: "I should not be able to use my special. Because it's going through the walls and killing everything. When I'm inside the ship")
+				message.emit("SUPER is locked inside a ship.")
+			elif pressed and controls and warp_state == "off" and special_ready() != "":
 				lightning_special()   # v6.9 (owner): the electric storm replaces the old charge-and-beam special
 			elif false:
 				var t := _special_pick()
