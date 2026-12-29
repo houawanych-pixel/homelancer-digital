@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/vantara_l2.jpg-8a533b138f3f1ce7b83852f9f1d111
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

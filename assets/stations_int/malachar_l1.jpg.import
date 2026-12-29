@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/malachar_l1.jpg-046d0466ddd6a3b68c06e8a113f0c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

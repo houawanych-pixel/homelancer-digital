@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/hl_door_v4.jpg-8aaa891df4d2bc480a21678f0d3183
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

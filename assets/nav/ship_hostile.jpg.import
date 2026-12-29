@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/ship_hostile.jpg-f2a7b8e9e4c0faf680b891a2b0ea
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
