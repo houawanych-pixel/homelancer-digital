@@ -249,6 +249,7 @@ func _setup(id: String, arrival: String, staged: bool) -> void:
 	_build_freighters()   # v11.63
 	place_player(arrival)
 	spawn_hunters()
+	Hunters.attach(self)   # v13.651: the Coronae and the Cybermorphs
 	set_process(true)
 
 ## One line of memory numbers (GPU textures, GPU buffers, engine RAM, node count) for load/soak testing.
@@ -835,7 +836,7 @@ func _bump_ships() -> void:
 		# you stopped the pilot 9 m away from him (a guard in a hall shut the whole hall)
 		if boarding and (escape_pilot or e.has("giant")) and (bool(e.get("soldier", false)) or bool(e.get("walker", false))):
 			var gap: float = Data.BOARD_PERSON_GAP if bool(e.get("soldier", false)) else Data.BOARD_MECH_GAP   # (a mech: his feet)
-			if e.has("giant"): gap = Data.GIANT_GAP * float(e.get("stand_k", 1.0)) * (1.0 if not escape_pilot else 0.6)   # v13.649: mech to mech
+			if e.has("giant"): gap = Data.GIANT_GAP * float(e.get("stand_k", 1.0)) * (1.0 if not escape_pilot else 0.6)   # v13.650: mech to mech
 			var off := Vector2(player.global_position.x - n.global_position.x, player.global_position.z - n.global_position.z)
 			if absf(n.global_position.y - p.y) < 12.0 and off.length() < gap:
 				var on := off.normalized() if off.length() > 0.05 else Vector2(1, 0)
@@ -3666,7 +3667,7 @@ const GUARD_GLB_ORION := "res://assets/crowd3d_orion/HL_Orion_02_WhiteDragonSold
 ## ground mech made a soldier: the faction's GLB soldier at the pilot's size (its own Walk / Idle clips), a soldier's
 ## health, no chest cannon. (If the soldier pack isn't in, it stays a mech.)
 func _soldierify(e: Dictionary, fac: String) -> void:
-	if GiantDeck.on():   # v13.649
+	if GiantDeck.on():   # v13.650
 		_machinify(e, fac)
 		return
 	var path := GUARD_GLB_ORION if fac.to_lower().begins_with("orion") and ResourceLoader.exists(GUARD_GLB_ORION) else GUARD_GLB
@@ -3710,7 +3711,7 @@ func _soldierify(e: Dictionary, fac: String) -> void:
 	_soldier_clip(e, "Idle")
 	(e["node"] as Node3D).name = "%s Guard %d" % [fac, _enemy_serial]
 
-## v13.649 (owner: "They're giant transformers ... so it's not a people ship anymore"): aboard a machine ship the crew are mechs. Same
+## v13.650 (owner: "They're giant transformers ... so it's not a people ship anymore"): aboard a machine ship the crew are mechs. Same
 ## orders as any guard (their beat, the alarm, the squad), their own size, legs and guns.
 func _machinify(e: Dictionary, fac: String) -> void:
 	var lv := _rng.randi() % Data.GIANT_LEVELS.size()
@@ -3720,6 +3721,8 @@ func _machinify(e: Dictionary, fac: String) -> void:
 	e["stand_k"] = kk
 	e["soldier"] = true
 	e["giant"] = true
+	e["def"] = (e["def"] as Dictionary).duplicate()
+	e["def"]["hit_r"] = Data.GIANT_HIT_R * kk
 	for key in ["hp", "max"]: e[key] = Data.GIANT_HP * kk
 	for key in ["sh", "sh_max"]: e[key] = Data.GIANT_SH * kk
 	for key in ["l", "r", "side_max"]: e[key] = Data.GIANT_HP * kk * Data.SECTION_SHARE
@@ -4264,7 +4267,7 @@ func set_stealth(st: String, why := "") -> void:
 ## v13.148 (owner: "populate the ship better, multiple characters instead of just soldiers"): the faction's crew who
 ## carry no card walk round the ship too (on a visit the captain as well), each in a random room you can reach.
 func _crew_walkers(fac: String, kind: String, ship_id: String) -> void:
-	if GiantDeck.on(): return   # v13.649: machines have no cooks and clerks: everybody aboard is a fighter
+	if GiantDeck.on(): return   # v13.650: machines have no cooks and clerks: everybody aboard is a fighter
 	var rr: RandomNumberGenerator = board.get("fleet_rng", null)
 	if rr == null:
 		rr = RandomNumberGenerator.new()
@@ -9756,6 +9759,7 @@ func _process(dt: float) -> void:
 	_update_nebulae(dt)   # v1.9s
 	_update_atmo_dome()   # v1.9z
 	_update_enemies(dt)
+	if is_instance_valid(hunters): hunters.tick(dt)   # v13.651
 	_escort_tick()   # v13.526: a hired escort forms up once you are out flying
 	if not allies.is_empty(): _update_allies(dt)   # v1.9n
 	_update_traffic(dt)
@@ -9784,7 +9788,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(target): target = null
 	if target == null or target.get_meta("kind", "") != "enemy": _auto_target()
 	# respawn hostiles once a system is cleared
-	if enemies.is_empty() and not surface_mode:
+	if enemies.all(func(o): return o.get("corona", false)) and not surface_mode:   # (v13.651: the ones in the sun don't count)
 		respawn_timer += dt
 		if respawn_timer > 40.0:
 			respawn_timer = 0.0
@@ -12378,7 +12382,11 @@ func _enemy_entry(n: Node3D) -> Dictionary:
 
 ## Shields soak damage first. What gets through hits the section under the hit point: a wing/arm if the shot
 ## landed on that side (and it is still there), otherwise the core. Missiles and mines (no hit point) hit the core.
+var hunters: Hunters   # v13.651: the Coronae and the Cybermorphs of this system (scripts/hunters.gd)
 func _damage_enemy(e: Dictionary, dmg: float, hit := Vector3.INF, sf := -1.0) -> void:
+	if e.get("corona", false):   # v13.651: all energy: only what destroys shields touches it
+		if is_instance_valid(hunters): hunters.corona_hit(e, dmg, hit, sf)
+		return
 	if e.get("mothership", false) and (e.get("locked", false) or e.get("outside_proof", false)):   # v12.58: only from the inside
 		if _rng.randf() < 0.05: message.emit("The mothership's shield holds: %s" % ("destroy its battleships first." if e.get("locked", false) else "board it and destroy it from the inside."))
 		return
@@ -14708,7 +14716,7 @@ func _cam_clip(rel: Vector3) -> Vector3:
 	var c: Vector3 = P + rel
 	var seg := rel - pivot_rel
 	var card: bool = boarding and escape_pilot and not fleet_mech_driving() and Boarding.ROOMS.has("sbay") and Boarding.ROOMS["sbay"].has("card")
-	if GiantDeck.on() and fleet_mech_driving(): card = true   # v13.649: the mech in rooms of its own size: the same careful camera, from its shoulders
+	if GiantDeck.on() and fleet_mech_driving(): card = true   # v13.650: the mech in rooms of its own size: the same careful camera, from its shoulders
 	if card and fleet_mech_driving(): pass
 	elif card:   # v13.597: a card ship's people rooms are 9 m high: the old pivot (over the frame's middle) was in the ceiling, so you saw the room from its roof. It is his shoulders now
 		pivot_rel = player.global_basis.y * (-6.0 + Data.FOOT_H * 0.85)

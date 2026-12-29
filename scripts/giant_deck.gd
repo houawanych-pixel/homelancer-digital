@@ -1,5 +1,5 @@
 class_name GiantDeck
-## v13.649 (owner, Dec 28 2026: "cybermorphs are more Cybertron, Decepticon, their ships are like mech sizes. They're giant transformers ...
+## v13.650 (owner, Dec 28 2026: "cybermorphs are more Cybertron, Decepticon, their ships are like mech sizes. They're giant transformers ...
 ## so it's not a people ship anymore"): a deck of the tabletop's rooms built at the size of a mech. Same layout, same pieces, everything
 ## Data.GIANT_K times as big (a door 28 m wide), so your mech walks all of it and the crew are mechs. The floors stay as far apart as they were.
 

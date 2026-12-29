@@ -6260,9 +6260,11 @@ func _run() -> void:
 	if _flag("HL_BOARDJOB"):   # v13.02 (owner): BOARDING missions on the station Mission Board
 		# v13.608 (owner: "any mission board that doesn't have a ship, we can kind of dump it because maybe it has the old kind of
 		# a ship"): the board offers only ships built of the tabletop's 3D rooms (the v13.02 / v13.03 lists of old-room ships are gone)
-		var offs: Array = BoardingJobs.offers("malachar", "Imperium")
-		var off_v: Array = BoardingJobs.offers("veranthos", "Unity")
-		var offs_u: Array = BoardingJobs.offers("synthari_capital", "Solarion")
+		var offs: Array = BoardingJobs.offers("malachar", "Imperium").filter(func(o): return str(o["faction"]) != "Cybermorph")
+		var off_v: Array = BoardingJobs.offers("veranthos", "Unity").filter(func(o): return str(o["faction"]) != "Cybermorph")
+		var offs_u: Array = BoardingJobs.offers("synthari_capital", "Solarion").filter(func(o): return str(o["faction"]) != "Cybermorph")
+		var offs_c: Array = BoardingJobs.offers("veranthos", "Unity").filter(func(o): return str(o["faction"]) == "Cybermorph")
+		_check("v13.650: and the Cybermorphs' three ships and the unknown one, after them, every job ready", offs_c.size() == 12 and offs_c.all(func(o): return bool(o["ready"])) and str(BoardingJobs.offers("veranthos", "Unity")[0]["faction"]) != "Cybermorph", str(offs_c.size()))
 		_check("every station whose rival has ships offers them: the capital ship, the destroyer and the cruiser, built of the tabletop's rooms", offs.size() >= 3 and offs_u.size() >= 3 and offs.all(func(o): return str(o["id"]).begins_with("unity_")), "%d | %d" % [offs.size(), offs_u.size()])
 		var no_places: Array = []   # one station and two facilities for each faction, of the tabletop's rooms: every deck is there, whole, with its three targets
 		for fp in Factions.majors():

@@ -18,7 +18,7 @@ static func build(root: Node3D, boxes: Array, segs: Array, k: String, R: Diction
 	n.name = "Card_" + k
 	n.position = Vector3(float(R["at"][0]), y, float(R["at"][1]))
 	n.rotation.y = -PI * 0.5 * float(R.get("turn", 0))
-	var g := GiantDeck.k()   # v13.649: 1, or a machine faction's size
+	var g := GiantDeck.k()   # v13.650: 1, or a machine faction's size
 	n.scale = Vector3.ONE * g
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.set_meta("room", k)
@@ -153,7 +153,7 @@ uniform bool has_pic = true;
 uniform float room_light = 1.0;
 uniform vec3 accent = vec3(1.0, 0.1, 0.1);
 uniform vec3 metal = vec3(1.0);
-uniform float tech = 0.0;   // v13.649: a machine faction: polished dark plates with running lines of light
+uniform float tech = 0.0;   // v13.650: a machine faction: polished dark plates with running lines of light
 varying vec3 wp;
 varying vec3 wn;
 float redness(vec3 c) {

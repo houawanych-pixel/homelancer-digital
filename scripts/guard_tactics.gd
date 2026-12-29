@@ -65,7 +65,7 @@ static func _roles(s, e: Dictionary) -> void:
 		mates[i]["tac"]["role"] = jobs[mini(i, jobs.size() - 1)] if mates.size() > 1 else (["rush", "left", "right"][s._rng.randi() % 3])
 
 static func _pick(s, e: Dictionary, n: Node3D, ppos: Vector3) -> Vector3:
-	var gk := GiantDeck.k()   # (v13.649: machines fight across a room their own size)
+	var gk := GiantDeck.k()   # (v13.650: machines fight across a room their own size)
 	var me := n.global_position
 	var room := Boarding.room_at(me)
 	if room == "" or not Boarding.ROOMS[room].has("free"): return me

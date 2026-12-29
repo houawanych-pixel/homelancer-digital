@@ -8,7 +8,7 @@ var t: Node            # autotest
 var main: Node
 var s: Node
 var STEP := 2.0
-var gk := 1.0   # v13.649: the size of the place against a people ship (GiantDeck): 1, or a machine ship, where the mech walks it all
+var gk := 1.0   # v13.650: the size of the place against a people ship (GiantDeck): 1, or a machine ship, where the mech walks it all
 var cells := {}        # floor y -> {Vector2i: room}
 var log_: Array = []
 var steps_walked := 0.0
@@ -36,6 +36,9 @@ func run(test: Node, kind: String) -> void:
 	main.start_game()
 	await t._until(func(): return main.state == "flight", 10.0)
 	await t._wait(1.0)
+	if kind == "hunters":
+		await hunters_run()
+		return
 	var pid := OS.get_environment("HL_PLAYID")
 	if pid.begins_with("station_"):
 		await station_visit(pid.trim_prefix("station_").capitalize(), kind)
@@ -141,6 +144,11 @@ func inside(kind: String) -> void:
 	var ok := true
 	var fl: Dictionary = b["fleet"]
 	var need := int(fl.get("need", 0))
+	if OS.get_environment("HL_JUMP") != "":   # (a look at the last fight only: every card in hand, straight to the job's room)
+		for k in range(1, need + 1): b["fleet"]["cards"][k] = true
+		var jt: Vector3 = fl["target_at"]
+		s.player.global_position = CardRooms.spot(Boarding.room_at(jt)) + Vector3(0, 6, 0)
+		await t._wait(1.0)
 	for k in range(1, need + 1):
 		if s._fleet_has(k): continue
 		var g := carrier(k)
@@ -586,7 +594,7 @@ func shoot_until(e: Dictionary, done: Callable, sec: float, follow := true) -> v
 	stuck_at = ""   # (a side step in a fight that found no room is not being stuck)
 
 func fight(g: Dictionary, k: int, kind: String) -> void:
-	await shoot_until(g, func(): return s._fleet_has(k) or not s.enemies.has(g), 45.0)
+	await shoot_until(g, func(): return s._fleet_has(k) or not s.enemies.has(g), 45.0 if gk <= 1.0 else 120.0)
 	if not s._fleet_has(k) and not s.enemies.has(g):   # (he drops it: walk over it)
 		await t._wait(0.5)
 	if k == 1: await shot("%s_card" % kind)
@@ -701,3 +709,131 @@ func facility(pid: String, kind: String) -> void:
 		return
 	await inside(kind)
 	t._check("%s: back on the ground outside" % kind, main.space.surface_mode, "")
+
+## HL_PLAYSHIP=hunters (v13.651, scripts/hunters.gd): the couple in the sun, the chase through warp, the battleship of a system nobody holds, and an
+## attack on a station by each of the two, one driven off and one not
+func hunters_run() -> void:
+	await into("solara")
+	var H: Hunters = s.hunters
+	t._check("a system with a sun has its couple of Coronae in it", H != null and H.nests.size() == 1 and int(H.nests[0]["n"]) == 2, "")
+	await t._until(func(): return H.ready_models("corona") and H.ready_models("cybermorph"), 30.0)
+	var q: Dictionary = H.nests[0]
+	t._tp((q["at"] as Vector3) + ((q["at"] as Vector3) - s.sun_pos).normalized() * 5200.0, q["at"])
+	await t._until(func(): return bool(q["awake"]) and not (q["units"] as Array).is_empty(), 10.0)
+	t._check("come near and they wake and come for you", bool(q["awake"]) and (q["units"] as Array).size() == 2 and (q["units"] as Array).all(func(e): return bool(e["aggro"])), str(q["units"].size()))
+	await hold(func(): return s.enemies.has(q["units"][0]) and (q["units"][0]["node"] as Node3D).global_position.distance_to(s.player.global_position) < 700.0, 40.0)
+	if not (q["units"] as Array).is_empty(): aim_at(q["units"][0]["node"])
+	await t._wait(0.3)
+	await shot("h1_sun")
+	var e0: Dictionary = q["units"][0]
+	var sh0 := float(e0["sh"])
+	s._damage_enemy(e0, 500.0, Vector3.INF, -1.0)
+	s._damage_enemy(e0, 500.0, Vector3.INF, 0.25)
+	t._check("a plain gun, a missile, a hull gun: nothing", s.enemies.has(e0) and is_equal_approx(float(e0["sh"]), sh0), "%s" % str(e0["sh"]))
+	# the player's own guns: what he starts with, then the Shieldbreaker
+	await gun_at(e0, 6.0)
+	t._check("your first gun does nothing to it either", s.enemies.has(e0) and is_equal_approx(float(e0["sh"]), sh0), str(e0["sh"]))
+	GS.credits += 700
+	say(GS.buy_weapon("nx_blue"))
+	var set0: Dictionary = Loadout.active_set(Loadout.current("ship"))
+	say("guns: %s" % str(set0))
+	for m in set0: if Data.WEAPONS.has(str(set0[m])): set0[m] = "nx_blue"
+	GS.changed.emit()
+	s.set_player_model()
+	await gun_at(e0, 40.0)
+	t._check("with the Nexus Blue Shieldbreaker it goes down", not s.enemies.has(e0), str(e0["sh"]))
+	# ---- the chase
+	t._tp(s.player.global_position, s.station.global_position)
+	await t._wait(0.5)
+	s.move = Vector2(0, 1)
+	s.request_warp()
+	await hold(func(): return s.warp_state == "on", 20.0, false)
+	t._check("the warp drive engages with them after you", s.warp_state == "on", s.warp_state)
+	var tail := 1e9
+	for i in 60 * 20:
+		keep_alive()
+		if s.warp_state == "on":
+			for e in H.chasers(): tail = minf(tail, (e["node"] as Node3D).global_position.distance_to(s.player.global_position))
+		if i == 200: await shot("h2_warp")
+		if H.disrupted > 0: break
+		await t.get_tree().process_frame
+	s.move = Vector2.ZERO
+	t._check("they are in the warp behind you, and a cruise disruptor knocks your drive out", H.disrupted > 0 and s.warp_state == "off" and tail < 1600.0, "%.0f m behind, %d" % [tail, H.disrupted])
+	await shot("h3_disrupted")
+	H.chase_t = Data.HUNTER_CHASE_TIME + 1.0
+	await t._wait(0.5)
+	t._check("after a while they turn back to their sun", H.chasers().is_empty() and not bool(q["awake"]), "")
+	# ---- the attacks
+	for who in ["corona", "cybermorph"]:
+		await into("solara")
+		H = s.hunters
+		var st: Node3D = s.station
+		t._tp(st.global_position + (s.sun_pos - st.global_position).normalized() * (float(st.get_meta("radius", 400.0)) + 1500.0) + Vector3(900, 500, 0), st.global_position)
+		Hunters.force = who
+		await hold(func(): return not H.event.is_empty(), 30.0)
+		t._check("%s: an attack begins, unannounced" % who, not H.event.is_empty() and str(H.event["who"]) == who, "")
+		if H.event.is_empty(): continue
+		await shot("h4_%s_coming" % who)
+		await hold(func(): return str(H.event.get("state", "")) == "on", 40.0)
+		t._check("%s: %s calls for help" % [who, H.event.get("name", "")], str(H.event.get("state", "")) == "on" and is_instance_valid(H.event.get("label")), "")
+		await hold(func(): return H.event.is_empty() or (H.event["units"] as Array).size() >= 6, 30.0)
+		var ld: Node3D = H.event["lead"]["node"]
+		t._tp(ld.global_position + (st.global_position - ld.global_position).normalized() * 1500.0 + Vector3(0, 350, 0), ld.global_position)
+		await hold(func(): return false, 2.0)
+		aim_at(ld)
+		await t._wait(0.2)
+		await shot("h5_%s_attack" % who)
+		if who == "corona":
+			var rep0 := float(GS.rep.get(Factions.axis_key("Unity"), 0.0))
+			s._damage_enemy(H.event["lead"], 9.0e5, Vector3.INF, 1.0)
+			await hold(func(): return H.event.is_empty(), 5.0)
+			t._check("corona: its battleship down, the rest are gone, and the station remembers it", H.event.is_empty() and H.chasers().is_empty() and float(GS.rep.get(Factions.axis_key("Unity"), 0.0)) != rep0, "")
+		else:
+			H.event["meter"] = 2.0
+			await hold(func(): return H.event.is_empty(), 20.0)
+			t._check("cybermorph: nobody drives them off: they leave, the station is still there to dock at", H.event.is_empty() and is_instance_valid(s.station) and H.chasers().is_empty(), "")
+	# ---- a system nobody holds
+	await into("void_1")
+	H = s.hunters
+	t._check("a system no faction holds: many round the sun, more round the world, with a battleship", H.nests.size() == 2 and int(H.nests[0]["n"]) >= 5 and bool(H.nests[1]["big"]), str(H.nests.size()))
+	if H.nests.size() < 2: return
+	q = H.nests[1]
+	t._tp((q["at"] as Vector3) + Vector3(0, 900, 5800), q["at"])
+	await hold(func(): return bool(q["awake"]), 10.0)
+	await t._wait(0.3)
+	await shot("h6_void")
+	await hold(func(): return (q["units"] as Array).size() >= 19, 40.0)
+	t._check("the battleship lets its swarm out: 20 after you at once, no more", (q["units"] as Array).size() >= 19 and (q["units"] as Array).size() <= Data.CORONA_OUT, str(q["units"].size()))
+	for i in 60 * 6:   # (looking at the nearest of them)
+		var nr: Array = (q["units"] as Array).filter(func(e): return s.enemies.has(e) and is_instance_valid(e["node"]))
+		nr.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(s.player.global_position) < (b["node"] as Node3D).global_position.distance_to(s.player.global_position))
+		if not nr.is_empty(): aim_at(nr[0]["node"])
+		keep_alive()
+		if i > 60 and not nr.is_empty() and (nr[0]["node"] as Node3D).global_position.distance_to(s.player.global_position) < 260.0: break
+		await t.get_tree().process_frame
+	await shot("h7_swarm")
+	t._tp((q["lead"]["node"] as Node3D).global_position + Vector3(900, 700, 1700), (q["lead"]["node"] as Node3D).global_position)
+	aim_at(q["lead"]["node"])
+	await t._wait(0.3)
+	await shot("h8_battleship")
+
+func into(sys: String) -> void:
+	main._load_system(sys, "station")
+	await t._until(func(): return main.state == "flight" and main.space.sys_id == sys, 20.0)
+	await t._wait(1.0)
+	s = main.space
+func hold(done: Callable, sec: float, stop := true) -> void:
+	for i in int(sec * 60.0):
+		if done.call(): return
+		keep_alive()
+		if stop: s.move = Vector2.ZERO
+		await t.get_tree().process_frame
+func gun_at(e: Dictionary, sec: float) -> void:
+	for i in int(sec * 60.0):
+		if not s.enemies.has(e): break
+		aim_at(e["node"])
+		s.target = e["node"]
+		s.fire_held = i % 240 < 170
+		keep_alive()
+		await t.get_tree().process_frame
+	s.fire_held = false

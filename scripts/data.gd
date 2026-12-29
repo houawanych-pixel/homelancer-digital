@@ -28,20 +28,21 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.650"
+const VERSION := "v13.651"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
 	"covenant": [Color(0.6, 0.25, 1.0), Color(0.9, 0.82, 1.1)], "solarion": [Color(1.0, 0.68, 0.16), Color(1.3, 1.14, 0.86)], "orion": [Color(0.1, 0.8, 0.38), Color(0.9, 1.12, 0.96)],
 	"savagers": [Color(1.0, 0.36, 0.06), Color(1.18, 0.92, 0.72)], "liberator": [Color(0.1, 0.82, 0.78), Color(1.16, 1.24, 1.22)],
-	"cybermorph": [Color(1.0, 0.1, 0.72), Color(1.0, 1.02, 1.14)]}   # v13.649: chrome and magenta, as their ships are outside; CardRooms.TECH draws its light lines
-const GIANT_K := 3.5              # v13.649 (owner: "their ships are like mech sizes ... giant transformers"): a machine faction's decks, this many times a people ship's
+	"cybermorph": [Color(1.0, 0.1, 0.72), Color(1.0, 1.02, 1.14)]}   # v13.650: chrome and magenta, as their ships are outside; CardRooms.TECH draws its light lines
+const GIANT_K := 3.5              # v13.650 (owner: "their ships are like mech sizes ... giant transformers"): a machine faction's decks, this many times a people ship's
 const GIANT_FACTIONS := ["cybermorph"]
 const GIANT_HP := 110.0           # one of the machines aboard (a people guard has GUARD_HP; you meet these in your mech)
 const GIANT_SH := 35.0
 const GIANT_LEVELS := [1.0, 1.0, 1.15, 1.35]   # how tall they come (and that much tougher)
 const GIANT_GAP := 9.0            # m: how near two mechs can stand, middle to middle
-const GIANT_RUN := 38.0           # m/s: changing place in a fight
+const GIANT_RUN := 22.0           # m/s: changing place in a fight (38 was too quick for something that big: nearly every shot missed)
+const GIANT_HIT_R := 9.5          # m: how wide one is to your shots
 const CARD_ROOM_LIGHT := Color(1.8, 1.8, 1.8)   # v13.597: the tabletop rooms' baked light, turned up for a phone screen (1 = as it comes)
 # v13.219 (owner, Nov 18: "the ships are the fundamentals ... a station is the ship structure, the ship gameplay, with a
 # different silhouette"): stations whose deck is built with the fleet ship tools (tools/trace/station_fleet.py ...)
@@ -2766,7 +2767,33 @@ const FLEET9_YAW := 0.0        # v13.140: the light copies already face -Z (topv
 ## the owner's Tripo lineups (kept on his PC, not in the repo), nose -Z, light copies at the owner's lengths.
 ## The factions holding systems fly them there; HOSTILE_UNPLACED hold none yet (the galaxy layout waits for the owner).
 const HOSTILE_FLEET_FILES := {"Arctides": "Arctides", "Celeste": "CelestineChoir", "Cybermorph": "Cybermorph", "Exile": "ExiledFleet", "Gadversee": "Gadversee", "Kaijurai": "Kaijurai", "Nether": "NetherCourt", "Nexus": "NexusCollective", "Unknown": "Unknown", "Voidborn": "Voidborn", "Yezer": "YezerDominion", "Zard": "ZardBrood", "CorsairPirates": "CorsairPirates", "Creators": "Creators", "DriftTamers": "DriftTamers", "EnforcerSyndicate": "EnforcerSyndicate", "HeartWardens": "HeartWardens", "HollowRequiem": "HollowRequiem", "Hollowfang": "Hollowfang", "IronHalo": "IronHalo", "RogueDrones": "RogueDrones"}
-const HOSTILE_STANDIN := {"cybermorph_cruiser": "Frigate"}   # v13.649: a class with no model of its own yet, for the boarding jobs only: [its id]: whose hull it wears (at its own size)
+const HOSTILE_STANDIN := {"cybermorph_cruiser": "Frigate"}   # v13.650: a class with no model of its own yet, for the boarding jobs only: [its id]: whose hull it wears (at its own size)
+# v13.651 (owner, Dec 28 2026): the Coronae and the Cybermorphs out in space (scripts/hunters.gd)
+const CORONA_SHIELD_SHARE := 0.6      # a gun with at least this much of its power made for shields hurts them (Nexus Blue 1.0, Green 0.75)
+const CORONA_IN_SUN := 2              # "there's a couple in there ... inside like every sun"
+const CORONA_ROUND_SUN := 5           # "in star systems with no faction you can find a lot of those things around the sun or around planets"
+const CORONA_ROUND_WORLD := 6
+const CORONA_SUN_AT := 1.05           # star radii from its middle
+const CORONA_WORLD_OFF := 7000.0      # m over the world
+const CORONA_SWARM := 30              # its battleship lets out this many ("20 or 30 chasing you") ...
+const CORONA_OUT := 20                # ... with no more than this flying at once (phones)
+const CORONA_SEE_AT := 30000.0        # m: they are put there from this far
+const CORONA_WAKE := 6500.0           # m: this near, they see you
+const HUNTER_ROLL_EVERY := 60.0       # s: how often chance is asked ("very very random, you don't know when they come")
+const CORONA_CHANCE := 0.025          # ... a Corona battleship out of the sun
+const CYBER_CHANCE := 0.025           # ... a Cybermorph raid (a faction's system)
+const CYBER_WAVE := 14                # a raid's fighters
+const CYBER_OUT := 8
+const HUNTER_CHASE_TIME := 180.0      # s they stay after you, then they turn back (never in the Cybermorphs' own space, or during an attack)
+const HUNTER_LEASH := 1500.0          # m: further than this, they warp in after you
+const DISRUPT_AFTER := 5.0            # s at warp with them on your tail before the first cruise disruptor
+const DISRUPT_FLY := 2.0              # s it takes to reach you
+const DISRUPT_EVERY := 18.0
+const RAID_STAND_OFF := 2600.0        # m past the station's or world's edge
+const RAID_COMES := 14.0              # s from the sun (or out of warp) to there
+const RAID_HOLDS := 300.0             # s the station holds out alone
+const RAID_NEAR := 16000.0
+const RAID_REP := 6.0                 # standing with its owner when you drive them off (no pay)
 const HOSTILE_DROP_CLASSES := ["Cruiser", "Resupply"]   # v13.389 (owner: "drop the enemy cruiser and the enemy resupply"): the enemy fleets fly 7 classes, not 9
 const HOSTILE_FIGHTER_SCOUTS := true   # v13.389 (owner: "the fighters for the enemy should become the scouts"): an enemy faction's pilots fly its scout
 ## v13.513 (owner, 14 Dec 2026: "that's where the 9 go, do a sign, put them in" and "the 9 should have more than one adjacent
@@ -3524,6 +3551,11 @@ const ENEMIES := {
 	"cybermorph_scout": {"name": "Cybermorph Scout", "class": "scout", "faction": "Cybermorph", "model": "cybermorph_scout_ship", "radius": 14.0, "hull": 120.0, "shield": 70.0, "speed": 58.0, "turn": 1.5, "damage": 6.5, "rate": 1.8, "reward": 380, "missiles": true},
 	"cybermorph_bomber": {"name": "Cybermorph Bomber", "class": "bomber", "faction": "Cybermorph", "model": "cybermorph_bomber_ship", "radius": 11.0, "hull": 160.0, "shield": 80.0, "speed": 44.0, "turn": 1.15, "damage": 9.0, "rate": 2.2, "reward": 460, "missiles": true},
 	"cybermorph_escort": {"name": "Cybermorph Escort", "class": "escort", "faction": "Cybermorph", "model": "cybermorph_escort_ship", "radius": 34.0, "hull": 900.0, "shield": 400.0, "speed": 40.0, "turn": 0.9, "damage": 10.0, "rate": 2.0, "reward": 1400, "missiles": true},
+	# v13.651: what comes for stations and suns (scripts/hunters.gd). The Coronae wear stand-in hulls made of light until they have their own: "shield" is all
+	# the life they have, and only a gun that destroys shields takes it. No reward: nobody pays for them
+	"corona_ray": {"name": "Corona Ray", "class": "fighter", "model": "unknown_scout_ship", "radius": 16.0, "hull": 10.0, "shield": 90.0, "speed": 72.0, "turn": 1.7, "damage": 6.0, "rate": 1.5, "reward": 0, "glow": 150.0},
+	"corona_battleship": {"name": "Corona Battleship", "class": "sunship", "model": "unknown_capital_ship", "scale": 1.0, "hull": 10.0, "shield": 7000.0, "speed": 10.0, "turn": 0.05, "damage": 12.0, "rate": 2.4, "reward": 0, "capital": true, "hit_r": 520.0, "range": 3200.0, "radius": 700.0, "glow": 3000.0},
+	"cybermorph_dreadnought": {"name": "Cybermorph Dreadnought", "class": "battleship", "faction": "Cybermorph", "model": "cybermorph_capital_ship", "scale": 1.0, "hull": 7000.0, "shield": 3500.0, "speed": 12.0, "turn": 0.05, "damage": 12.0, "rate": 3.0, "reward": 0, "capital": true, "hit_r": 520.0, "range": 3200.0, "radius": 700.0},
 	"cybermorph_frigate": {"name": "Cybermorph Frigate", "class": "frigate", "faction": "Cybermorph", "model": "cybermorph_frigate_ship", "radius": 46.0, "hull": 1500.0, "shield": 600.0, "speed": 34.0, "turn": 0.7, "damage": 11.0, "rate": 2.2, "reward": 2200, "missiles": true},
 	"exile_scout": {"name": "Exiled Fleet Scout", "class": "scout", "faction": "Exile", "model": "exile_scout_ship", "radius": 14.0, "hull": 120.0, "shield": 70.0, "speed": 58.0, "turn": 1.5, "damage": 6.5, "rate": 1.8, "reward": 380, "missiles": true},
 	"exile_bomber": {"name": "Exiled Fleet Bomber", "class": "bomber", "faction": "Exile", "model": "exile_bomber_ship", "radius": 11.0, "hull": 160.0, "shield": 80.0, "speed": 44.0, "turn": 1.15, "damage": 9.0, "rate": 2.2, "reward": 460, "missiles": true},

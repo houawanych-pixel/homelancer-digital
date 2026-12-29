@@ -158,7 +158,7 @@ static func hostile_all() -> Dictionary:
 				"holodeck": "", "holodeck_res": "", "stage": "", "sheet": "HL_%s_Fleet_Sheet.png" % f, "token": "",
 				"stats": PLACEHOLDER_STATS[c], "stats_placeholder": true, "presence": PRESENCE[c], "is_capital": c == "Capital",
 				"map_sprite": "", "hostile": true}
-	# v13.649: the machine faction's three ships you can board (its deck: assets/holodeck/<id>.json); the class that was dropped from the
+	# v13.650: the machine faction's three ships you can board (its deck: assets/holodeck/<id>.json); the class that was dropped from the
 	# enemy fleets (the cruiser) is only here for that job, in a stand-in hull (Data.HOSTILE_STANDIN)
 	for g: String in Data.GIANT_FACTIONS:
 		var f2: String = g.capitalize()

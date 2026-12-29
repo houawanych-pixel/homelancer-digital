@@ -343,7 +343,7 @@ static func hostile_fleet(key: String) -> Array:
 		var fit := rest.begins_with("fleet_")
 		var cl := rest.substr(6) if fit else rest.trim_suffix("_ship")
 		if not fit and not rest.ends_with("_ship"): continue
-		if Data.HOSTILE_STANDIN.has(lf + cl):   # v13.649
+		if Data.HOSTILE_STANDIN.has(lf + cl):   # v13.650
 			return ["res://assets/ships/hostile/HL_%s_%s.glb" % [Data.HOSTILE_FLEET_FILES[f], Data.HOSTILE_STANDIN[lf + cl]], Data.FLEET9_FIT_LEN, Data.FLEET9_YAW]
 		for c: String in FleetCatalog.CLASSES:
 			if c.to_lower() == cl and not c in Data.HOSTILE_DROP_CLASSES:   # (v13.389: no enemy cruiser or resupply)

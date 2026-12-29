@@ -277,7 +277,7 @@ static func board_layout(B: Dictionary, path: String) -> Dictionary:
 	var L := {"rooms": rooms, "start": v3.call(B["start"]), "core": v3.call(B["core"]), "boss": v3.call(B["boss"]),
 		"exit_x": float(B["exit_x"]), "entry_x": float(B["entry_x"]), "seal": B["seal"], "escape": B["escape"],
 		"route_in": B["route_in"], "route_out": B["route_out"], "kind": "hub", "info": info}
-	return GiantDeck.grow(L) if GiantDeck.is_giant(str(info.get("look", ""))) else L   # v13.649: a machine faction's ship is mech size
+	return GiantDeck.grow(L) if GiantDeck.is_giant(str(info.get("look", ""))) else L   # v13.650: a machine faction's ship is mech size
 
 ## A doorway with no door: two hallway pieces, or a connector's hallway side (fleet decks).
 static func open_joint(d: Dictionary) -> bool:

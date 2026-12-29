@@ -55,6 +55,9 @@ For each of the eight factions: the capital ship, the destroyer and the cruiser 
 
 - v13.648 (owner): the random ship is any of the faction's three from outside, and which facility is inside is drawn at every visit: you never know before you go in.
 
+- v13.650: the Cybermorph ships are the same cards, 3.5 times the size (`scripts/giant_deck.gd`, `Data.GIANT_*`): the mech walks it all. Their set maps: `ship/cybermorph-capital|destroyer|cruiser`; the unknown one: `cybermorph_random`.
+- v13.651: Coronae, Cybermorph raids, the chase through warp and the cruise disruptor: `scripts/hunters.gd`; test: `tools/playtest/run.sh x hunters`.
+
 ## Not done
 Doorway flicker and the capital ship "ballooning" on arrival are still open. See `docs/MASTER_GAMEPLAY_UPDATE.md` for
 the combat plan.
