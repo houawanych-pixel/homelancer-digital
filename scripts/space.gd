@@ -3455,6 +3455,8 @@ func _fleet_tick(dt: float) -> void:
 	if not pk.is_empty() and Boarding.room_at(player.global_position) == str(pk["key"]):
 		fl.erase("pick")
 		message.emit("Arrived: %s." % str(pk["label"]).capitalize())
+	if not bool(fl.get("wp_on", false)) and not fl.has("pick") and Engine.get_process_frames() % 30 == 0 and not aurora_blind() and not fleet_route().is_empty():
+		fleet_waypoint()   # v13.658 (owner: "something to mark where you need to go ... target, objective"; one at a time): the next step is always marked (the gold column, the map), without asking her first
 	if bool(fl.get("wp_on", false)):   # v13.130: Aurora's waypoint goes when you have got there (call her for the next)
 		var st := fleet_route()
 		if st.is_empty() or str(st[0]["label"]) != str(fl.get("wp_label", "")):
@@ -4236,6 +4238,7 @@ func _hostage_tick(dt: float) -> void:
 	# v13.656 (owner, play-testing: "they should come up to you and say are you here to rescue me? ... it should just be
 	# one hostage and the hostage should be on a follow. So she'll always be following you"; "congratulations, you got
 	# the hostage now. Get out of there"): no pod, no tractor: she comes to you, asks, and walks with you from then on
+	if fleet_mech_driving(): return   # (she comes to a person, not to a mech)
 	if hd > Data.HOSTAGE_TALK_AT:
 		_hostage_walk(hn, player.global_position, dt, Data.HOSTAGE_TALK_AT * 0.6)   # (she comes up to you)
 		return

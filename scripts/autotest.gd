@@ -3258,6 +3258,16 @@ func _run() -> void:
 		_check("v13.656: she follows you (%d m behind after you walk off)" % int(d1), d1 < Data.HOSTAGE_FOLLOW_GAP * 2.5 and absf(Boarding.deck_y(hn3.global_position + Vector3(0, 2.0, 0)) - Boarding.deck_y(s3.player.global_position)) < 1.0, "")
 		var dir3: String = s3.aurora_directions()
 		_check("v13.656: with the hostage, Aurora leads you back to the way out", dir3.containsn("way out") or dir3.containsn("lift"), dir3)
+		# and out: back to the launch lock with her, into space, the ship still there, its fighters on you
+		var sb3: Array = Boarding.ROOMS["sbay"]["r"]
+		if OS.get_environment("HL_HOSTAGE_MECH") != "" and s3.escape_pilot and is_instance_valid(s3.parked): s3.enter_vehicle()   # (default: she and you walk out on foot)
+		await _wait(0.4)
+		s3.player.global_position = Vector3(Boarding.START_AT.x, s3.player.global_position.y - Boarding.floor_at(s3.player.global_position) + Boarding.START_AT.y, Boarding.START_AT.z)
+		await _until(func(): return is_instance_valid(main.space) and not main.space.boarding and main.state == "flight" and main.space.controls, 60.0)
+		await _wait(3.0)
+		var s5 := _sp()
+		_check("v13.656: you walk out with her: back in space, flying", not s5.boarding and main.state == "flight", "")
+		await _shot("hostage_out_in_space", 0.3)
 		_finish_group()
 		return
 	if _flag("HL_FACCHARS"):   # v13.649 (owner: "all the enemies look the same. They need to be the real enemies. From the factions"): each faction's own rigged fighters guard its ships, its own civilians crew them
@@ -3286,7 +3296,7 @@ func _run() -> void:
 		_check("v13.649: the guards aboard are the faction's own fighters, more than one face (%d of %d, %d different)" % [own_g, gs.size(), kinds.size()], gs.size() >= 2 and own_g == gs.size() and kinds.size() >= mini(gs.size(), 3), str(kinds.keys().map(func(p): return str(p).get_file())))
 		var anim_ok := gs.all(func(e): return e.get("anim") != null and (e["anim"] as AnimationPlayer).has_animation("Walk") and (e["anim"] as AnimationPlayer).has_animation("Idle"))
 		_check("v13.649: every guard has the Walk and Idle clips of the guard skeleton", anim_ok, "")
-		var chest_ok := gs.filter(func(e): return float(e.get("hp", 1.0)) > 0.0 and absf((e["node"] as Node3D).global_position.y - s2.player.global_position.y) < 60.0).all(func(e): return absf(((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) - s2.guard_h() * Data.SOLDIER_CHEST) < 0.6)
+		var chest_ok := gs.filter(func(e): return absf((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) < 60.0).all(func(e): return absf(((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position)) - s2.guard_h() * Data.SOLDIER_CHEST) < 0.6)
 		_check("v13.653: a guard's own point (the marker, the aim, the line of sight) is his chest, not 7 m up over his head", chest_ok, str(gs.slice(0, 3).map(func(e): return snappedf((e["node"] as Node3D).global_position.y - Boarding.floor_at((e["node"] as Node3D).global_position), 0.1))))
 		var role_of := func(e: Dictionary) -> String:
 			var h: Node = (e["node"] as Node3D).get_node_or_null("Soldier")
@@ -3301,6 +3311,9 @@ func _run() -> void:
 		s2.special_held = false
 		await _wait(0.6)
 		_check("v13.653: SUPER is locked inside a ship (the meter stays full, nobody is struck)", GS.super_charge >= 1.0 and s2.enemies.size() == foes0 and s2.special_state == "idle", "charge %s foes %d -> %d" % [GS.super_charge, foes0, s2.enemies.size()])
+		await _wait(1.2)
+		var flm: Dictionary = s2.board["fleet"]
+		_check("v13.658: the next step is marked from the start, one objective at a time (%s), without calling Aurora" % str(flm.get("wp_label", "")), bool(flm.get("wp_on", false)) and str(flm.get("wp_label", "")) == str(s2.fleet_route()[0]["label"]) and is_instance_valid(flm.get("beacon")) and (flm["beacon"] as Node3D).visible, "")
 		var dir1: String = s2.aurora_directions()
 		var turns := ["straight ahead", "to your left", "to your right", "back, it's behind you", "behind you, turn around"]
 		var here_k := Boarding.room_at(s2.player.global_position)
@@ -4774,7 +4787,7 @@ func _run() -> void:
 		await _wait(1.0)
 		for run in fids.size() * 3:
 			var fid: String = fids[run / 3]
-			var kind: String = ["sabotage", "capture", "rescue"][run % 3]
+			var kind: String = ["sabotage", "capture", "rescue"][run % 3] if OS.get_environment("HL_FBKIND") == "" else OS.get_environment("HL_FBKIND")
 			main.board_fleet_ship(fid, kind, {})
 			await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding and main.hud.visible, 90.0)
 			await _wait(1.5)
@@ -4790,6 +4803,8 @@ func _run() -> void:
 			_check("%s %s: the regular boarding HUD, on foot, %d GLB soldiers, %d card carriers, %d doors (%d card doors)" % [fid, kind, soldiers, cards, s.board_doors.size(), s.board_doors.filter(func(d): return int(d.get("key", 0)) > 0).size()],
 				hud_ok and (s.pilot_rig != null or Data.FLEET_MECH) and soldiers >= 4 and cards == (Boarding.INFO["fleet"]["cards"] as Array).size() and b.has("fleet") and s.board_doors.filter(func(d): return int(d.get("key", 0)) > 0).size() == (1 if Boarding.ROOMS["sbay"].has("card") else 0) + (Boarding.INFO["fleet"]["locks"] as Array).filter(func(l): return str(l["rooms"][0]).begins_with("d")).size(), "hud %s (vis %s fire %s target %s) rig %s" % [hud_ok, hb.visible, hb.buttons.has("fire"), hb.buttons.has("target") or hb.buttons.has("tgt_front"), s.pilot_rig != null])
 			_check("%s %s: you start in the bay you boarded by" % [fid, kind], Boarding.room_at(s.player.global_position) == "sbay", Boarding.room_at(s.player.global_position))
+			var hn_keep = (s.board["fleet"] as Dictionary).get("hostage") if kind == "rescue" else null   # (v13.656: she comes up to a pilot on foot: kept aside until the rescue step)
+			if hn_keep != null: s.board["fleet"]["hostage"] = null
 			if Data.FLEET_MECH:   # v13.128 (owner): aboard in the mech; the mech can't go into a pilot room; EJECT, ENTER
 				var in_mech: bool = s.pilot_rig == null and GS.form == "mech" and not s.escape_pilot
 				var pk := ""
@@ -4971,16 +4986,16 @@ func _run() -> void:
 			await _capture("fb_%s_%s" % [fid, kind])
 			if kind == "sabotage": s._destroy_unit(b["core"])
 			elif kind == "capture": s._destroy_unit(b["fleet"]["captain"])
-			elif kind == "rescue":   # v13.182 (owner): found when you get there, talks and turns into a blue pod, TRACTOR pulls it in
-				var hn0: Node3D = b["fleet"]["hostage"]
-				var shown: bool = hn0.visible
-				var pod: bool = bool(b["fleet"].get("pod", false))
+			elif kind == "rescue":   # v13.656 (owner): she shows when you get there, comes up, asks, and follows: the job turns to the way out
+				b["fleet"]["hostage"] = hn_keep
+				var hn0: Node3D = hn_keep
 				var not_yet: bool = not bool(b["fleet"]["done"])
-				await _capture("fb_%s_hostage_pod" % fid)
-				var tm: String = s.tractor()
-				await _until(func(): return bool(b["fleet"].get("secured", false)), 6.0)
-				_check("%s rescue: the hostage appears when you reach them (%s), turns into a blue pod (%s), not done yet (%s); TRACTOR (%s) pulls the pod in: secured, job done" % [fid, shown, pod, not_yet, tm],
-					shown and pod and not_yet and bool(b["fleet"].get("secured", false)) and bool(b["fleet"]["done"]), "%s %s %s %s %s" % [shown, pod, not_yet, tm, b["fleet"].get("secured")])
+				var hq := hn0.global_position
+				s.player.global_position = Vector3(hq.x + Data.HOSTAGE_TALK_AT * 1.4, Boarding.floor_at(hq + Vector3(0, 2, 0)) + (s.player.global_position.y - Boarding.floor_at(s.player.global_position)), hq.z)
+				await _until(func(): return bool(b["fleet"].get("follow", false)), 8.0)
+				await _capture("fb_%s_hostage_follows" % fid)
+				_check("%s rescue: not done before (%s); the hostage shows when you reach her (%s), comes up and follows you: secured, job done" % [fid, not_yet, hn0.visible],
+					hn0.visible and not_yet and bool(b["fleet"].get("follow", false)) and bool(b["fleet"].get("secured", false)) and bool(b["fleet"]["done"]), "%s %s %s" % [hn0.visible, not_yet, b["fleet"].get("follow")])
 			await _wait(0.6)
 			_check("%s %s: the job's target is done" % [fid, kind], bool(b["fleet"]["done"]), str(b["fleet"]["done"]))
 			var exk: String = s.fleet_exit_key()   # v13.130 (owner's formula): the clock runs, the way in is blocked, another way out
