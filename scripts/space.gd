@@ -4852,9 +4852,17 @@ func _board_aware(e: Dictionary, dist: float) -> bool:
 	return true
 
 ## Can you see / target this one? (Inside: only those in your room, or that have already seen you.)
+## v13.655: aboard stacked decks, is this one on a floor you are not on (or frozen out of play)? Then he is not
+## marked, not locked on to, not on the radar, and nothing you fire hurts him: one floor is live.
+func other_floor(e: Dictionary) -> bool:
+	if not boarding or not Boarding.STACKED or not is_instance_valid(player) or not is_instance_valid(e.get("node")): return false
+	if e.get("board_core", false): return false
+	return absf(Boarding.deck_y((e["node"] as Node3D).global_position) - Boarding.deck_y(player.global_position)) > 1.0
+
 func board_known(e: Dictionary) -> bool:
 	if not boarding: return true
 	if e.get("board_core", false): return true
+	if other_floor(e): return false   # v13.655 (owner, play-testing: "if there's enemies on other floors, I shouldn't be able to interact with them yet. Or I shouldn't even be able to see them yet")
 	if e.get("alerted", false): return is_instance_valid(e["node"]) and board_los(e["node"])   # v13.169 (owner: "no targets behind the wall"): alerted, but only in sight
 	var here := str(board.get("room", ""))
 	return here != "" and is_instance_valid(e["node"]) and Boarding.room_at((e["node"] as Node3D).global_position, 8.0) == here
@@ -12430,6 +12438,7 @@ func _enemy_entry(n: Node3D) -> Dictionary:
 ## landed on that side (and it is still there), otherwise the core. Missiles and mines (no hit point) hit the core.
 var hunters: Hunters   # v13.651: the Coronae and the Cybermorphs of this system (scripts/hunters.gd)
 func _damage_enemy(e: Dictionary, dmg: float, hit := Vector3.INF, sf := -1.0) -> void:
+	if other_floor(e): return   # v13.655: nothing reaches through a deck
 	if e.get("corona", false):   # v13.651: all energy: only what destroys shields touches it
 		if is_instance_valid(hunters): hunters.corona_hit(e, dmg, hit, sf)
 		return
