@@ -488,7 +488,7 @@ const PACKS := {
 	"facilities_l3": {"folders": ["res://assets/facilities"], "match": "facility_d3_", "probe": "res://assets/facilities/facility_d3_a_map.jpg"},
 	"facilities_l4": {"folders": ["res://assets/facilities"], "match": "facility_d4_", "probe": "res://assets/facilities/facility_d4_a_map.jpg"},
 	"facilities_l5": {"folders": ["res://assets/facilities"], "match": "facility_d5_", "probe": "res://assets/facilities/facility_d5_a_map.jpg"},
-	"faction_fighters": {"folders": ["res://assets/ships/fighters"], "probe": "res://assets/ships/fighters/HL_Orion_Fighter_L2.glb"},   # v11.68: the 8 factions' Level 2 and Level 3 fighters
+	"faction_fighters": {"folders": ["res://assets/ships/fighters"], "probe": "res://assets/ships/fighters/HL_Orion_Fighter_New_L2.glb"},   # v11.68: the 8 factions' Level 2 and Level 3 fighters
 	"bases3d": {"folders": ["res://assets/bases3d"], "probe": "res://assets/bases3d/HL_Base_Unity_ResearchDome.glb"},   # v11.91: the owner's 15 faction bases + 3 base parts
 	"chars3d_imperium": {"folders": ["res://assets/chars3d/imperium"], "probe": "res://assets/chars3d/imperium/imperium_atlas.jpg"},   # v13.649: the faction's twelve rigged characters (six fighters, six civilians)
 	"chars3d_unity": {"folders": ["res://assets/chars3d/unity"], "probe": "res://assets/chars3d/unity/unity_atlas.jpg"},   # v13.649: the faction's twelve rigged characters (six fighters, six civilians)
