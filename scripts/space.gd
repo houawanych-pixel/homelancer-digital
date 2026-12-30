@@ -12926,6 +12926,7 @@ func _update_enemies(dt: float) -> void:
 				e["gun"] = (int(e["gun"]) + 1) % guns.size()
 				var sx := -1.0 if guns[e["gun"]] == "l" else 1.0
 				var from: Vector3 = n.global_position + n.global_basis.x * sx * 3.0 - n.global_basis.z * 5.0
+				if e.get("tank", false): from = _tank_muzzle(e, from)   # v13.662
 				var jitter := Vector3(_rng.randfn(0, 4), _rng.randfn(0, 4), _rng.randfn(0, 4))
 				var at_npc: bool = fa.has("def")   # v11.41: shooting at a rival's ship (not at you): the shot only hits that ship
 				_spawn_bolt(from, (lead + jitter - from).normalized() * 300.0, float(d["damage"]) * float(e.get("dmg_k", 1.0)), Color(1.0, 0.35, 0.25), "fx" if at_npc else "enemy", 1.6)
@@ -12935,6 +12936,7 @@ func _update_enemies(dt: float) -> void:
 				# chest cannon: slower, heavier, keeps working when both arms are gone
 				e["core_cd"] = 2.6
 				var cf: Vector3 = n.global_position + n.global_basis.y * 2.0 - n.global_basis.z * 5.0
+				if e.get("tank", false): cf = _tank_muzzle(e, cf)   # v13.662
 				_spawn_bolt(cf, (lead - cf).normalized() * 260.0, float(d["damage"]) * 1.8, Color(1.0, 0.6, 0.2), "enemy", 1.8)
 				if dist < 450.0: Sfx.play("laser_enemy", -9.0 - dist / 60.0, 0.7)
 		_unit_fx(e, dt, dist)
@@ -12959,6 +12961,9 @@ func _unit_fx(e: Dictionary, dt: float, dist: float) -> void:
 	if e["mech"]:
 		var model: Node3D = e["model"]
 		var sp: float = (e["vel"] as Vector3).length() / maxf(1.0, float(e["def"]["speed"]))
+		if e.get("tank", false):   # v13.662
+			_tank_turret(e, dt)
+			return
 		if e.get("beast", false):   # v12.5: a creature on foot: it bobs as it prowls
 			model.position.y = float(e.get("beast_y", 0.0)) + sin(time * 3.0 + float(e["node"].get_instance_id() % 7)) * 0.4 * clampf(sp / Data.WALKER_SPEED, 0.3, 1.0)
 			return
@@ -16866,6 +16871,53 @@ func spawn_ground_mechs(at: Vector3, faction: String, count: int, stage: int, bo
 		if e.get("beast", false): e["node"].name = ("%s Alpha Beast %d" if boss else "%s Brood Beast %d") % [faction, _enemy_serial]
 		out.append(e)
 	return out
+
+## v13.662 (owner's Tripo tank): a four-legged tank walker on the ground: it stands on its feet, its body turns slowly and
+## its turret follows its target. [] when its model isn't down yet (it is asked for) or that side has none.
+func spawn_tank_walkers(at: Vector3, faction: String, count: int, stage: int) -> Array:
+	var out: Array = []
+	if not Data.TANK_WALKER_SIDES.has(faction): return out
+	var pk := ShipFactory.pack_of("tank_walker")
+	if pk != "" and not Packs.is_ready(pk):
+		Packs.request(pk)
+		return out
+	for i in count:
+		var a := _rng.randf() * TAU
+		var p := at + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(90.0, 150.0)
+		for k in (8 if surface_mode else 0):
+			if not _sea_at(p.x, p.z): break
+			p = at + Vector3(cos(a + k * 0.8), 0, sin(a + k * 0.8)) * (130.0 + 60.0 * k)
+		p.y = (_ground(p.x, p.z) if surface_mode else at.y) + Data.WALKER_STAND
+		var e := spawn_unit("tank_walker", p, p)
+		e["walker"] = true
+		e["tank"] = true
+		e["vis"] = {"l": [], "r": []}
+		e["stand_k"] = maxf(0.2, -ShipFactory._aabb(e["model"], Transform3D.IDENTITY).position.y / Data.WALKER_STAND)   # its feet on the ground
+		e["turret"] = (e["model"] as Node3D).find_child("Turret*", true, false)
+		e["group"] = _group_serial
+		e["mission"] = stage
+		e["provoked"] = true
+		_make_generic(e, faction)
+		e["node"].name = "%s Tank Walker %d" % [faction, _enemy_serial]
+		out.append(e)
+	return out
+
+## v13.662: the end of its barrel: its shots leave from there.
+func _tank_muzzle(e: Dictionary, other: Vector3) -> Vector3:
+	var t: Node3D = e.get("turret") as Node3D
+	if not (t is MeshInstance3D): return other
+	var b: AABB = (t as MeshInstance3D).get_aabb()
+	return t.global_transform * Vector3(0, b.position.y + b.size.y * Data.TANK_BARREL_Y, b.position.z)
+
+## v13.662: the turret swings to its target (60 degrees a second), or back to the front when it has none.
+func _tank_turret(e: Dictionary, dt: float) -> void:
+	var t: Node3D = e.get("turret") as Node3D
+	if not is_instance_valid(t): return
+	var want := 0.0
+	if e["aggro"] and is_instance_valid(player):
+		var l: Vector3 = (t.get_parent() as Node3D).global_transform.affine_inverse() * player.global_position
+		want = atan2(-(l.x - t.position.x), -(l.z - t.position.z))
+	t.rotation.y = rotate_toward(t.rotation.y, want, dt * deg_to_rad(60.0))
 
 ## v12.5 (owner: "I was fighting mechs in there when I should have been fighting creatures"): a Kaijurai creature on
 ## foot: its own model sized to Data.BEAST_LEN (an alpha BEAST_BOSS_LEN), standing on its belly line, no mech arms or

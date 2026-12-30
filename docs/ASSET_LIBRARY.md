@@ -518,3 +518,4 @@ Nose -Z, top views checked. Textures 768 (capitals 1024). In game: fleet stand-i
 | Imperium | assets/ships/fighters/HL_Imperium_Fighter_New_L2.glb | fighter Mark 2 | 10952 | yes | Tripo sheet "fighters" (Dec 30) | IN GAME: replaces the old one (art/old_fighters) |
 | Imperium | assets/ships/fighters/HL_Imperium_Fighter_New_L3.glb | fighter Mark 3 | 12980 | yes | Tripo sheet "fighters" (Dec 30) | IN GAME: replaces the old one (art/old_fighters) |
 | None | assets/ships/player/raven.glb | F-42 Raven gunship | 19948 | yes | Tripo gunship (Dec 30), boosters from its back view | IN GAME: for sale in the shipyard |
+| None | assets/ships/walkers/tank_walker.glb | tank walker | 17934 | yes | Tripo tank sheet (Dec 30), barrel straightened | IN GAME: ground missions, last point |

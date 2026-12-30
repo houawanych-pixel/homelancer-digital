@@ -98,6 +98,25 @@ func _clear_wing(tgt: Dictionary) -> void:
 			s.enemies.erase(o)
 			if is_instance_valid(o["node"]): (o["node"] as Node3D).queue_free()
 
+## v13.660: a picture from a camera of its own (no buttons over it)
+func _tripo_look(s: Node3D, from: Vector3, at: Vector3, nm: String, fov := 50.0) -> void:
+	var c := Camera3D.new()
+	s.add_child(c)
+	c.fov = fov
+	c.far = 20000.0
+	c.global_position = from
+	c.look_at(at, Vector3.UP)
+	var old := get_viewport().get_camera_3d()
+	c.make_current()
+	main.hud.visible = false
+	s.player.visible = false
+	await _frames(8)
+	await _capture(nm)
+	main.hud.visible = true
+	s.player.visible = true
+	if is_instance_valid(old): old.make_current()
+	c.queue_free()
+
 func _tp(pos: Vector3, look: Vector3) -> void:
 	var s := _sp()
 	s.player.global_position = pos
@@ -14716,6 +14735,115 @@ func _run() -> void:
 		for r2 in results: print("[route] ", r2)
 		get_tree().quit()
 		return
+	if _flag("HL_TRIPO"):   # v13.660-662 (owner's Tripo sheets, Dec 30): the nine fighters, the F-42 Raven, the tank walker
+		main.start_game()
+		await _until(func(): return main.state == "flight", 10.0)
+		await _wait(1.0)
+		for pk in ["faction_fighters", "fleet_unity", "fleet_orion", "fleet_imperium", "raven", "tank_walker"]: Packs.request(pk)
+		for pk in ["faction_fighters", "fleet_unity", "fleet_orion", "fleet_imperium", "raven", "tank_walker"]: await Packs.wait(pk, 120.0)
+		var s := _sp()
+		s.controls = false
+		var names := []
+		var shown := []
+		var pb: Basis = s.player.global_basis
+		var fi := 0
+		for f in ["unity", "orion", "imperium"]:
+			for l in 3:
+				var key: String = f + ("_starfighter" if l == 0 else "_fighter_l%d" % (l + 1))
+				var m := ShipFactory.build(key)
+				s.add_child(m)
+				m.global_position = s.player.global_position - pb.z * 70.0 + pb.x * (l - 1) * 27.0 + pb.y * (22.0 - fi * 17.0)
+				m.global_basis = pb * Basis(Vector3.UP, deg_to_rad(215.0)) * m.basis
+				shown.append(m)
+				var bb: AABB = ShipFactory._aabb(m, Transform3D.IDENTITY)
+				names.append("%s %.0f x %.0f" % [key, bb.size.x, bb.size.z])
+				if bool(m.get_meta("placeholder", true)): names.append("PLACEHOLDER " + key)
+			fi += 1
+		var sun2 := DirectionalLight3D.new()
+		s.add_child(sun2)
+		sun2.global_basis = Basis.looking_at(-pb.z - pb.y * 0.7 + pb.x * 0.4, pb.y)
+		await _tripo_look(s, s.player.global_position + pb.y * 26.0 + pb.z * 2.0, s.player.global_position - pb.z * 70.0 + pb.y * 4.0, "nine_fighters", 46.0)
+		sun2.free()
+		_check("v13.660: the nine new Unity, Orion and Imperium fighters are real models: %s" % ", ".join(names), not ", ".join(names).contains("PLACEHOLDER"), "")
+		for m in shown: m.free()
+		GS.credits = 60000
+		main.dock(s.station)
+		await _until(func(): return main.state == "hub", 15.0)
+		main.hub.show_screen("ships")
+		await _wait(0.6)
+		var bb2: Button = main.hub.find_child("Ship_raven", true, false)
+		await _until(func(): return main.hub.part_icons == null or (main.hub.part_icons._queue.is_empty() and not main.hub.part_icons._busy), 60.0)
+		if bb2 and not bb2.disabled: bb2.pressed.emit()
+		await _wait(0.8)
+		var sc: ScrollContainer = null
+		for c in main.hub.find_children("*", "ScrollContainer", true, false):
+			if (c as Node).find_child("Pick_raven", true, false) != null: sc = c
+		if sc != null: sc.ensure_control_visible(sc.find_child("Pick_raven", true, false))
+		await _wait(0.8)
+		await _capture("raven_shipyard")
+		_check("v13.661: the F-42 Raven is for sale and bought (%d credits left)" % GS.credits, GS.ship_id == "raven" and GS.credits == 60000 - int(Data.SHIPS["raven"]["price"]), "button %s" % (bb2 != null))
+		main.launch()
+		await _until(func(): return main.state == "flight", 15.0)
+		await _wait(2.0)
+		s = _sp()
+		_check("v13.661: it flies with its real model", s.model.name.ends_with("raven") and not bool(s.model.get_meta("placeholder", true)), str(s.model.name))
+		await _capture("raven_flight")
+		for i in 40:
+			s._booster_want = 1.0
+			await get_tree().process_frame
+		await _capture("raven_boost")
+		var gnd: Dictionary = {}
+		for o in Missions.offers(s.sys_id, str(Data.SYSTEMS[s.sys_id]["station"]["id"]), "", "planet"):
+			if o["kind"] == "ground": gnd = o
+		var said: String = Missions.accept(gnd)
+		main._load_surface(str(gnd["planet"]), int(gnd["tile"]))
+		await _until(func(): return is_instance_valid(main.space) and main.space.surface_mode, 40.0)
+		await _wait(2.0)
+		s = _sp()
+		s.controls = true
+		var tank: Dictionary = {}
+		for st in 4:
+			var p0: Vector3 = Missions.ground_pos(s, int(GS.mission.get("stage", 0)))
+			var stg: int = int(GS.mission.get("stage", 0))
+			s.player.global_position = p0 + Vector3(0, 40, 200)
+			await _until(func(): return int(GS.mission.get("spawned", -1)) >= stg, 10.0)
+			await _wait(0.6)
+			for o in s.enemies: if o.get("tank", false): tank = o
+			if not tank.is_empty(): break
+			for t1 in 60:
+				for o in s.enemies.filter(func(e): return int(e.get("mission", -1)) == stg): s._destroy_unit(o)
+				await _wait(0.4)
+				if int(GS.mission.get("stage", 0)) != stg: break
+		var tk_ok := false
+		var txt := said
+		if not tank.is_empty():
+			var tn: Node3D = tank["node"]
+			var bt: AABB = ShipFactory._aabb(tank["model"], Transform3D.IDENTITY)
+			var feet: float = tn.global_position.y + bt.position.y - s._ground(tn.global_position.x, tn.global_position.z)
+			for o in s.enemies.duplicate():
+				if o != tank and is_instance_valid(o["node"]): o["node"].global_position += Vector3(600, 0, 600)
+			_tp(tn.global_position + Vector3(46, 14, 30), tn.global_position + Vector3(0, 2, 0))
+			await _wait(1.2)
+			_tp(tn.global_position + Vector3(46, 14, 30), tn.global_position + Vector3(0, 2, 0))
+			await _tripo_look(s, tn.global_position - tn.global_basis.z * 34.0 + tn.global_basis.x * 26.0 + Vector3(0, 9, 0), tn.global_position + Vector3(0, 1, 0), "tank_walker", 50.0)
+			await _wait(4.0)
+			var tt: Node3D = tank.get("turret") as Node3D
+			_tp(tn.global_position + Vector3(-40, 10, -34), tn.global_position + Vector3(0, 2, 0))
+			await _tripo_look(s, tn.global_position + tn.global_basis.z * 26.0 - tn.global_basis.x * 30.0 + Vector3(0, 14, 0), tn.global_position + Vector3(0, 1, 0), "tank_walker2", 50.0)
+			var to: Vector3 = s.player.global_position - tn.global_position
+			tk_ok = absf(feet) < 1.0 and is_instance_valid(tt)
+			txt = "feet %.2f m off the ground, turret %s at %.0f deg, size %s, hull %.0f" % [feet, is_instance_valid(tt), rad_to_deg(tt.rotation.y) if is_instance_valid(tt) else 0.0, bt.size, float(tank["hp"])]
+			var stg2: int = int(GS.mission.get("stage", 0))
+			for t1 in 80:
+				for o in s.enemies.filter(func(e): return int(e.get("mission", -1)) == stg2): s._destroy_unit(o)
+				await _wait(0.4)
+				if GS.mission.is_empty(): break
+			txt += ", job finished %s" % GS.mission.is_empty()
+			tk_ok = tk_ok and GS.mission.is_empty()
+		_check("v13.662: a tank walker at the last point of a ground mission: %s" % txt, tk_ok, "")
+		for r2 in results: print("[route] ", r2)
+		get_tree().quit()
+		return
 	if _flag("HL_PLANETBOUNTY"):   # v13.261 (owner: "a bounty hunter's mission will be on the planet")
 		Missions.planet_bounties = true
 		Missions.board_where = "station"   # v13.386: from a station board it stays in space, close by
@@ -15765,7 +15893,7 @@ func _run() -> void:
 	var sb: Button = main.hub.find_child("Ship_lancer", true, false)
 	if sb and not sb.disabled: sb.pressed.emit()
 	await _wait(0.4)
-	_check("Ship purchase (Lancer, 4 cannons); the dealer sells five real ships (v11.8 owner: the two freighters are gone) and the 8 faction starfighters (v11.32)", GS.ship_id == "lancer" and int(GS.ship()["guns"]) == 4 and Data.SHIP_ORDER == ["cadet", "ranger", "hauler", "elyza", "lancer"] + Data.FLEET_FIGHTERS_FOR_SALE + Data.FLEET_FIGHTERS_L2L3 and not Data.SHIPS.has("bulk") and not Data.SHIPS.has("bulk_empty") and ShipFactory.has_real_model("ranger") and ShipFactory.has_real_model("hauler"), "ship=%s hull=%d" % [GS.ship_id, int(GS.max_hull())])
+	_check("Ship purchase (Lancer, 4 cannons); the dealer sells five real ships (v11.8 owner: the two freighters are gone) and the 8 faction starfighters (v11.32)", GS.ship_id == "lancer" and int(GS.ship()["guns"]) == 4 and Data.SHIP_ORDER == ["cadet", "ranger", "hauler", "elyza", "lancer", "raven"] + Data.FLEET_FIGHTERS_FOR_SALE + Data.FLEET_FIGHTERS_L2L3 and not Data.SHIPS.has("bulk") and not Data.SHIPS.has("bulk_empty") and ShipFactory.has_real_model("ranger") and ShipFactory.has_real_model("hauler"), "ship=%s hull=%d" % [GS.ship_id, int(GS.max_hull())])
 	main.hub.open_inspector("lancer")
 	await _wait(0.4)
 	var cam0: Vector3 = main.hub.insp_cam.position

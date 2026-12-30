@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.661"
+const VERSION := "v13.662"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -2244,6 +2244,10 @@ const SHIPS := {
 # v1.3c: all three are the owner's models with weapons mounted (tools/shipkit/make_fleet3.py). Guns = cannons you can see.
 const RAVEN_LEN := 17.0         # v13.661: m, gun tips to tail
 const SHIP_NOZZLES := {"raven": [3.46, 0.78, 4.5, 1.25]}   # v13.661: a ship with two big engines: where they are (m from its middle: side, up, back) and how wide
+const TANK_WALKER_LEN := 34.0   # v13.662: m, muzzle to stern (the body about 22: a mech stands about 14)
+const TANK_BARREL_Y := 0.66   # v13.662: how far up its turret the barrel sits
+const TANK_WALKERS := [0, 1]    # v13.662: tank walkers with a ground mission's mechs: [each point, the last point]
+const TANK_WALKER_SIDES := ["Unity", "Imperium", "Orion", "Liberator", "Savagers", "Covenant", "Elyza", "Solarion"]   # (the alien enemies bring creatures and machines of their own)
 const FLEET_FIGHTERS_FOR_SALE := ["elyza_starfighter", "unity_starfighter", "solarion_starfighter", "imperium_starfighter", "covenant_starfighter", "orion_starfighter", "savagers_starfighter", "liberator_starfighter"]   # v11.32
 const FLEET_FIGHTERS_L2L3 := ["elyza_fighter_l2", "elyza_fighter_l3", "unity_fighter_l2", "unity_fighter_l3", "solarion_fighter_l2", "solarion_fighter_l3", "imperium_fighter_l2", "imperium_fighter_l3", "covenant_fighter_l2", "covenant_fighter_l3", "orion_fighter_l2", "orion_fighter_l3", "savagers_fighter_l2", "savagers_fighter_l3", "liberator_fighter_l2", "liberator_fighter_l3"]   # v11.68 (owner's fighter sheet: Level 1 is not made yet)
 const SHIP_ORDER := ["cadet", "ranger", "hauler", "elyza", "lancer", "raven", "elyza_starfighter", "unity_starfighter", "solarion_starfighter", "imperium_starfighter", "covenant_starfighter", "orion_starfighter", "savagers_starfighter", "liberator_starfighter", "elyza_fighter_l2", "elyza_fighter_l3", "unity_fighter_l2", "unity_fighter_l3", "solarion_fighter_l2", "solarion_fighter_l3", "imperium_fighter_l2", "imperium_fighter_l3", "covenant_fighter_l2", "covenant_fighter_l3", "orion_fighter_l2", "orion_fighter_l3", "savagers_fighter_l2", "savagers_fighter_l3", "liberator_fighter_l2", "liberator_fighter_l3"]   # (v11.32: + FLEET_FIGHTERS_FOR_SALE)   # v11.8 (owner): the two freighters are gone (bad designs; the new heavy freighter replaces them)
@@ -3672,6 +3676,7 @@ const ENEMIES := {
 	# assault mech: two arm guns + a chest cannon; flies with the raiders/corsairs
 	"mech": {"name": "Assault Mech", "hull": 120.0, "shield": 40.0, "speed": 40.0, "turn": 1.2, "damage": 6.0, "rate": 1.4, "reward": 280, "model": "mech_tan", "mech": true, "missiles": true},
 	# v1.9i: a faction's boss mech (its own mech, MECH_BOSS_SCALE bigger; the model comes from FACTION_MECH)
+	"tank_walker": {"name": "Tank Walker", "hull": 420.0, "shield": 120.0, "speed": 26.0, "turn": 0.7, "damage": 14.0, "rate": 0.7, "reward": 900, "model": "tank_walker", "mech": true, "missiles": true, "radius": 13.0, "hit_r": 13.0},   # v13.662: first-pass numbers
 	"mech_boss": {"name": "Boss Mech", "hull": 620.0, "shield": 220.0, "speed": 34.0, "turn": 1.0, "damage": 11.0, "rate": 1.3, "reward": 2600, "model": "mech_tan", "mech": true, "missiles": true, "boss": true, "radius": 14.0},
 	# Cybermorph (v1.4k): Lockon. Placed in no system yet: no concept sheet or model (the mech body is a stand-in for tests).
 	"lockon": {"name": "Lockon", "faction": "Cybermorph", "hull": 220.0, "shield": 80.0, "speed": 42.0, "turn": 1.2, "damage": 7.0, "rate": 1.4, "reward": 600,

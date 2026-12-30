@@ -751,6 +751,7 @@ static func tick(space: SpaceSystem, dt: float) -> void:
 				m["need"] = int(m["need"]) + space.spawn_ground_mechs(at, str(m["faction"]), int(Data.BOUNTY_PLANET_MECHS[1 if last else 0]), stage, 0).size()
 			if kind == "ground":
 				m["need"] = int(m["need"]) + space.spawn_ground_mechs(at, str(m["faction"]), int(Data.MISSION_GROUND_MECHS[1 if last else 0]), stage, Data.MECH_BOSS_COUNT if last else 0).size()   # (v1.9i: the last point has the faction's boss mech)   # v1.8n
+				m["need"] = int(m["need"]) + space.spawn_tank_walkers(at, str(m["faction"]), int(Data.TANK_WALKERS[1 if last else 0]), stage).size()   # v13.662
 				var foot: Array = space.spawn_ground_mechs(at + Vector3(80, 0, 60), str(m["faction"]), Data.MISSION_GROUND_PILOTS, stage, 0)   # v12.56 (owner: "mechs as well as pilots"): pilots on foot too
 				for fp in foot: space._soldierify(fp, str(m["faction"]))
 				m["need"] = int(m["need"]) + foot.size()
