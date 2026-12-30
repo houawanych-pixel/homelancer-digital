@@ -207,6 +207,8 @@ const GLB := {
 	"savagers_fighter_l3": ["res://assets/ships/fighters/HL_Savagers_Fighter_L3.glb", 22.52, 0.0],
 	"liberator_fighter_l2": ["res://assets/ships/fighters/HL_Liberator_Fighter_L2.glb", 14.57, 0.0],
 	"liberator_fighter_l3": ["res://assets/ships/fighters/HL_Liberator_Fighter_L3.glb", 22.15, 0.0],
+	# v13.661, v13.662 (owner's Tripo sheets, Dec 30): the F-42 Raven gunship (the back view's boosters on the big engines) and the four-legged tank walker
+	"raven": ["res://assets/ships/player/raven.glb", Data.RAVEN_LEN, 0.0],
 	# v11.63: the lane freighters (nose -Z, built at their real length)
 	"cargo_elyza_t1": ["res://assets/ships/cargo/HL_Cargo_Elyza_T1_v1.glb", Data.FREIGHTER_LEN[0], 0.0],
 	"cargo_elyza_t2": ["res://assets/ships/cargo/HL_Cargo_Elyza_T2_v1.glb", Data.FREIGHTER_LEN[1], 0.0],
@@ -443,6 +445,7 @@ static func fleet_pack_of_file(path: String) -> String:
 static func pack_of(key: String) -> String:
 	if key.begins_with("mf_"): return key
 	if key.begins_with("mech_"): return "mechs"
+	if key in ["raven"]: return key   # v13.661: a pack of its own
 	if key in ["ranger", "lancer", "hauler"]: return key   # v10.2: the player ships that come in their own pack
 	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/fleet/"): return fleet_pack_of_file(str(GLB[key][0]))   # v11.32; v13.535: per faction
 	if GLB.has(key) and str(GLB[key][0]).begins_with("res://assets/ships/fighters/"): return "faction_fighters"   # v11.68

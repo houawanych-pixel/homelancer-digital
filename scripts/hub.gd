@@ -934,6 +934,7 @@ func show_screen(s: String) -> void:
 			Packs.request("lancer")
 			Packs.request("ranger")
 			Packs.request("hauler")
+			Packs.request("raven")   # v13.661
 			_ships_page()
 		"mechs":   # v1.9i: the frames you own come in first (their parts make your mech)
 			for fid in GS.owned_mechs:

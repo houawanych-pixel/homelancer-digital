@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.660"
+const VERSION := "v13.661"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -2186,6 +2186,8 @@ const SHIPS := {
 		"turn": 1.55, "guns": 3, "missiles": MISSILE_LOAD, "heavy": HEAVY_LOAD, "mines": MINE_LOAD, "model": "ranger", "desc": "Faster frame, thicker plating. A long cannon on top and one on each wing."},
 	"hauler": {"name": "Hauler", "class": "Armed cargo ship", "price": 2500, "hull": 320, "shield": 110, "speed": 38.0,
 		"turn": 1.0, "guns": 2, "missiles": MISSILE_LOAD, "heavy": HEAVY_LOAD, "mines": MINE_LOAD + 10, "model": "hauler", "desc": "A cargo ship you can own. The toughest hull on sale, a big rack, and slow."},
+	"raven": {"name": "F-42 Raven", "class": "Attack gunship", "price": 14000, "hull": 600, "shield": 330, "speed": 47.0,   # v13.661 (owner's Tripo ship; belongs to no faction). First-pass numbers
+		"turn": 1.2, "guns": 4, "missiles": MISSILE_LOAD, "heavy": HEAVY_LOAD + 2, "mines": MINE_LOAD + 6, "model": "raven", "desc": "Belongs to no faction. Two gatling guns by the nose and two big turbine engines on top. The toughest gunship you can buy."},
 	"lancer": {"name": "Lancer", "class": "Heavy fighter", "price": 4000, "hull": 240, "shield": 140, "speed": 42.0,
 		"turn": 1.25, "guns": 4, "missiles": MISSILE_LOAD, "heavy": HEAVY_LOAD, "mines": MINE_LOAD + 6, "model": "lancer", "desc": "Four cannons: two on the wings, two beside the nose. Heavy shield. Slow to turn."},
 	"elyza": {"name": "Elyza Fighter", "class": "Folding-wing fighter", "price": 3500, "hull": 190, "shield": 130, "speed": 50.0,   # v1.5p
@@ -2240,9 +2242,11 @@ const SHIPS := {
 		"turn": 1.3, "guns": 4, "missiles": MISSILE_LOAD, "heavy": HEAVY_LOAD + 2, "mines": MINE_LOAD + 6, "model": "liberator_fighter_l3", "faction": "Liberator", "desc": "Liberator Level 3 heavy fighter, from the owner's fighter sheet. The biggest of the line."},
 }
 # v1.3c: all three are the owner's models with weapons mounted (tools/shipkit/make_fleet3.py). Guns = cannons you can see.
+const RAVEN_LEN := 17.0         # v13.661: m, gun tips to tail
+const SHIP_NOZZLES := {"raven": [3.46, 0.78, 4.5, 1.25]}   # v13.661: a ship with two big engines: where they are (m from its middle: side, up, back) and how wide
 const FLEET_FIGHTERS_FOR_SALE := ["elyza_starfighter", "unity_starfighter", "solarion_starfighter", "imperium_starfighter", "covenant_starfighter", "orion_starfighter", "savagers_starfighter", "liberator_starfighter"]   # v11.32
 const FLEET_FIGHTERS_L2L3 := ["elyza_fighter_l2", "elyza_fighter_l3", "unity_fighter_l2", "unity_fighter_l3", "solarion_fighter_l2", "solarion_fighter_l3", "imperium_fighter_l2", "imperium_fighter_l3", "covenant_fighter_l2", "covenant_fighter_l3", "orion_fighter_l2", "orion_fighter_l3", "savagers_fighter_l2", "savagers_fighter_l3", "liberator_fighter_l2", "liberator_fighter_l3"]   # v11.68 (owner's fighter sheet: Level 1 is not made yet)
-const SHIP_ORDER := ["cadet", "ranger", "hauler", "elyza", "lancer", "elyza_starfighter", "unity_starfighter", "solarion_starfighter", "imperium_starfighter", "covenant_starfighter", "orion_starfighter", "savagers_starfighter", "liberator_starfighter", "elyza_fighter_l2", "elyza_fighter_l3", "unity_fighter_l2", "unity_fighter_l3", "solarion_fighter_l2", "solarion_fighter_l3", "imperium_fighter_l2", "imperium_fighter_l3", "covenant_fighter_l2", "covenant_fighter_l3", "orion_fighter_l2", "orion_fighter_l3", "savagers_fighter_l2", "savagers_fighter_l3", "liberator_fighter_l2", "liberator_fighter_l3"]   # (v11.32: + FLEET_FIGHTERS_FOR_SALE)   # v11.8 (owner): the two freighters are gone (bad designs; the new heavy freighter replaces them)
+const SHIP_ORDER := ["cadet", "ranger", "hauler", "elyza", "lancer", "raven", "elyza_starfighter", "unity_starfighter", "solarion_starfighter", "imperium_starfighter", "covenant_starfighter", "orion_starfighter", "savagers_starfighter", "liberator_starfighter", "elyza_fighter_l2", "elyza_fighter_l3", "unity_fighter_l2", "unity_fighter_l3", "solarion_fighter_l2", "solarion_fighter_l3", "imperium_fighter_l2", "imperium_fighter_l3", "covenant_fighter_l2", "covenant_fighter_l3", "orion_fighter_l2", "orion_fighter_l3", "savagers_fighter_l2", "savagers_fighter_l3", "liberator_fighter_l2", "liberator_fighter_l3"]   # (v11.32: + FLEET_FIGHTERS_FOR_SALE)   # v11.8 (owner): the two freighters are gone (bad designs; the new heavy freighter replaces them)
 # v9.8 (owner): the remodelled Cadet's Harrier-style side engines (Nacelle_L / Nacelle_R in the model)
 const NACELLE_MIN_SPEED := 4.0     # m/s: below this the engines rest pointing back
 const NACELLE_TURN_DEG_S := 220.0  # how fast they swing (degrees per second)
@@ -2284,7 +2288,7 @@ const WEAPONS := {
 # second front gun (5 core), 2 wing slots a side, 4 modules. Level 3 Capital Variant: a third (belly) gun (6 core),
 # 3 wing slots a side, 6 modules. Wing slot ids: 0/1 left inner/tip, 2/3 right inner/tip, 4/5 left/right middle.
 # Core ids: -1 front gun, -5 second front gun, -6 belly gun, -2 light bay, -3 super bay, -4 mine bay.
-const SHIP_LEVEL := {"cadet": 1, "hauler": 1, "ranger": 2, "elyza": 2, "lancer": 2, "elyza_fighter_l2": 2, "elyza_fighter_l3": 3, "unity_fighter_l2": 2, "unity_fighter_l3": 3, "solarion_fighter_l2": 2, "solarion_fighter_l3": 3, "imperium_fighter_l2": 2, "imperium_fighter_l3": 3, "covenant_fighter_l2": 2, "covenant_fighter_l3": 3, "orion_fighter_l2": 2, "orion_fighter_l3": 3, "savagers_fighter_l2": 2, "savagers_fighter_l3": 3, "liberator_fighter_l2": 2, "liberator_fighter_l3": 3}   # (level 3: the new heavy freighter, when it comes in)
+const SHIP_LEVEL := {"raven": 3, "cadet": 1, "hauler": 1, "ranger": 2, "elyza": 2, "lancer": 2, "elyza_fighter_l2": 2, "elyza_fighter_l3": 3, "unity_fighter_l2": 2, "unity_fighter_l3": 3, "solarion_fighter_l2": 2, "solarion_fighter_l3": 3, "imperium_fighter_l2": 2, "imperium_fighter_l3": 3, "covenant_fighter_l2": 2, "covenant_fighter_l3": 3, "orion_fighter_l2": 2, "orion_fighter_l3": 3, "savagers_fighter_l2": 2, "savagers_fighter_l3": 3, "liberator_fighter_l2": 2, "liberator_fighter_l3": 3}   # (level 3: the new heavy freighter, when it comes in)
 const LEVELS := {
 	1: {"name": "Core Interceptor", "art": "res://assets/ui/ship_lv1.png", "icon": "res://assets/ui/ship_lv1.png", "mech_name": "Scout Frame", "mech_art": "res://assets/ui/mech_cut1.png", "mech_icon": "res://assets/ui/mech_lv1.png", "mech_uv": {-1: Vector2(0.503, 0.308), -2: Vector2(0.410, 0.395), -3: Vector2(0.598, 0.395), -4: Vector2(0.503, 0.479), 0: Vector2(0.134, 0.466), 2: Vector2(0.874, 0.466)}, "guns": [-1], "wings": [0, 2], "modules": 2,
 		"uv": {-1: Vector2(0.488, 0.362), -2: Vector2(0.371, 0.521), -3: Vector2(0.605, 0.521), -4: Vector2(0.488, 0.67), 0: Vector2(0.163, 0.815), 2: Vector2(0.81, 0.815)}},

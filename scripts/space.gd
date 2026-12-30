@@ -10298,6 +10298,22 @@ func _booster_flame(dt: float) -> void:
 		var w: float = clampf(minf(bb.size.x, bb.size.y) * 0.22, 0.4, 4.0)
 		_booster_fx.position = Vector3(bb.get_center().x, bb.get_center().y, bb.end.z - w * 0.15)
 		_booster_fx.set_meta("w", w)
+		# v13.661 (owner: "fix the boost in the back"): a ship with two big engines burns from both, not from its middle
+		var nz: Array = Data.SHIP_NOZZLES.get(str(model.name).trim_prefix("Model_") if is_instance_valid(model) else "", [])
+		if not nz.is_empty():
+			_booster_fx.position = Vector3(0, nz[1], nz[2])
+			_booster_fx.set_meta("w", float(nz[3]))
+		for nm in ["plume_flame", "core_flame", "ball_glow"]:
+			var one: MeshInstance3D = _booster_fx.get_node(nm)
+			one.position.x = float(nz[0]) if not nz.is_empty() else 0.0
+			var two: MeshInstance3D = _booster_fx.get_node_or_null(nm + "2")
+			if two == null and not nz.is_empty():
+				two = one.duplicate()   # (same mesh and material: it flickers with the first)
+				two.name = nm + "2"
+				_booster_fx.add_child(two)
+			if two != null:
+				two.visible = not nz.is_empty()
+				two.position.x = -one.position.x
 	var wd: float = _booster_fx.get_meta("w", 1.5)
 	var t := Time.get_ticks_msec() * 0.001
 	var fl := 1.0 + 0.12 * sin(t * 37.0) + 0.07 * sin(t * 83.0 + 1.3)
@@ -10307,6 +10323,9 @@ func _booster_flame(dt: float) -> void:
 	plume.scale = Vector3(wd * (0.55 + 0.25 * cur), wd * (0.55 + 0.25 * cur), wd * (1.4 + 3.2 * cur) * fl)
 	core.scale = Vector3(wd * 0.3, wd * 0.3, wd * (0.9 + 2.2 * cur) * fl)
 	ball.scale = Vector3.ONE * wd * (0.32 + 0.12 * cur) * (0.95 + 0.1 * sin(t * 53.0))
+	for n in [plume, core, ball]:
+		var twin := _booster_fx.get_node_or_null(str(n.name) + "2") as Node3D
+		if twin != null: twin.scale = n.scale
 	for n in [plume, core, ball]:
 		var m: StandardMaterial3D = (n as MeshInstance3D).material_override
 		var c: Color = m.get_meta("base")
