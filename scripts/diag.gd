@@ -9,7 +9,21 @@ extends RefCounted
 static var msgs: Array = []     # the last messages the game showed
 static func note(t: String) -> void:
 	msgs.append("%s %s" % [Time.get_time_string_from_system(), t])
-	while msgs.size() > 8: msgs.pop_front()
+	while msgs.size() > 14: msgs.pop_front()
+
+## v13.663 (owner, after a job: the ship blew up, the mission was done, and Aurora had nothing to say about it): how the last
+## jobs ended, kept after you are out of the ship, so a problem told afterwards still says what came before it.
+static var jobs: Array = []
+static func job(t: String) -> void:
+	jobs.append("%s %s" % [Time.get_time_string_from_system(), t])
+	while jobs.size() > 6: jobs.pop_front()
+
+static func _job_line(d: Dictionary) -> String:
+	if d.is_empty(): return "none"
+	var out: Array = []
+	for k in ["title", "kind", "id", "ship", "name", "site", "sys", "level", "pay", "stage", "left", "deliver", "boarded"]:
+		if d.has(k): out.append("%s %s" % [k, str(d[k]).left(60)])
+	return ", ".join(out)
 
 ## How bright the 3D picture on screen is right now (0 = black, 1 = white), and how flat (0 = one colour).
 static func screen(vp: Viewport) -> Array:
@@ -69,6 +83,9 @@ static func report(main: Node) -> String:
 					if n.is_visible_in_tree(): own_vis += 1
 			L.append("room pieces: %d switched on, %d really showing, %d hidden by deck, of %d   this room's own pieces showing %d of %d   rooms in range %d   camera's room in range %s" % [vis, tree, hid_deck, sp._stream_nodes.size(), own_vis, own, sp.stream_rooms, sp._stream_near.has(croom) if croom != "" else false])
 			L.append("guards live on this floor %d (awake %d)   waiting on other floors %d   faction %s" % [sp.enemies.size(), sp.guards_awake, sp._parked.size(), str(sp.board.get("faction", "?"))])
+	L.append("mission now: %s" % _job_line(GS.mission))
+	L.append("boarding job now: %s" % _job_line(main.board_job() if main.has_method("board_job") else {}))
+	L.append("how the last jobs ended: " + (" | ".join(jobs) if not jobs.is_empty() else "none this session"))
 	var ri := func(k: int) -> int: return int(RenderingServer.get_rendering_info(k))
 	L.append("graphics: %d objects, %d triangles, %d draw calls in the last frame; video memory %d MB (textures %d MB)   renderer %s / %s" % [
 		ri.call(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

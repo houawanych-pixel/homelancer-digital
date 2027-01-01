@@ -140,6 +140,7 @@ func _log(line: String) -> void:
 func flash_message(txt: String) -> void:
 	msg = txt
 	msg_t = 4.0
+	Diag.note(txt)   # v13.663: everything the pilot was told, for the problem report
 	_log(txt)
 
 func hurt() -> void:
@@ -734,7 +735,7 @@ func _layout() -> void:
 		var key: String = ["missile1", "missile2", "mine"][k] if k < 3 else ""   # v11.29 (owner): a slot keeps its spot whatever is fitted (the NUKE takes MISSILE 2's)
 		if key != "": buttons["slot_%d" % k] = dg[key]
 	# v7.8 (owner): TRACTOR and FULL SCREEN sit down with the other buttons: on top of each block, by the radar
-	for id in ["tractor", "ground", "cloak", "cutter", "sidestep", "spare_l"]: buttons[id] = dg[id]   # v13.74 (owner): NEXT and TARGET off the console; CUTTER top left
+	for id in ["tractor", "ground", "cloak", "cutter", "sidestep", "spare_l", "flash"]: buttons[id] = dg[id]   # v13.74 (owner): NEXT and TARGET off the console; CUTTER top left
 	# (v11.1 (owner): FULL SCREEN left the SPEED readout: one button in the top-left corner on every screen, FsButton)
 	if not weapons_shown():
 		for id in COMBAT_IDS: buttons.erase(id)
@@ -1352,6 +1353,9 @@ static func draw_icon(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 			ci.draw_line(c + Vector2(-s * 0.95, s * 0.45), c + Vector2(-s * 0.45, s * 0.95), col, 3.0, true)
 		"sidestep":   # v12.2: a dash to the side
 			for k in 2: ci.draw_polyline(PackedVector2Array([c + Vector2(-s * 0.2 + k * s * 0.6, -s * 0.7), c + Vector2(s * 0.4 + k * s * 0.6, 0), c + Vector2(-s * 0.2 + k * s * 0.6, s * 0.7)]), col, 3.0, true)
+		"flash":   # v13.663: a lightning bolt with its trail
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.55, -s), c + Vector2(-s * 0.25, s * 0.12), c + Vector2(s * 0.2, s * 0.12), c + Vector2(-s * 0.05, s), c + Vector2(s * 0.95, -s * 0.22), c + Vector2(s * 0.42, -s * 0.22)]), col)
+			for k in 3: ci.draw_line(c + Vector2(-s * (1.1 - k * 0.1), s * (-0.5 + k * 0.5)), c + Vector2(-s * (0.3 + k * 0.1), s * (-0.5 + k * 0.5)), Color(col, 0.75), 2.5, true)
 		"cloak":   # v8.3: an eye, crossed
 			ci.draw_arc(c + Vector2(0, s * 0.9), s * 1.3, -PI * 0.78, -PI * 0.22, 16, col, 2.5, true)
 			ci.draw_arc(c - Vector2(0, s * 0.9), s * 1.3, PI * 0.22, PI * 0.78, 16, col, 2.5, true)
@@ -2487,6 +2491,7 @@ func _draw() -> void:
 	_corner("spare_l", "SHIELD", "shield", Color(0.4, 0.8, 1.0), space.laser_shield or space.ram_shield, "", 0.0, (space.on_foot or space.escape_pilot) and GS.form != "mech")   # v12.15 (owner): the mech's laser shield; v13.75: the ship's ram shield
 	_sword_locks()
 	_corner("cutter", "CUTTER", "cutter", Color(1.0, 0.6, 0.2), space.cut_a != Vector3.INF, "" if GS.has_cutter else "-")   # v13.74 (owner): ship, mech and pilot
+	_corner("flash", "FLASH SKIP", "flash", Color(0.5, 0.9, 1.0), space.flash_t > 0.0, "", clampf(space.flash_cd / Data.FLASH_CD, 0.0, 1.0))   # v13.663
 	_corner("sidestep", "SWORD", "sword", Color(0.55, 0.9, 1.0), space.sword_kind != "" or not space.boomers.is_empty(), str(space.sword_locks.size()) if not space.sword_locks.is_empty() else "")   # v12.15 (owner): the sword; v12.55: in the ship too (burst / evade / throw)
 	pass   # (v8.3: FULL SCREEN is the SPEED readout)
 	_corner("stop", "STOP", "stop", RED, space.braking or space.holding, "", 0.0, false, "STOPPED" if space.holding else "FULL STOP")
@@ -2779,7 +2784,7 @@ func dash_geo() -> Dictionary:
 		# that's not anything yet"): left outside NEXT over a spare; SUPER moved to the right outside over SIDESTEP;
 		# TARGET (the hostile in front) takes SUPER's old place
 		"cutter": lb.call(0, by1), "spare_l": lb.call(4, by2),   # v13.74 (owner): CUTTER where NEXT was; TARGET's spot is free; v13.75 (owner): SHIELD and JUMP/THRUST swapped
-		"tractor": lb.call(1, by1),
+		"tractor": lb.call(1, by1), "flash": lb.call(1, by2),   # v13.663: FLASH SKIP in the empty slot
 		"fire": lb.call(2, by1), "form": lb.call(3, by1), "shield": lb.call(4, by1),
 		"missile1": lb.call(2, by2), "kill": lb.call(3, by2), "thrust": lb.call(0, by2),
 		"repair": rb.call(0, by1), "cloak": rb.call(1, by1), "mine": rb.call(2, by1), "view": rb.call(3, by1),   # v8.3 (owner): CLOAK, COCKPIT

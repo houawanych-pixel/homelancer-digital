@@ -39,6 +39,9 @@ func _ready() -> void:
 	ui.add_child(hud)
 	hub = HubScript.new()
 	ui.add_child(hub)
+	ui_glow = UiGlow.new()   # v13.663: Aurora makes a button glow
+	ui_glow.main = self
+	add_child(ui_glow)
 	navmap = MapScript.new()
 	ui.add_child(navmap)
 	galaxymap = GalaxyMapScript.new()
@@ -367,7 +370,6 @@ func _connect_space() -> void:
 	space.player_destroyed.connect(_on_destroyed)
 	space.collided.connect(_on_collided)
 	space.message.connect(func(t): hud.flash_message(t))
-	space.message.connect(func(t): Diag.note(str(t)))   # v13.583: the problem report quotes the last few
 	space.system_used.connect(func(sid, txt): hud.flash_message(txt); hud.pulse(sid))
 	space.hail.connect(_on_hail)
 	space.enemy_hail.connect(_on_enemy_hail)
@@ -1038,6 +1040,7 @@ func _on_hud(id: String) -> void:
 			space.cycle_target()
 			hud.target_menu = false
 		"dash_tgt": _on_hud("tgt_front")
+		"flash": space.flash_skip(hud.move_vec)   # v13.663
 		"sidestep": pass   # v12.55: the SWORD button in every form (space._update_sword acts on let-go)
 		"spare_l":   # v12.15 (owner): the mech's laser shield; v13.75 (owner): the ship's swirling RAM SHIELD
 			if GS.form != "mech" and not space.on_foot and not space.escape_pilot:
@@ -1465,6 +1468,7 @@ func _on_typed(txt: String) -> void:
 		space.fleet_waypoint()
 		say_as(who, "[normal]" + space.aurora_directions())
 		return
+	if who == "assistant": ui_glow.point(ui_glow.named(txt))   # v13.663: you asked about a button: it glows
 	var ctx := {"system": GS.system_id, "hostiles": space.hostiles_near(900.0), "hull": GS.hull / GS.max_hull(), "kills": GS.kills,
 		"credits": GS.credits, "on_planet": space.surface_mode}
 	await get_tree().create_timer(0.9).timeout   # a beat before they answer
@@ -1492,12 +1496,20 @@ func _aurora_page(dt: float) -> void:
 		_aur_quiet = quiet
 		AudioServer.set_bus_mute(0, quiet == 2)
 		AudioServer.set_bus_volume_db(0, Data.AURORA_TALK_DUCK_DB if quiet == 1 else 0.0)
+	var gl = JavaScriptBridge.eval("(()=>{const g=window.__hlGlow||'';window.__hlGlow='';return g})()", true)   # v13.663: she points at a button
+	if gl is String and gl != "": ui_glow.point(gl)
 	_aur_n += 1
 	if _aur_n % 4 != 0: return   # (her picture of the game: once a second)
-	var d := {"version": Data.VERSION, "screen": state, "facts": Data.GAME_GUIDE, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}
+	var d := {"version": Data.VERSION, "screen": state, "facts": Data.GAME_GUIDE + aurora_buttons(), "buttons": ui_glow.names() if int(JavaScriptBridge.eval("window.__hlAurOpen|0", true)) == 1 else {}, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}
 	_aur_report = str(d["report"])
 	JavaScriptBridge.eval("window.__hlAurora = %s;" % JSON.stringify(d), true)
 var _aur_n := 0
+## v13.663: what each button of the flight console does, a line each (she looks up the ones a question is about)
+var ui_glow: UiGlow
+func aurora_buttons() -> String:
+	var out := ""
+	for k in Data.UI_TIPS: out += "\n%s button. %s %s" % [str(Data.UI_TIPS[k][0]), str(Data.UI_TIPS[k][0]), str(Data.UI_TIPS[k][1])]
+	return out
 var _aur_report := ""
 
 ## where you are and what is next, as one paragraph she can read
@@ -2411,6 +2423,7 @@ func _on_destroyed() -> void:
 		navmap.visible = false
 		state = "flight"
 	if state != "flight": return
+	Diag.job("pilot destroyed %s (phase %s)" % [("aboard " + str(board_from.get("name", "?"))) if not board_from.is_empty() else "in the open", str(space.board.get("phase", "-")) if is_instance_valid(space) and space.boarding else "-"])
 	if bool(board_from.get("escape", false)):   # v12.46 (owner: "if you die, it starts from before the guards find you")
 		state = "boarding"
 		hud.visible = false
@@ -2783,7 +2796,7 @@ func open_hold() -> HoldWindow:
 
 ## v13.516: the HUD buttons that belong to an ability on the abilities screen
 const ABILITY_BUTTON := {"missile": "missiles", "shield": "shield", "repair": "hull_repair", "cutter": "cutter", "tractor": "tractor",
-	"warp": "warp", "kill": "engine_kill", "cloak": "cloak", "form": "transform"}
+	"warp": "warp", "kill": "engine_kill", "cloak": "cloak", "form": "transform", "flash": "flash"}
 func set_paused(on: bool) -> void:
 	hud.pause_menu = on
 	if space != null: space.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
@@ -3116,6 +3129,7 @@ func leave_boarding(won: bool) -> void:
 	# v11.70 (owner): out of the launch bay you fly, the battleship blows up behind you, and 20 of its fighters are
 	# waiting. Command congratulates you; clear every one of them and you are paid.
 	if state != "flight" or board_from.is_empty(): return
+	if not board_from.has("fleet_deck"): Diag.job("left %s, %s" % [str(board_from.get("name", "?")), "DONE" if won else "not done"])
 	if board_from.has("fleet_deck"):
 		_leave_fleet_ship(won)
 		return
@@ -3354,6 +3368,7 @@ func board_fleet_ship(id: String, kind: String, job := {}) -> void:
 
 var film_runs := 0   # v13.220 (tests): escape films played
 func _leave_fleet_ship(won: bool) -> void:
+	Diag.job("left %s (%s), job %s" % [str(board_from.get("name", "?")), str(board_from.get("kind", "visit")), "DONE" if won else "not done"])
 	state = "boarding"
 	space.controls = false
 	hud.visible = false

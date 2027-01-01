@@ -1750,6 +1750,8 @@ func asst_ask(t: String) -> void:
 		ed.text = ""
 		evee_come()
 		return
+	var mg = get_tree().current_scene.get("ui_glow")   # v13.663: you asked about a button: it glows
+	if id == "assistant" and mg != null: mg.point(mg.named(t))
 	var ctx := {"system": GS.system_id, "hostiles": 0, "kills": GS.kills, "credits": GS.credits, "station": str(base.get("name", ""))}
 	Brain.ask(id, t, ctx, func(line: String):
 		var clean := line

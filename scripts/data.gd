@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.662"
+const VERSION := "v13.663"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -1989,7 +1989,7 @@ SPACE: each system is a 10 by 10 map of squares A to J and 1 to 10. Trade lanes 
 BOARDING A SHIP: fly into its hangar bay. Doors need key cards: yellow, then orange, then red (stations add purple). Guards and officers carry them: defeat the one holding a card to take it. Each locked door has a scanner box framed in the colour of the card it needs; stand next to it and it shows green for granted or red for denied. Big doors are for the mech; small pilot doors are too low, so press EJECT and go in on foot. Lifts change decks. The line at the top of the screen names the room, the objective and the card still needed. The ship map (MAP) shows rooms seen so far; tap a room to set a waypoint. After the objective, get back to the bay you came in by.
 MECHS: new mech frames are sold only at the mech dealers of certain systems; the dealer page says where each one is sold. An owned mech can be worn anywhere.
 WHICH WAY: aboard a ship or station, if the pilot asks where they are, which way to go, or is lost, read out "directions_right_now" from RIGHT NOW as it is (it comes from the map and the way they are facing). Never guess a direction yourself.
-PROBLEMS: if the pilot says something is broken, stuck or the screen went black, tell them to say "report a problem" to you, or tap REPORT PROBLEM in the top-left corner on board a ship: that writes up what the game is doing so they can copy it and paste it to the builder.
+PROBLEMS: if the pilot says something is broken, stuck or the screen went black, ask them to tell you what went wrong in their own words, starting with "report a problem", or to tap the REPORT button at the bottom of your own window: that writes up what the game is doing so they can copy it and paste it to the builder.
 If you do not know something, say you are not sure rather than guess."""
 const AI_BRAIN_ON := true
 const AI_BRAIN_URL := "https://echo-brain.houawan-ych.workers.dev"
@@ -2334,7 +2334,7 @@ const ABILITIES := {
 	"boost": {"name": "Boost", "group": "MOVEMENT", "from": "Normal gear"},
 	"engine_kill": {"name": "Engine Kill", "group": "MOVEMENT", "from": "Normal gear"},
 	"run": {"name": "Run", "group": "MOVEMENT", "from": "Orion"},
-	"flash": {"name": "Flash", "group": "MOVEMENT", "from": "Phenom: beat the Phenom story arc"},
+	"flash": {"name": "Flash Skip", "group": "MOVEMENT", "from": "Phenom: beat the Phenom story arc"},
 	"star_jump": {"name": "Star Jump", "group": "MOVEMENT", "from": "Elyza: needs the Heat Shield and star crystals"},
 	"gun": {"name": "Basic Gun", "group": "WEAPONS", "from": "You start with it", "start": true},
 	"missiles": {"name": "Missiles", "group": "WEAPONS", "from": "Normal gear"},
@@ -3098,6 +3098,40 @@ const SUPER_CYCLE_HZ := 1.6    # how fast the colours run through the beam
 const SUPER_WAVE_R := 120.0    # how far the shock rings burst out
 const SIDESTEP_SPEED := 160.0   # v12.2: m/s added sideways by SIDESTEP
 const SIDESTEP_CD := 1.2
+# v13.663 (owner: "I have a missing slot there, that's supposed to be the flash skip"; Bible: "a quick lightning dash forward or
+# to the side ... goes in the empty slot on the move bar"): FLASH SKIP, the button under TRACTOR.
+const FLASH_TIME := 0.16
+const FLASH_CD := 0.8
+const FLASH_SPEED := 260.0         # m/s on your feet or in the mech (about 40 m; inside a ship too)
+const FLASH_SPEED_SHIP := 1100.0   # m/s flying the ship (about 175 m)
+const UI_GLOW_S := 9.0             # s a button glows when Aurora points at it
+# the flight console's buttons: id -> [the name on it, what it does]. Aurora reads these and can make each one glow.
+const UI_TIPS := {
+	"fire": ["FIRE", "turns your guns on; tap again to turn them off."],
+	"slot_0": ["MISSILE 1", "fires the weapon in slot 1, your light missiles unless you swapped it in the START menu."],
+	"slot_1": ["MISSILE 2", "fires the weapon in slot 2, super missiles unless you swapped it in the START menu."],
+	"slot_2": ["MINE", "drops the weapon in slot 3, a mine unless you swapped it in the START menu."],
+	"thrust": ["THRUST", "hold it for a burst of speed. In the mech it is BOOST, and on the ground it is JUMP; push the stick as well to dash."],
+	"flash": ["FLASH SKIP", "a quick lightning dash the way the left stick leans, forward if you leave it alone."],
+	"tractor": ["TRACTOR", "pulls in loot, pods and hostages."],
+	"cutter": ["CUTTER", "cuts through orange wreckage: set one point, then a second across it."],
+	"form": ["TRANSFORM", "changes between ship and mech."],
+	"shield": ["SHIELD REPAIR", "uses a charge to refill your shield."],
+	"repair": ["HULL REPAIR", "uses a repair kit to mend your hull."],
+	"spare_l": ["SHIELD", "holds up a shield: shots from in front stop on it, and in the ship you can ram fighters with it."],
+	"kill": ["ENGINE KILL", "cuts the engine so you drift and can turn freely."],
+	"stop": ["STOP", "brings you to a full stop."],
+	"warp": ["WARP", "starts the warp drive in the ship. In the mech this button is RUN."],
+	"cloak": ["CLOAK", "hides you, but your weapons and warp go offline."],
+	"view": ["COCKPIT", "switches between the cockpit and the view from behind."],
+	"ground": ["GROUND", "lands you and turns walking on or off."],
+	"sidestep": ["SWORD", "swings your sword; hold it to lock on."],
+	"special": ["SUPER", "your special move. It fills as you fight and is locked inside a ship."],
+	"goto": ["GO TO", "flies you to your waypoint."],
+	"radar": ["MAP", "the radar in the middle; tap it to open the map."],
+	"log": ["COMMS", "opens your contacts so you can call someone."],
+	"start": ["START", "pauses the game: weapon slots and abilities."],
+}
 # v12.15 (owner): the mech's LASER SHIELD (the spare button) and SWORD (SIDESTEP in the mech)
 const LSHIELD_COLOR := Color(1.0, 0.78, 0.25, 0.55)   # v13.143 (owner): gold plates (was a blue glow)
 const LSHIELD_SIZE := Vector2(6.4, 8.0)               # m wide, tall (v13.143: a little smaller)

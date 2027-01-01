@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.662">
-<title>Homelancer Digital v13.662</title>
+<meta name="hl-version" content="v13.663">
+<title>Homelancer Digital v13.663</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -120,21 +120,26 @@ window.hlShowReport = function (t) {
      to sync up with the real Homelancer data of the digital game ... a little floating icon ... on top of everything ... it
      doesn't pause the game"): the shared Aurora guide (web/aurora, from the Hova Matrix site), as she is. -->
 <script>window.AURORA_QUIET = /^\s*((USER )?(ERROR|WARNING)|at:|OpenGL|\[)/;</script>
-<script src="aurora/aurora.js?v=1.6" onerror="window.__noAurora = true"></script>
+<script src="aurora/aurora.js?v=1.7" onerror="window.__noAurora = true"></script>
 <style>
 /* v13.608 (owner, after trying her: "that's very big, how am I supposed to play with that ... she should just be small like a
    tablet screen, it should just be her ... I don't really need the text boxes if I can push her to speak"): a small window
    with only her in it. Tap her to talk. The game stays in view and keeps running. */
-#aur{position:fixed;inset:16% 8px auto auto;width:min(21vw,180px);height:min(52vh,216px);margin:0;border:1.5px solid #9fdcff;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#15406fe6,#070c17e6 70%);z-index:31;overflow:hidden}
+#aur{position:fixed;inset:16% 8px auto auto;width:min(15vw,124px);height:min(46vh,172px);margin:0;border:1.5px solid #9fdcff;border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#15406fe6,#070c17e6 70%);z-index:31;overflow:hidden}
 #aur[open]{display:block}
-#aur #aufig{position:absolute;inset:0;height:100%}
+/* v13.663 (owner: "make her smaller too, her display screen is kind of big"; "there should be a button that says I want to report
+   a problem") */
+#aur #aufig{position:absolute;inset:0 0 34px 0;height:auto}
+#hlrep{position:absolute;left:4px;right:4px;bottom:4px;height:28px;z-index:3;padding:0;border-radius:8px;border:1px solid #ffb37a;background:#3a1a0c;color:#ffe2cf;font:700 11px HL,system-ui,sans-serif}
+#hlrep.hl-glow{box-shadow:0 0 6px 3px #ffdc26,0 0 16px 7px #ffdc2699;border-color:#ffdc26}
+#aur.hl-type #hlrep{display:none}
 #aur #auc,#aur #auv{display:none}
 #aur.hl-type #auc{display:block;position:absolute;left:0;right:0;bottom:0}#aur.hl-type #aul,#aur.hl-type #auq{display:none}
 #aur.hl-type #auf input{min-width:0;width:60%;font-size:13px}
 #aur #autop{position:absolute;top:2px;right:2px;z-index:2;padding:0}
-#aur #aux,#aur #hlkey{min-height:30px;padding:0 9px;font-size:12.5px}
+#aur #aux,#aur #hlkey{min-height:26px;padding:0 7px;font-size:11px}
 #aur #autop{left:2px;display:flex;justify-content:space-between}
-#aur #aumic{font-size:12px}
+#aur #aumic{font-size:10.5px}
 #aurb.hl-off,.aurt.hl-off{display:none!important}
 </style>
 <script>window.__engineScriptFailed = false;</script>
@@ -223,19 +228,24 @@ window.hlShowReport = function (t) {
     const A = () => window.__hlAurora || {};
     window.SOUND = window.SOUND || {};
     window.SOUND.duck = on => { window.__hlTalk = !!on; };   // she talks: the game goes down, and she is heard over it
+    const PL = {}, rep = document.createElement('button');   // v13.663: the buttons she can light up, and REPORT under her picture
     window.AURORA.start({ id: 'homelancer-digital', game: 'Homelancer', version: (A().version || '?'), test: true, spot: [1, .34],
       hello: 'Hi, I’m Aurora. Ask me anything, or tell me where you’re stuck.',
       persona: 'You are Aurora, the pilot’s companion in the video game Homelancer (the digital game, not the board game). You ride along on every flight and every boarding. Answer in one or two short spoken sentences.',
       facts: () => String(A().facts || 'Homelancer is a space game: fly, trade, fight, board ships.'),
       state: () => String(A().state || 'The game is loading.'),
-      coach: () => null, extra: () => [String(A().report || '')], ask: ['What do I do next?', 'I’m stuck'] });
+      coach: () => null, extra: () => [String(A().report || '')], showReport: (t) => window.hlShowReport(t),
+      places: PL, point: true, show: (k) => { if (k === 'report_problem') { rep.classList.add('hl-glow'); setTimeout(() => rep.classList.remove('hl-glow'), 9000); } else window.__hlGlow = k; }, ask: ['What do I do next?', 'I’m stuck'] });
     const d = document.getElementById('aur');
     if (d) d.showModal = function () { this.show(); };   // beside the game, not over it: you keep playing
     if (d && !(window.SpeechRecognition || window.webkitSpeechRecognition)) d.classList.add('hl-type');
     const top = document.getElementById('autop');   // (owner: "unless you want to type to her"): a small switch for the typing line
     if (top && d) { const k = document.createElement('button'); k.className = 'b'; k.id = 'hlkey'; k.textContent = 'Type'; k.setAttribute('aria-label', 'Type to Aurora'); k.onclick = () => d.classList.toggle('hl-type'); top.prepend(k); }   // (a browser that cannot listen keeps one line to type in)
+    rep.type = 'button'; rep.id = 'hlrep'; rep.textContent = 'Report a problem'; rep.onclick = () => window.AURORA.ui.trouble(); if (d) d.append(rep);
     setInterval(() => {   // she listens: the game is silent, so the phone's mic hears only you
       const live = !!document.querySelector('#aur[open].live, #aur[open] .live');
+      window.__hlAurOpen = d && d.open ? 1 : 0;
+      const now = Object.assign({ report_problem: 'REPORT A PROBLEM' }, A().buttons); for (const k in PL) if (!(k in now)) delete PL[k]; Object.assign(PL, now);
       window.__hlQuiet = live ? 2 : (window.__hlTalk ? 1 : 0);
       // v13.608 (owner: "I can't have her on the intro like that"): no Aurora on the title screen
       const off = (A().screen || 'title') === 'title';
@@ -247,7 +257,7 @@ window.hlShowReport = function (t) {
   // v13.659 (owner, on his phone: the core download stopped with "network error" at 26%, 45% and 29%, and each Reload
   // began again from nothing): the game core comes down in parts. A part that fails is asked for again, by itself, and
   // the parts already here are kept (also across a Reload), so a dropped connection costs one part, not the lot.
-  const HL_BUILD = 'v13.662';
+  const HL_BUILD = 'v13.663';
   const EXE = GODOT_CONFIG.executable, PACK = GODOT_CONFIG.mainPack || (EXE + '.pck');
   const packSize = (GODOT_CONFIG.fileSizes || {})[PACK] || 0, wasmSize = (GODOT_CONFIG.fileSizes || {})[EXE + '.wasm'] || 0;
   const PART = Math.max(65536, parseInt(new URLSearchParams(location.search).get('part') || '0', 10) || 4 * 1024 * 1024);

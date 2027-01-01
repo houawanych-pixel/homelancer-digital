@@ -4879,12 +4879,23 @@ func _board_aware(e: Dictionary, dist: float) -> bool:
 ## marked, not locked on to, not on the radar, and nothing you fire hurts him: one floor is live.
 func other_floor(e: Dictionary) -> bool:
 	if not boarding or not Boarding.STACKED or not is_instance_valid(player) or not is_instance_valid(e.get("node")): return false
-	if e.get("board_core", false): return false
+	if e.get("board_core", false) and not board.has("fleet"): return false
 	return absf(Boarding.deck_y((e["node"] as Node3D).global_position) - Boarding.deck_y(player.global_position)) > 1.0
+
+## v13.663 (owner: "I died on the mission, went back to redo it, got into the ship, and then it was going to blow up"): the
+## GENERATOR was the one thing aboard you could lock on to, and hit, through every wall: it was the first target the moment you
+## came aboard, and two super missiles fired at the guards in the landing bay blew it and started the clock. On a ship with
+## rooms you must be in its room, or see it, to lock on to it or hurt it.
+func core_reach(e: Dictionary) -> bool:
+	if not board.has("fleet"): return true
+	if other_floor(e) or not is_instance_valid(e.get("node")): return false
+	var n := e["node"] as Node3D
+	var mine := Boarding.room_at(player.global_position)
+	return (mine != "" and ShipMap3D.room_base(mine) == ShipMap3D.room_base(Boarding.room_at(n.global_position))) or board_los(n)
 
 func board_known(e: Dictionary) -> bool:
 	if not boarding: return true
-	if e.get("board_core", false): return true
+	if e.get("board_core", false): return core_reach(e)   # v13.663
 	if other_floor(e): return false   # v13.655 (owner, play-testing: "if there's enemies on other floors, I shouldn't be able to interact with them yet. Or I shouldn't even be able to see them yet")
 	if e.get("alerted", false): return is_instance_valid(e["node"]) and board_los(e["node"])   # v13.169 (owner: "no targets behind the wall"): alerted, but only in sight
 	var here := str(board.get("room", ""))
@@ -12514,6 +12525,7 @@ func _enemy_entry(n: Node3D) -> Dictionary:
 var hunters: Hunters   # v13.651: the Coronae and the Cybermorphs of this system (scripts/hunters.gd)
 func _damage_enemy(e: Dictionary, dmg: float, hit := Vector3.INF, sf := -1.0) -> void:
 	if other_floor(e): return   # v13.655: nothing reaches through a deck
+	if boarding and e.get("board_core", false) and not core_reach(e): return   # v13.663: nor the generator through a wall
 	if e.get("corona", false):   # v13.651: all energy: only what destroys shields touches it
 		if is_instance_valid(hunters): hunters.corona_hit(e, dmg, hit, sf)
 		return
@@ -13048,6 +13060,37 @@ func sidestep(lean: float) -> void:
 	sidestep_t = 0.35
 	sidestep_cd = Data.SIDESTEP_CD
 	Sfx.play("whoosh", -8.0, 1.4)
+
+## v13.663 FLASH SKIP (the owner's name; Bible, Phenom's ability): a quick lightning dash the way the move stick leans, forward
+## when it is centred. Ship, mech and on foot. It moves you the same way the sword's dash does, before the walls push you back.
+var flash_t := 0.0
+var flash_cd := 0.0
+var flash_dir := Vector3.ZERO
+var flash_skips := 0   # (tests)
+func flash_skip(stick: Vector2) -> bool:   # stick: the HUD's (down is +y)
+	if not controls or flash_cd > 0.0 or not lane.is_empty() or warp_state == "on" or transform_t > 0.0 or sword_kind != "" or grapple_at != Vector3.INF or driving: return false
+	var sec := dash_sector(Vector2(stick.x, -stick.y))
+	var b := player.global_basis
+	if boarding or ground_mode or on_foot or escape_pilot: b = Basis.from_euler(Vector3(0, yaw, 0))   # (along the floor)
+	flash_dir = (b * Vector3(sec.x, 0, -sec.y)).normalized()
+	flash_t = Data.FLASH_TIME
+	flash_cd = Data.FLASH_CD
+	flash_skips += 1
+	_spark(player.global_position, Color(0.55, 0.9, 1.0), 12.0, 0.25)
+	Sfx.play("warp_go", -8.0, 1.8)
+	return true
+
+func _update_flash(dt: float) -> void:
+	flash_cd = maxf(0.0, flash_cd - dt)
+	if flash_t <= 0.0: return
+	var d := minf(dt, flash_t)
+	flash_t -= d
+	var inside_now: bool = boarding or ground_mode or on_foot or escape_pilot or GS.form == "mech"
+	var step := flash_dir * (Data.FLASH_SPEED if inside_now else Data.FLASH_SPEED_SHIP) * d
+	if inside_now: step = step.limit_length(20.0)   # (a slow frame never throws you through a wall)
+	player.global_position += step
+	_spark(player.global_position - step * 0.5, Color(0.6, 0.92, 1.0), 7.0, 0.3)
+	if flash_t <= 0.0: _spark(player.global_position, Color(0.8, 0.97, 1.0), 10.0, 0.25)
 
 ## v12.15 (owner: "turn that spare button into a shield button for the mech ... a laser shield, blue glow, transparent;
 ## it holds it in front, and every time he shoots the shield moves to his left side; it stops bullets and lasers; only
@@ -14090,6 +14133,7 @@ func _collisions(dt: float) -> void:
 	if boarding: _cap_lights()
 	if pilot_rig != null and is_instance_valid(model): pilot_rig.pose(dt, Vector2(vel.x, vel.z).length(), Data.BOARD_MAX_SPEED)
 	_update_sword(dt)
+	_update_flash(dt)
 	_update_build(dt)
 	sidestep_cd = maxf(0.0, sidestep_cd - dt)
 	if not lane.is_empty() or formation_on(): return   # nothing is solid while the lane carries you (v13.164: or you fly in formation)

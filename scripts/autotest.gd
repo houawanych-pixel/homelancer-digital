@@ -4209,6 +4209,11 @@ func _run() -> void:
 			print("AURORA situation ", sit)
 			_check("v13.592: Aurora is told this very moment (ship, deck, room, objective, next step) and may answer at length", str(sit.get("where", "")).contains("deck") and sit.has("objective_right_now") and sit.has("next_step") and sysm.contains("RIGHT NOW:") and sysm.contains(str(sit["where"])) and sysm.contains("up to %d words" % Data.AURORA_WORDS) and AiBrain.clean("[normal]" + "word ".repeat(200), Data.AURORA_CHARS).length() > 500, str(sit).left(300))
 		if OS.get_environment("HL_REPORT") != "":   # v13.590 (owner: called Aurora on the comms on board, got no copy block)
+			Diag.jobs.clear()
+			main.hud.flash_message("BOARDING MISSION COMPLETE: test")
+			Diag.job("left Test Ship (sabotage), job DONE")
+			var rep663: String = Diag.report(main)
+			_check("v13.663: the report carries the mission, the boarding job, how the last job ended and what the pilot was told", rep663.contains("mission now:") and rep663.contains("boarding job now:") and rep663.contains("left Test Ship (sabotage), job DONE") and rep663.contains("BOARDING MISSION COMPLETE: test"), "")
 			main.call_character("assistant")
 			await _wait(0.6)
 			Diag.msgs.clear()
@@ -6392,6 +6397,93 @@ func _run() -> void:
 		var fo := FileAccess.open(OS.get_environment("HL_SHOT_DIR").path_join("dungeons.json"), FileAccess.WRITE)
 		if fo: fo.store_string(JSON.stringify(out, "  "))
 		_check("tabletop: the facility and battleship interiors written out", (out["facilities"] as Dictionary).size() > 0, str((out["facilities"] as Dictionary).size()))
+		_finish_group()
+		return
+	if _flag("HL_V663"):   # v13.663: FLASH SKIP, the button glow, and dying aboard then going back in
+		main.start_game()
+		await _until(func(): return main.state == "flight", 20.0)
+		await _wait(1.0)
+		var a6 := _sp()
+		main.hud._layout()
+		var g6: Dictionary = main.hud.dash_geo()
+		var alone := true
+		for k in main.hud.buttons: if k != "flash" and (main.hud.buttons[k] as Rect2).grow(-2.0).intersects(g6["flash"]): alone = false
+		_check("v13.663: FLASH SKIP has its own button in the empty slot under TRACTOR", main.hud.buttons.has("flash") and alone and is_equal_approx((g6["flash"] as Rect2).position.x, (g6["tractor"] as Rect2).position.x), str(main.hud.buttons.get("flash")))
+		var p6: Vector3 = a6.player.global_position
+		var right6: Vector3 = a6.player.global_basis.x
+		main.hud.move_vec = Vector2(1, 0)
+		main._on_hud("flash")
+		await _wait(0.1)
+		await _capture("v663_flash")
+		await _wait(0.3)
+		main.hud.move_vec = Vector2.ZERO
+		var side6: float = (a6.player.global_position - p6).dot(right6)
+		_check("v13.663: in the ship it skips to the side the stick leans (%.0f m)" % side6, side6 > 100.0 and a6.flash_skips == 1, "")
+		main._on_hud("flash")
+		_check("v13.663: it has to recharge first", a6.flash_skips == 1, str(a6.flash_cd))
+		var mis6: Array = []
+		for k in Data.UI_TIPS:
+			if not main.ui_glow.point(k): mis6.append(k)
+		_check("v13.663: every console button she knows can glow", mis6.is_empty(), str(mis6))
+		_check("v13.663: a question names its button", main.ui_glow.named("what does the cloak button do") == "cloak" and main.ui_glow.named("where is hull repair?") == "repair" and main.ui_glow.named("who are you") == "", main.ui_glow.named("who are you"))
+		main.ui_glow.point("flash")
+		await _wait(0.4)
+		_check("v13.663: the glow sits on the button", main.ui_glow.shown == main.hud.buttons["flash"], str(main.ui_glow.shown))
+		await _capture("v663_glow")
+		for how in ["guards", "clock"]:   # (shot before the generator; then caught by the blast)
+			for off in BoardingJobs.offers("veranthos", "Unity"):
+				if str(off["kind"]) == "sabotage" and bool(off["ready"]):
+					main.hub.board_job = (off as Dictionary).duplicate(true)
+					break
+			var j6: Dictionary = main.hub.board_job
+			j6["sys"] = main.space.sys_id
+			for go in 2:
+				main.board_fleet_ship(str(j6["id"]), "sabotage", j6)
+				await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding, 200.0)
+				var b6 := _sp()
+				if go == 0 and how == "guards":   # (on the way: FLASH SKIP inside never leaves the ship)
+					var n6 := 0
+					for q in 12:
+						main.hud.move_vec = [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)][q % 4]
+						b6.flash_cd = 0.0
+						if b6.flash_skip(main.hud.move_vec): n6 += 1
+						await _wait(0.3)
+						if Boarding.room_at(b6.player.global_position, 2.0) == "": n6 = -99
+					main.hud.move_vec = Vector2.ZERO
+					_check("v13.663: aboard, FLASH SKIP moves you and the walls hold (%d)" % n6, n6 == 12, "")
+				var lg := ""
+				for q in 10:
+					await _wait(1.0)
+					GS.hull = GS.max_hull()
+					lg += "%s/%.0f " % [str(b6.board.get("phase", "?")), minf(float(b6.board.get("escape", -1.0)), 9999.0)]
+				var clean6: bool = str(b6.board.get("phase", "")) != "escape" and not bool(b6.board["fleet"]["done"]) and b6.enemies.has(b6.board["core"]) and not main.hud._esc_clock.visible
+				print("V663 %s go %d: %s" % [how, go, lg])
+				_check("v13.663: %s, time %d aboard: the generator stands and no clock is running" % [how, go + 1], clean6, lg)
+				await _capture("v663_%s_%d" % [how, go])
+				if go == 0:
+					if how == "clock":
+						b6._destroy_unit(b6.board["core"])
+						await _wait(0.5)
+						b6.board["escape"] = 0.4
+					else:
+						GS.hull = 0.0
+						b6.controls = false
+						b6._die()
+					await _until(func(): return main.state == "hub", 30.0)
+					await _wait(1.0)
+					var rep6 := Diag.report(main)
+					_check("v13.663: back at the station after dying (%s), the job is still yours and the report says how it ended" % how, main.state == "hub" and not main.hub.board_job.is_empty() and rep6.contains("pilot destroyed aboard"), str(main.state))
+					if how == "guards":
+						var nm6: Dictionary = main.ui_glow.names()
+						print("V663 hub buttons ", nm6)
+						_check("v13.663: in the station she can light up the page's buttons too (%d)" % nm6.size(), nm6.size() >= 3 and main.ui_glow.point(str(nm6.keys()[0])), "")
+						await _wait(0.3)
+						await _capture("v663_hub_glow")
+					main.launch()
+					await _until(func(): return main.state == "flight", 30.0)
+					await _wait(1.0)
+			main.leave_boarding(false)
+			await _until(func(): return main.state == "flight" and not main.space.boarding, 40.0)
 		_finish_group()
 		return
 	if _flag("HL_BOARDJOB"):   # v13.02 (owner): BOARDING missions on the station Mission Board

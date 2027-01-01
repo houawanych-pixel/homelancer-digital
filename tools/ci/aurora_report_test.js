@@ -1,0 +1,30 @@
+// v13.663: the floating Aurora takes a problem report. Runs web/aurora/aurora.js with the real page's styles, report box
+// and start call (cut from web_shell.html) in a phone-size browser. Needs playwright. node tools/ci/aurora_report_test.js
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '../..');
+const sh = fs.readFileSync(R + '/web_shell.html', 'utf8'), cut = (a, b) => { const i = sh.indexOf(a), j = sh.indexOf(b, i); if (i < 0 || j < 0) throw Error('not in the shell: ' + a); return sh.slice(i, j); };
+const html = '<!doctype html><body><canvas id="canvas"></canvas><script>' + cut('window.hlDiag = {', '</script>') + '</script><script src="http://t.test/aurora/aurora.js"></script>'
+  + cut('<style>\n/* v13.608', '<script>window.__engine') + '<script>window.__hlAurora={version:"T",screen:"flight",state:"flying",facts:"Jobs. On the board.",report:"GAME REPORT LINE",buttons:{cloak:"CLOAK",form:"TRANSFORM",slot_0:"MISSILE 1"}};' + cut('function hlAuroraStart()', '\n  }\n') + '\n  }\nhlAuroraStart();</script>';
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 915, height: 412 } }); let brain = 0, bad = 0;
+  await p.route('**/*', r => { const u = r.request().url(); if (u === 'http://t.test/') return r.fulfill({ contentType: 'text/html', body: html }); if (u.includes('/aurora/')) { const f = R + '/web/aurora/' + path.basename(u.split('?')[0]); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.abort(); } if (u.includes('echo-brain')) { brain++; return r.fulfill({ contentType: 'application/json', body: '{"choices":[{"message":{"content":"Just a chat answer."}}]}' }); } return r.abort(); });
+  p.on('pageerror', e => { bad++; console.log('PAGE ERROR', e.message); });
+  const ok = (n, v) => { if (!v) bad++; console.log((v ? 'PASS ' : 'FAIL ') + n); };
+  const fresh = async () => { await p.goto('http://t.test/'); await p.waitForFunction(() => window.AURORA && window.AURORA.ui); brain = 0; await p.evaluate(() => window.AURORA.ui.enter(true)); };
+  const box = () => p.evaluate(() => { const d = document.getElementById('hlReport'); return d && d.style.display !== 'none' ? d.querySelector('textarea').value : ''; });
+  const said = () => p.evaluate(() => [...document.querySelectorAll('#aul .hers')].pop().textContent), ask = q => p.evaluate(q => window.AURORA.ui.ask(q), q);
+  for (const q of ['report a problem', 'Aurora, can you help me report a problem', 'I have a bug to report', 'something is wrong', 'give me a code block']) {
+    await fresh(); await ask(q); ok('"' + q + '": she asks what went wrong', /what went wrong/i.test(await said()) && !await box() && !brain);
+    await ask('I blew up the ship and the mission did not finish'); const t = await box(); ok('   then the report is on screen with his words and the game’s state', t.includes('I blew up the ship') && t.includes('GAME REPORT LINE'));
+  }
+  for (const q of ['the screen went black', 'report a problem, the door will not open on deck two']) { await fresh(); await ask(q); ok('"' + q + '": written up at once', (await box()).includes(q)); }
+  for (const q of ['where do I go next', 'what is the problem with the Imperium', 'who do I report to']) { await fresh(); await ask(q); ok('"' + q + '": just an answer', !await box() && brain > 0); }
+  await fresh(); await p.waitForTimeout(400); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '_win.png') });
+  const w = await p.locator('#aur').boundingBox(); ok('her window is small (' + Math.round(w.width) + 'x' + Math.round(w.height) + ')', w.width <= 130 && w.height <= 192);
+  await p.locator('#hlrep').click({ timeout: 3000 }); ok('the REPORT button: she asks what went wrong', /what went wrong/i.test(await said()));
+  await ask('the door is stuck'); ok('   and writes it up', (await box()).includes('the door is stuck'));
+  await fresh(); await p.locator('#hlrep').click(); await p.locator('#hlrep').click(); await p.waitForTimeout(300); ok('REPORT twice: written up without a word', (await box()).includes('GAME REPORT LINE'));
+  for (const [q, k] of [['what does the cloak button do', 'cloak'], ['where is transform', 'form'], ['where do I go next', '']]) { await fresh(); await p.waitForTimeout(300); await ask(q); ok('"' + q + '" lights up ' + (k || 'nothing'), (await p.evaluate(() => window.__hlGlow || '')) === k && await p.evaluate(() => document.getElementById('aur').open)); }
+  await fresh(); await ask('the screen went black'); await p.locator('#hlRepCopy').click({ timeout: 3000 }); await p.waitForTimeout(300); ok('COPY can be tapped and says COPIED', (await p.locator('#hlRepCopy').textContent()) === 'COPIED');
+  if (process.env.SHOT) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.SHOT }); }
+  await p.locator('#hlRepClose').click(); ok('CLOSE puts it away', !await box()); await b.close(); process.exit(bad ? 1 : 0);
+})();
