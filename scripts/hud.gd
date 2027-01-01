@@ -176,6 +176,7 @@ func open_comms(from: String, line: String, mode := "talk", hostile := false, fa
 		console_open = false
 		if _typer: _typer.visible = false
 	comms_voice_id = voice_id
+	_cm_wait = 0.0   # (they answered: the mic waits for the voice, then opens again)
 	if video != "": _play_video(video)   # v1.7r: an acted clip speaks for itself (its own voice and gestures)
 	elif video_playing() and side == "l": pass   # (a hostile line shows as text while the guide's clip talks)
 	elif Time.get_ticks_msec() / 1000.0 >= Sfx.keep_until or not Sfx.voice_busy(): Sfx.speak(line, v, female, voice_id)   # v1.7n: not over a brief
@@ -293,12 +294,20 @@ func contact_at(k: int) -> String:
 	return str(cl[k + contact_scroll]) if k >= 0 and k + contact_scroll < cl.size() else ""
 
 func scroll_contacts(d: int) -> void:
-	contact_scroll = clampi(contact_scroll + d, 0, maxi(0, call_list().size() - (contact_rows() - 1)))
+	contact_scroll = clampi(contact_scroll + d * CONTACT_COLS, 0, maxi(0, call_list().size() - (contact_rows() - 1)))
 	roster_idle = 0.0
 
 ## How many contact rows fit (up to 5).
 func contact_rows() -> int:
-	return clampi(int((contacts_rect().size.y - 38.0) / Data.COMMS_ROW_H), 2, 6)
+	return maxi(1, int((contacts_rect().size.y - 32.0 - CONTACT_TOP) / (contact_tile_w() + 6.0))) * CONTACT_COLS + 1
+## v13.664: the list as pictures, three across, under the TARGET / CONTROL row
+const CONTACT_COLS := 3
+const CONTACT_TOP := 40.0
+func contact_tile_w() -> float: return (_panel_w() - 6.0 - 6.0 * CONTACT_COLS) / CONTACT_COLS
+func contact_tile(k: int) -> Rect2:
+	var rr := contacts_rect()
+	var w := contact_tile_w()
+	return Rect2(rr.position.x + 6.0 + (k % CONTACT_COLS) * (w + 6.0), rr.position.y + 32.0 + CONTACT_TOP + (k / CONTACT_COLS) * (w + 6.0), w, w)
 
 ## Kept for older callers: the area the console covers = the contacts panel.
 func roster_rect() -> Rect2:
@@ -845,14 +854,14 @@ func _layout() -> void:
 			buttons["talk"] = Rect2(lg.position.x + 12 + hw2, lg.end.y - 44, hw2, 38)   # v1.5j hold-to-talk
 			buttons["voice"] = Rect2(lg.position.x + 18 + hw2 * 2.0, lg.end.y - 44, hw2, 38)
 		elif roster_t > 0.95 and not roster_closing:
-			buttons["met_hail"] = Rect2(rr.position.x, rr.position.y + 32, rr.size.x - 6, Data.COMMS_ROW_H - 4)   # v1.8q: the first row: your target / control
+			buttons["met_hail"] = Rect2(rr.position.x, rr.position.y + 32, rr.size.x - 6, CONTACT_TOP - 6.0)   # v1.8q: the first row: your target / control
 			var cn := call_list().size()
 			contact_scroll = clampi(contact_scroll, 0, maxi(0, cn - (contact_rows() - 1)))
 			if cn > contact_rows() - 1:   # more people than fit: UP / DOWN in the header
 				buttons["met_up"] = Rect2(rr.end.x - 108, rr.position.y + 3, 50, 26)
 				buttons["met_down"] = Rect2(rr.end.x - 54, rr.position.y + 3, 50, 26)
 			for k in mini(cn - contact_scroll, contact_rows() - 1):
-				buttons["met_%d" % k] = Rect2(rr.position.x, rr.position.y + 32 + (k + 1) * Data.COMMS_ROW_H, rr.size.x - 6, Data.COMMS_ROW_H - 4)
+				buttons["met_%d" % k] = contact_tile(k)
 
 ## v10.6 (owner): the fold tabs. Folded sides lose their buttons; pushed down, only calls, the comms console and the
 ## two small tabs at the bottom stay (the target box, the crosshair and the sticks are not buttons).
@@ -1216,6 +1225,7 @@ func _process(dt: float) -> void:
 	if vid != null and vid.is_playing() and str(slots["r"].get("video", "")) == "" and str(slots["l"].get("video", "")) == "": vid.stop()   # v1.7r: hung up: the clip stops
 	_tick_scan(dt)
 	_tick_talk(dt)
+	_tick_call_mic(dt)   # v13.664
 	msg_t = maxf(0.0, msg_t - dt)
 	damage_flash = maxf(0.0, damage_flash - dt)
 	for k in flash.keys(): flash[k] = maxf(0.0, float(flash[k]) - dt)
@@ -3315,34 +3325,24 @@ func _side(side: String) -> void:
 		hb.position.x += (1.0 - e) * (r.size.x + 24.0) * (-1.0 if side == "l" else 1.0)
 		draw_rect(hb, Color(RED, 0.9))
 		_text(hb.position + Vector2(0, 16), "END", 12, WHITE, HORIZONTAL_ALIGNMENT_CENTER, hb.size.x)
-	# portrait
-	var pr := Rect2(r.position + Vector2(6, 30), Vector2(r.size.x - 12, r.size.x - 12))
-	pr.size.y = minf(pr.size.y, r.size.y - 30 - 70)
+	# v13.664 (owner: "the comm button and all those people you're talking to ... it needs to be redone, like Aurora in a way: you can
+	# talk to her with a free mic ... and it should just be like a nice picture"): the picture fills the screen; no text panel
+	var pr := Rect2(r.position + Vector2(3, 27), Vector2(r.size.x - 6, r.size.y - 30))
 	var clip := str(d.get("video", "")) != ""
-	if clip: pr.size.y = r.size.y - 36   # v1.7s (owner): a clip is the whole call: it fills the screen, no typed line under it
 	var tex: Texture2D = _face_tex(d["face"], d["expr"]) if d["face"] != "" else null
 	var talk: float = Sfx.talking if side == _last else 0.0
-	if str(d.get("video", "")) != "" and vid != null and vid.get_video_texture() != null and vid.get_video_texture().get_width() > 0:
+	if clip and vid != null and vid.get_video_texture() != null and vid.get_video_texture().get_width() > 0:
 		tex = vid.get_video_texture()   # (the clip, last frame held when it ends)
 		talk = 0.0
 	if tex:
-		var src := Rect2(Vector2.ZERO, tex.get_size())
-		var asp := pr.size.x / pr.size.y
-		if asp > 1.0: src = Rect2(0, src.size.y * (1.0 - 1.0 / asp) * 0.3, src.size.x, src.size.y / asp)
-		var tasp: float = src.size.x / src.size.y
-		if tasp < asp: src = Rect2(0, src.size.y * 0.04, src.size.x, src.size.x / asp)   # a tall clip: keep the head and shoulders
-		draw_texture_rect_region(tex, Rect2(pr.position + Vector2(0, -2.0 * talk), pr.size), src, Color(1, 1, 1, a).lerp(Color(1.12, 1.12, 1.12, a), talk))
+		draw_texture_rect_region(tex, Rect2(pr.position + Vector2(0, -2.0 * talk), pr.size), cover(tex.get_size(), pr.size), Color(1, 1, 1, a).lerp(Color(1.12, 1.12, 1.12, a), talk))
 	else:
 		draw_rect(pr, Color(0.02, 0.1, 0.2, 0.8 * a))
 		var cc := pr.get_center()
-		for i in 15:
-			var hgt := 6.0 + 26.0 * absf(sin(t * 7.0 + i * 0.9)) * (0.35 + 0.65 * Sfx.talking)
-			var x := cc.x - 42 + i * 6
+		for q in 15:
+			var hgt := 6.0 + 26.0 * absf(sin(t * 7.0 + q * 0.9)) * (0.35 + 0.65 * Sfx.talking)
+			var x := cc.x - 42 + q * 6
 			draw_line(Vector2(x, cc.y - hgt * 0.5), Vector2(x, cc.y + hgt * 0.5), accent, 3)
-	for k in int(pr.size.y / 4.0):   # holo scanlines
-		draw_line(Vector2(pr.position.x, pr.position.y + k * 4), Vector2(pr.end.x, pr.position.y + k * 4), Color(0, 0.1, 0.2, 0.12), 1)
-	var sy := fmod(t * 60.0, pr.size.y)
-	draw_line(Vector2(pr.position.x, pr.position.y + sy), Vector2(pr.end.x, pr.position.y + sy), Color(accent, 0.2), 3)
 	draw_rect(pr, Color(accent, 0.7 * a), false, 1.5)
 	if e < 1.0:   # digital materialise: bright bands sweep while it slides in
 		for k in 6: draw_rect(Rect2(r.position.x, r.position.y + fmod(k * 53.0 + t * 900.0, r.size.y), r.size.x, 3), Color(accent, 0.5 * (1.0 - e)))
@@ -3356,13 +3356,83 @@ func _side(side: String) -> void:
 		if okc: _text(Vector2(cb.position.x, cb.position.y + 48), "TAP TO CALL", 10, Color(cc2.lightened(0.4), a), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
 		elif str(d.get("sub", "")) != "": _text(Vector2(cb.position.x, cb.position.y + 44), str(d["sub"]), 10, Color(1, 1, 1, 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
 		return
-	# the line, on white see-through glass under the portrait
-	var tr := Rect2(Vector2(r.position.x + 5, pr.end.y + 5), Vector2(r.size.x - 10, r.end.y - pr.end.y - 10))
-	draw_rect(tr, Color(1, 1, 1, 0.7 * a))
-	draw_rect(tr, Color(accent, 0.8 * a), false, 1.5)
-	var tag := ("HOSTILE" if d["hostile"] else "FRIENDLY") + (" · LIVE" if d["mode"] == "talk" else "")
-	draw_string(font, tr.position + Vector2(5, 12), tag, HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 10, 9, Color(accent.darkened(0.45), a))
-	draw_multiline_string(font, tr.position + Vector2(5, 26), d["line"], HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 10, 13, maxi(1, int((tr.size.y - 16) / 15.0)), Color(0.03, 0.07, 0.13, a))
+	# along the bottom of the picture: the mic crystal, as on Aurora (blue: ready, red: listening); with no mic, or a caller you
+	# didn't ring, the words
+	var bh := 34.0
+	if d["mode"] == "talk" and call_mic != "":
+		var mc := RED if call_mic == "listening" else CYAN_HI
+		for q in 8: draw_rect(Rect2(pr.position.x, pr.end.y - bh - 12.0 + q * 6.0, pr.size.x, 6.0 if q < 7 else 4.0), Color(0, 0.03, 0.07, 0.1 * (q + 1) * a))
+		var mp := Vector2(pr.position.x + 18.0, pr.end.y - bh * 0.5)
+		var s1 := 7.0 + (2.0 * sin(t * 6.0) if call_mic == "listening" else 0.0)
+		draw_circle(mp, s1 * 1.9, Color(mc, 0.25))
+		draw_colored_polygon(PackedVector2Array([mp + Vector2(0, -s1), mp + Vector2(s1, 0), mp + Vector2(0, s1), mp + Vector2(-s1, 0)]), mc)
+		_text(Vector2(mp.x + 16.0, mp.y + 5.0), {"listening": "LISTENING", "talking": "TALKING", "thinking": "..."}.get(call_mic, ""), 13, WHITE)
+		return
+	var need := int(ceil(font.get_multiline_string_size(str(d["line"]), HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 12, 13).y / font.get_height(13)))
+	var lines_n := clampi(need, 1, maxi(3, int(pr.size.y * 0.5 / 15.0)))
+	var tr := Rect2(Vector2(pr.position.x, pr.end.y - lines_n * 15.0 - 10.0), Vector2(pr.size.x, lines_n * 15.0 + 10.0))
+	draw_rect(tr, Color(0, 0.04, 0.09, 0.72 * a))
+	draw_multiline_string(font, tr.position + Vector2(6, 16), d["line"], HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 12, 13, lines_n, Color(1, 1, 1, a))
+
+## The part of a picture that fills a frame without stretching it: the middle, a little high (the face).
+static func cover(ts: Vector2, fs: Vector2) -> Rect2:
+	var k := minf(ts.x / fs.x, ts.y / fs.y)
+	var sz := fs * k
+	return Rect2((ts.x - sz.x) * 0.5, (ts.y - sz.y) * 0.25, sz.x, sz.y)
+
+## v13.664: the open mic on a call you placed: it listens, hands your words to them, waits while they think and speak, and
+## listens again, until you hang up. Aurora's own window has the mic while it is open. "" = no call, or no mic here.
+var call_mic := ""
+var _cm_on := false
+var _cm_t := 0.0
+var _cm_wait := 0.0   # > 0: waiting for their answer
+var mic_override := ""   # (tests) "on" = pretend this browser can listen
+var mic_heard := ""      # (tests) what it heard
+func _mic_js(code: String) -> String:
+	if mic_override != "":
+		if code == "take":
+			var w := mic_heard
+			mic_heard = ""
+			return w
+		return "on"
+	if not OS.has_feature("web"): return "none"
+	return str(JavaScriptBridge.eval({"start": "(()=>{if(window.__hlAurOpen)return 'aurora';const H=window.hlSpeech;if(!H)return 'none';H.heard=[];H.paused=false;window.hlListen(true);return H.status()})()",
+		"stop": "window.hlStopListen && window.hlStopListen()", "hold": "window.hlSpeech.pause(true)", "go": "window.hlSpeech.pause(false)",
+		"state": "window.__hlAurOpen ? 'aurora' : window.hlSpeech.status()", "take": "window.hlSpeech.take()"}[code], true))
+
+func _tick_call_mic(dt: float) -> void:
+	var up: bool = slots["r"].get("mode", "") == "talk" or slots["l"].get("mode", "") == "talk"
+	_cm_wait = maxf(0.0, _cm_wait - dt)
+	_cm_t -= dt
+	if _cm_t > 0.0 and up == _cm_on: return
+	_cm_t = 0.2
+	if up and not _cm_on:
+		var st := _mic_js("start")
+		if st == "none" or st == "aurora": return
+		_cm_on = true
+		_cm_wait = 0.0
+	if not up:
+		if _cm_on: _mic_js("stop")
+		_cm_on = false
+		call_mic = ""
+		return
+	var now := _mic_js("state")
+	if now == "aurora" or now == "none" or now.begins_with("err:not") or now.begins_with("err:serv") or now.begins_with("err:audio"):   # (she has the mic, or it is blocked: the words show instead)
+		if now == "aurora": _cm_on = false
+		call_mic = ""
+		return
+	if listening or _typer.visible or _cm_wait > 0.0 or Sfx.voice_busy():
+		_mic_js("hold")
+		call_mic = "talking" if Sfx.voice_busy() else "thinking"
+		return
+	_mic_js("go")
+	call_mic = "listening"
+	var said := _mic_js("take").strip_edges()
+	if said == "": return
+	_log("YOU: " + said)
+	_cm_wait = Data.AI_BRAIN_TIMEOUT + 2.0
+	call_mic = "thinking"
+	typed.emit(said)
 
 func _dist(d: float) -> String:
 	return "%.1f km" % (d / 1000.0) if d >= 1000.0 else "%d m" % int(d)
@@ -3383,37 +3453,27 @@ func _roster() -> void:
 	if buttons.has("met_up"):
 		_pill("met_up", "UP", false, CYAN)
 		_pill("met_down", "DOWN", false, CYAN)
-	var rh: float = Data.COMMS_ROW_H
 	# the first row is whoever CALL used to reach: your target, or control / the guide
-	var hr := Rect2(r.position.x, r.position.y + 32, r.size.x - 6, rh - 4)
+	var hr := Rect2(r.position.x, r.position.y + 32, r.size.x - 6, CONTACT_TOP - 6.0)
 	var hsel := pick == "hail"
 	draw_rect(hr, Color(GREEN, 0.3) if hsel or held.has("met_hail") else Color(0.05, 0.13, 0.23, 1.0))
 	draw_rect(hr, Color(GREEN, 1.0 if hsel else 0.7), false, 2.0 if hsel else 1.0)
-	_text(Vector2(hr.position.x + 10, hr.position.y + 18), "TARGET / CONTROL", 14, WHITE)
-	_text(Vector2(hr.position.x + 10, hr.position.y + 34), "TAP TO SELECT", 10, Color(GREEN, 0.95))
+	_text(Vector2(hr.position.x + 10, hr.position.y + 22), "TARGET / CONTROL", 14, WHITE)
 	if cl.is_empty():
 		draw_multiline_string(font, Vector2(r.position.x + 10, hr.end.y + 22), "Nobody yet. Friendly people you meet appear here.", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 12, 3, Color(1, 1, 1, 0.7))
-	for k in mini(cl.size() - contact_scroll, contact_rows() - 1):
-		var br := Rect2(r.position.x, r.position.y + 32 + (k + 1) * rh, r.size.x - 6, rh - 4)
+	for k in mini(cl.size() - contact_scroll, contact_rows() - 1):   # v13.664: everyone is a picture; tap one and you are talking
+		var br := contact_tile(k)
 		var id: String = cl[k + contact_scroll]
 		var c: Dictionary = Data.CHARACTERS[id]
 		var ok := in_range(id)
-		var m: String = GS.mood.get(id, "neutral")
-		var mc: Color = {"friendly": GREEN, "neutral": CYAN_HI, "enraged": RED}[m]
-		if not ok: mc = Color(0.55, 0.6, 0.66)
-		var down := held.has("met_%d" % k)
-		draw_rect(br, Color(mc, 0.25) if down else Color(0.05, 0.13, 0.23, 1.0 if ok else 0.6))
-		draw_rect(br, Color(mc, 0.7 if ok else 0.35), false, 1.0)
-		if pick == id: draw_rect(br, Color(mc, 1.0), false, 2.5)   # the one whose picture is up
-		var fs := br.size.y
-		var fr := Rect2(br.position.x, br.position.y, fs, fs)   # face against the screen edge
+		var mc: Color = {"friendly": GREEN, "neutral": CYAN_HI, "enraged": RED}[GS.mood.get(id, "neutral")] if ok else Color(0.55, 0.6, 0.66)
 		var ftex: Texture2D = _face_tex(c.get("face", ""), "normal") if c.get("face", "") != "" else null
-		if ftex: draw_texture_rect(ftex, fr, false, Color(1, 1, 1, 1.0 if ok else 0.4))
-		else: draw_circle(fr.get_center(), fs * 0.4, Color(c["color"], 0.9))
-		var tw := br.size.x - fs - 12
-		_text(Vector2(br.position.x + fs + 8, br.position.y + 18), c["name"], 14, WHITE if ok else Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, tw)
-		var sub: String = "TAP TO SELECT" if ok else "OUT OF RANGE · %s" % Data.SYSTEMS[c["system"]]["name"].to_upper()
-		_text(Vector2(br.position.x + fs + 8, br.position.y + 34), sub, 10, Color(mc, 0.95) if ok else Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_LEFT, tw)
+		draw_rect(br, Color(0.05, 0.13, 0.23))
+		if ftex: draw_texture_rect_region(ftex, br, cover(ftex.get_size(), br.size), Color(1, 1, 1, 1.0 if ok else 0.35))
+		else: draw_circle(br.get_center(), br.size.x * 0.3, Color(c["color"], 0.9))
+		draw_rect(Rect2(br.position.x, br.end.y - 18.0, br.size.x, 18.0), Color(0, 0.03, 0.08, 0.75))
+		_text(Vector2(br.position.x, br.end.y - 5.0), str(c["name"]) if ok else "OUT OF RANGE", 11, WHITE if ok else Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
+		draw_rect(br, Color(mc, 1.0 if pick == id or held.has("met_%d" % k) else 0.7), false, 2.5 if pick == id or held.has("met_%d" % k) else 1.5)
 
 ## v1.8s (owner: less on the screen): the text screen of a call: the message log with TYPE / HOLD TO TALK / VOICE, on the
 ## left in place of the call list, with CLOSE. It comes up when you press CALL (or tap a caller's screen).
@@ -3451,7 +3511,7 @@ var speech_override := ""   # tests: pretend the browser heard this ("" = use th
 
 ## Can this device turn speech into text? (Web only, and only where the browser has speech recognition.)
 func speech_supported() -> bool:
-	if speech_override != "": return true
+	if speech_override != "" or mic_override != "": return true
 	if not OS.has_feature("web"): return false
 	return bool(JavaScriptBridge.eval("!!(window.__hlSR && window.__hlSR.supported)", true))
 

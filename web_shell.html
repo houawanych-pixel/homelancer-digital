@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fc">
-<meta name="hl-version" content="v13.663">
-<title>Homelancer Digital v13.663</title>
+<meta name="hl-version" content="v13.664">
+<title>Homelancer Digital v13.664</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#f6f9fc;color:#0e2f5a;font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -257,7 +257,7 @@ window.hlShowReport = function (t) {
   // v13.659 (owner, on his phone: the core download stopped with "network error" at 26%, 45% and 29%, and each Reload
   // began again from nothing): the game core comes down in parts. A part that fails is asked for again, by itself, and
   // the parts already here are kept (also across a Reload), so a dropped connection costs one part, not the lot.
-  const HL_BUILD = 'v13.663';
+  const HL_BUILD = 'v13.664';
   const EXE = GODOT_CONFIG.executable, PACK = GODOT_CONFIG.mainPack || (EXE + '.pck');
   const packSize = (GODOT_CONFIG.fileSizes || {})[PACK] || 0, wasmSize = (GODOT_CONFIG.fileSizes || {})[EXE + '.wasm'] || 0;
   const PART = Math.max(65536, parseInt(new URLSearchParams(location.search).get('part') || '0', 10) || 4 * 1024 * 1024);

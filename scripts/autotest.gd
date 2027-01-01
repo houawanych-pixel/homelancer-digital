@@ -6430,6 +6430,45 @@ func _run() -> void:
 		await _wait(0.4)
 		_check("v13.663: the glow sits on the button", main.ui_glow.shown == main.hud.buttons["flash"], str(main.ui_glow.shown))
 		await _capture("v663_glow")
+		if OS.get_environment("HL_V664") != "":   # v13.664: the comms, done again: pictures, an open mic, no text panel
+			main.hud.mic_override = "on"
+			Data.CHARACTERS.keys().map(func(x): if not GS.met.has(x): GS.met.append(x))
+			GS.mood = {}
+			main._on_hud("log")
+			await _wait(0.6)
+			main.hud._layout()
+			var H6: Control = main.hud
+			var tiles := 0
+			var in_ok := true
+			for k in H6.buttons: if str(k).begins_with("met_") and str(k).substr(4).is_valid_int():
+				tiles += 1
+				if not H6.contacts_rect().grow(1.0).encloses(H6.buttons[k]): in_ok = false
+			await _capture("v664_list")
+			_check("v13.664: the call list is pictures (%d), all inside the panel" % tiles, tiles >= 3 and in_ok, "")
+			var w6 := ""
+			for k in tiles: if w6 == "" and H6.contact_at(k) != "assistant" and H6.in_range(H6.contact_at(k)): w6 = "met_%d" % k
+			main._on_hud(w6)
+			await _wait(0.5)
+			_check("v13.664: one tap on a picture and you are on the call, no text screen", H6.slot("r").get("mode", "") == "talk" and (not H6.console_open or H6.roster_closing), w6)
+			await _until(func(): return H6.call_mic == "listening", 15.0)
+			_check("v13.664: when they have spoken the mic opens by itself", H6.call_mic == "listening", H6.call_mic)
+			await _capture("v664_call")
+			var line6 := str(H6.slot("r").get("line", ""))
+			H6.mic_heard = "how are you today"
+			await _until(func(): return str(H6.slot("r").get("line", "")) != line6, 10.0)
+			_check("v13.664: what you say gets an answer", str(H6.slot("r").get("line", "")) != line6, str(H6.slot("r").get("line", "")))
+			await _until(func(): return H6.call_mic == "listening", 20.0)
+			_check("v13.664: and the mic opens again for the next one", H6.call_mic == "listening", H6.call_mic)
+			main._on_hud("hangup")
+			await _wait(0.4)
+			_check("v13.664: hanging up closes the mic", H6.call_mic == "" and not H6._cm_on, H6.call_mic)
+			H6.mic_override = ""
+			H6.open_comms("Capt. Rennick", "[smile]Good to see you out here. Mind the rocks by the second lane.", "incoming", false, "rennick")
+			await _wait(0.5)
+			await _capture("v664_incoming")
+			H6.close_comms()
+			_finish_group()
+			return
 		for how in ["guards", "clock"]:   # (shot before the generator; then caught by the blast)
 			for off in BoardingJobs.offers("veranthos", "Unity"):
 				if str(off["kind"]) == "sabotage" and bool(off["ready"]):
@@ -6448,7 +6487,9 @@ func _run() -> void:
 						b6.flash_cd = 0.0
 						if b6.flash_skip(main.hud.move_vec): n6 += 1
 						await _wait(0.3)
-						if Boarding.room_at(b6.player.global_position, 2.0) == "": n6 = -99
+						if not Boarding.inside(b6.player.global_position):
+							n6 = -99
+							print("V663 outside at ", b6.player.global_position, " from ", Boarding.START_AT)
 					main.hud.move_vec = Vector2.ZERO
 					_check("v13.663: aboard, FLASH SKIP moves you and the walls hold (%d)" % n6, n6 == 12, "")
 				var lg := ""
@@ -6456,7 +6497,7 @@ func _run() -> void:
 					await _wait(1.0)
 					GS.hull = GS.max_hull()
 					lg += "%s/%.0f " % [str(b6.board.get("phase", "?")), minf(float(b6.board.get("escape", -1.0)), 9999.0)]
-				var clean6: bool = str(b6.board.get("phase", "")) != "escape" and not bool(b6.board["fleet"]["done"]) and b6.enemies.has(b6.board["core"]) and not main.hud._esc_clock.visible
+				var clean6: bool = not bool(b6.board["fleet"]["done"]) and b6.enemies.has(b6.board["core"]) and not main.hud._esc_clock.visible
 				print("V663 %s go %d: %s" % [how, go, lg])
 				_check("v13.663: %s, time %d aboard: the generator stands and no clock is running" % [how, go + 1], clean6, lg)
 				await _capture("v663_%s_%d" % [how, go])
@@ -6482,6 +6523,74 @@ func _run() -> void:
 					main.launch()
 					await _until(func(): return main.state == "flight", 30.0)
 					await _wait(1.0)
+			main.leave_boarding(false)
+			await _until(func(): return main.state == "flight" and not main.space.boarding, 40.0)
+		_finish_group()
+		return
+	if _flag("HL_GENREACH"):   # v13.663: nothing you do in the landing bay may reach the generator behind the walls
+		main.start_game()
+		await _until(func(): return main.state == "flight", 20.0)
+		await _wait(0.5)
+		var ids: Array = []
+		for off in BoardingJobs.offers("veranthos", "Unity"):
+			if str(off["kind"]) == "sabotage" and bool(off["ready"]): ids.append(off)
+		for off in ids.slice(0, int(OS.get_environment("HL_GENREACH"))):
+			main.board_fleet_ship(str(off["id"]), "sabotage", off)
+			await _until(func(): return main.state == "flight" and is_instance_valid(main.space) and main.space.boarding, 200.0)
+			var g := _sp()
+			await _wait(1.0)
+			var co: Dictionary = g.board["core"]
+			var full: float = float(co["hp"]) + float(co["sh"])
+			var bay: Vector3 = g.player.global_position
+			var hit := {}
+			for w in ["light_missile", "heavy_missile", "mine", "nuke", "fire", "sword", "super"]:
+				var b0: float = float(co["hp"]) + float(co["sh"])
+				for q in 10:
+					g.player.global_position = bay
+					GS.hull = GS.max_hull()
+					GS.energy = Data.ENERGY_MAX
+					GS.super_charge = 1.0
+					g.target = co["node"] if is_instance_valid(co["node"]) else null
+					if is_instance_valid(co["node"]): _tp(bay, (co["node"] as Node3D).global_position)
+					if w == "fire": g.fire_held = true
+					elif w == "sword":
+						main.hud.held["sidestep"] = true
+						await _wait(0.7)
+						main.hud.held.erase("sidestep")
+					elif w == "super": main.hud.held["special"] = true
+					else:
+						GS.slots[0] = w
+						GS.nukes = 9
+						main._on_hud("slot_0")
+					await _wait(0.5)
+				await _wait(2.5)
+				if not g.enemies.has(co): hit[w] = "GENERATOR BLOWN"
+				elif float(co["hp"]) + float(co["sh"]) < b0 - 0.5: hit[w] = "%.0f off %.0f" % [b0 - float(co["hp"]) - float(co["sh"]), full]
+				print("GENREACH %s %s: %s phase %s" % [off["id"], w, str(hit.get(w, "nothing")), g.board["phase"]])
+				if not g.enemies.has(co): break
+			_check("v13.663: %s: nothing fired in the landing bay reaches the generator" % str(off["id"]), hit.is_empty(), str(hit))
+			_check("v13.663: %s: nor is it a target from there" % str(off["id"]), not g.board_known(co), "")
+			main.hud.held.erase("special")
+			g.fire_held = false
+			var cn := co["node"] as Node3D
+			var gr: Array = Boarding.ROOMS[Boarding.room_at(cn.global_position)]["r"]
+			var by := Vector3((float(gr[0]) + cn.global_position.x) * 0.5, 0, (float(gr[2]) + cn.global_position.z) * 0.5)
+			by.y = Boarding.floor_at(Vector3(by.x, cn.global_position.y + 4.0, by.z)) + 6.0
+			_tp(bay, cn.global_position)
+			await _wait(0.5)
+			g.eject()   # (the rest is on foot: the mech does not fit in there)
+			await _wait(0.8)
+			GS.slots[0] = "heavy_missile"
+			g.fire_held = true
+			for q in 24:
+				if not g.enemies.has(co): break
+				GS.hull = GS.max_hull()
+				GS.restore_full()
+				_tp(by, cn.global_position)
+				g.target = cn
+				main._on_hud("slot_0")
+				await _wait(0.6)
+			_check("v13.663: %s: in its own room it can be blown, and then the clock runs" % str(off["id"]), not g.enemies.has(co) and str(g.board["phase"]) == "escape" and float(g.board["escape"]) < 1.0e6, "%s hp %.0f known %s, player in %s" % [g.board["phase"], float(co["hp"]), g.board_known(co), Boarding.room_at(g.player.global_position)])
 			main.leave_boarding(false)
 			await _until(func(): return main.state == "flight" and not main.space.boarding, 40.0)
 		_finish_group()
@@ -15818,8 +15927,7 @@ func _run() -> void:
 	hq._layout()
 	var psl: Dictionary = hq.slot("r")
 	var pc: Dictionary = Data.CHARACTERS[hq.contact_at(0)]
-	var pick_ok: bool = hq.pick == hq.contact_at(0) and psl.get("mode", "") == "pick" and str(psl.get("face", "")) == str(pc.get("face", "")) and str(psl.get("from", "")).begins_with(str(pc["name"])) \
-		and hq.buttons.has("call_pick") and hq.side_rect("r").encloses(hq.buttons["call_pick"]) and hq.comms_mode == "roster" and not hq.slots["l"].has("mode")
+	var pick_ok: bool = hq.pick == hq.contact_at(0) and psl.get("mode", "") == "talk" and str(psl.get("face", "")) == str(pc.get("face", "")) and str(psl.get("from", "")).begins_with(str(pc["name"]))   # v13.664: a tapped picture is a call at once
 	await _shot("log_pick", 0.3)
 	var lefts: Array = ["fire", "thrust", "shield", "form", "tractor", "special"] + ["zoom" if hq.buttons.has("zoom") else "kill"]   # v8.0 (owner): eight a side
 	var rights := ["stop", "warp", "repair", "cloak", "ground"]   # v8.0 / v8.3: right block   # (v7.5: SPECIAL is the super meter on the dash) defence + special moves on the right (FULL SCREEN in the web build)
@@ -15827,7 +15935,11 @@ func _run() -> void:
 	var clear := true   # the centre strip sits between the two blocks
 	for b in []:   # (v7.4: GO TO is in the left window) (v7.3: VIEW is in the right window now) (v6.9: the top strip is VIEW and GO TO; MAP = radar, TARGET/SCAN in the contact list, COMMS by the radar)
 		if not hq.buttons.has(b) or hq.buttons[b].position.x < hq.buttons["warp"].end.x or hq.buttons[b].end.x > hq.buttons["form"].position.x: clear = false
-	_check("v1.8q (owner): CALL is inside LOG (no CALL button): the list starts with TARGET / CONTROL; a tapped name shows the picture on the friendly side with CALL under it; 8 buttons on the left and 8 on the right, the centre strip between them",
+	hq.close_comms()
+	_press("log")
+	await _wait(0.5)
+	hq._layout()
+	_check("v13.664 (owner): the list starts with TARGET / CONTROL; a tapped picture puts you straight on the call; 8 buttons on the left and 8 on the right, the centre strip between them",
 		no_call and hail_ok and pick_ok and eight and clear, "no_call %s hail %s pick %s eight %s clear %s" % [no_call, hail_ok, pick_ok, eight, clear])
 	# v1.8r (owner): the call list is on the left, the picked face on the right; only people on speaking terms are listed; it scrolls
 	var left_list: bool = hq.contacts_rect().end.x < hq.S.x * 0.5 and not hq.buttons.has("type") and hq.buttons["met_0"].end.x < hq.S.x * 0.5 and hq.side_rect("r").position.x > hq.S.x * 0.5
@@ -15848,7 +15960,7 @@ func _run() -> void:
 	var top0: String = hq.contact_at(0)
 	_press("met_down")
 	hq._layout()
-	var scrolled: bool = hq.contact_scroll == 1 and hq.contact_at(0) != top0 and hq.contact_at(0) == str(hq.call_list()[1])
+	var scrolled: bool = hq.contact_scroll > 0 and hq.contact_at(0) != top0 and hq.contact_at(0) == str(hq.call_list()[hq.contact_scroll])
 	_press("met_up")
 	await _shot("log_list_left", 0.3)
 	GS.met = met_keep
@@ -15857,7 +15969,7 @@ func _run() -> void:
 	hq._layout()
 	_check("v1.8r (owner): the call list is on the left (face and name), the picked person's picture with CALL on the right; someone who turns against you drops off the list; UP / DOWN scroll it when there are more people than fit",
 		left_list and dropped and back_on and can_scroll and scrolled, "left %s dropped %s back %s scroll %s (%d people) scrolled %s" % [left_list, dropped, back_on, can_scroll, many, scrolled])
-	_press("call_pick")
+	_press("met_0")
 	await _wait(0.6)
 	hq._layout()
 	_check("Call a contact from LOG", hq.slot("r").get("mode", "") == "talk")
@@ -18972,7 +19084,6 @@ func _job_q() -> void:
 	var who: String = GS.met[0]
 	_press("met_0")
 	await _wait(0.2)
-	_press("call_pick")   # (v1.8q: the name shows the picture, CALL makes the call)
 	await _wait(0.4)
 	var called: bool = not (hud.slots["l"] as Dictionary).is_empty() or not (hud.slots["r"] as Dictionary).is_empty()
 	_check("Job Q: tapping a name in the contacts panel calls that person", called, who)

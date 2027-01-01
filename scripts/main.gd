@@ -1167,7 +1167,7 @@ func _on_hud(id: String) -> void:
 			if pk == "hail": _call_target()
 			elif pk != "" and hud.in_range(pk): call_character(pk)
 			elif pk != "": hud.flash_message("%s is in %s — out of comms range. Only people in this system can be called." % [Data.CHARACTERS[pk]["name"], Data.SYSTEMS[Data.CHARACTERS[pk]["system"]]["name"]])
-			if hud.slots["l"].is_empty() and hud.slots["r"].get("mode", "") == "talk": hud.open_chat()   # v1.8s (owner): the text screen comes up on the left for the call
+			if hud.slots["l"].is_empty() and hud.slots["r"].get("mode", "") == "talk" and not hud.speech_supported(): hud.open_chat()   # (v13.664: with a mic you just talk) v1.8s (owner): the text screen comes up on the left for the call
 		"chat_close": hud.close_roster()
 		"ground":   # v1.8r (owner): gravity on / off
 			match space.toggle_ground():
@@ -1323,6 +1323,9 @@ func _on_hud(id: String) -> void:
 					var cc: Dictionary = Data.CHARACTERS[cid]
 					hud.pick_contact(cid, {"name": "%s — %s" % [cc["name"], cc["role"]], "face": str(cc.get("face", "")), "ok": hud.in_range(cid),
 						"sub": str(Data.SYSTEMS[cc["system"]]["name"]).to_upper() if cc.has("system") else ""})
+					if hud.in_range(cid) and hud.pick == cid:   # v13.664: tap a picture and you are talking
+						hud.close_roster()
+						_on_hud("call_pick")
 
 func _on_capture_done(_id: String, _ok: bool, _note: String) -> void:
 	if settings.visible: settings.refresh()
@@ -1492,6 +1495,7 @@ func _aurora_page(dt: float) -> void:
 	_aur_t = 0.25
 	var q = JavaScriptBridge.eval("window.__hlQuiet|0", true)
 	var quiet: int = int(q) if (q is float or q is int) else 0
+	if hud.call_mic == "listening": quiet = 2   # v13.664: the game goes silent while a call listens, as it does for Aurora
 	if quiet != _aur_quiet:
 		_aur_quiet = quiet
 		AudioServer.set_bus_mute(0, quiet == 2)
@@ -1552,6 +1556,11 @@ func call_character(id: String, incoming := false) -> void:
 	var c: Dictionary = Data.CHARACTERS[id]
 	if id == Data.TUTOR_ID and not incoming and tutor_next() != "":   # v1.7r: calling her from LOG gives the next lesson too
 		_tutor_call()
+		return
+	if id == "assistant" and not incoming and OS.has_feature("web") and bool(JavaScriptBridge.eval("!!(window.AURORA && window.AURORA.ui)", true)):   # v13.664: one Aurora: calling her opens her own window
+		evee_waypoint()
+		hud.close_comms()
+		JavaScriptBridge.eval("window.AURORA.ui.enter()", true)
 		return
 	if not incoming: on_call = id
 	if not (id in GS.met): GS.meet(id, "enraged" if c["lines"].has("enraged") else "friendly")
