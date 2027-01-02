@@ -6686,7 +6686,9 @@ static func nebulae_of(id: String, s: Dictionary) -> Array:
 			out.append({"name": "", "center": bc, "radius": bcr, "color": bcol, "main": false, "belt": true})
 			break
 	if SystemBuilder.is_void(id, s): _void_clouds(id, s, out, avoid)
-	if off_lanes_on: _clouds_off_lanes(id, s, out, avoid)
+	var spread: bool = off_lanes_on and not (id in Data.SPREAD_KEEP) and not SystemBuilder.is_void(id, s)
+	if spread: _spread_clouds(id, s, out, avoid)
+	elif off_lanes_on: _clouds_off_lanes(id, s, out, avoid)
 	for i in out.size():   # v1.9z: each cloud's own weather (the same every visit)
 		if out[i].has("weather"): continue   # (v11.65: a layout cloud keeps its own)
 		var wl: Array = Data.NEBULA_WEATHERS if not s.has("lane_plan") else Data.NEBULA_WEATHERS.filter(func(w): return w != "rocks")   # v11.69: in a hand-laid system only the planned rock field has rocks off the main cloud (the lanes keep clear of asteroids)
@@ -6723,6 +6725,118 @@ static func lane_clear_xz(c: Vector3, segs: Array) -> float:   # how far a point
 ## spot is big enough it shrinks a step at a time. A warp or rift gate's own cloud stays (the gate hides in it by the
 ## owner's rule, and a lane ends at that gate), and so does the haze over the asteroid belt. Same result every visit.
 static var off_lanes_on := true
+
+## v13.666 (owner): the clouds of a system, spread evenly over its map: each one goes to the emptiest spot left (the
+## furthest from every other cloud and field), clear of the lanes, stations, worlds, gates and the star, at its own height
+## above or below the flight plane. One of them is the second asteroid field. What hides something stays where it is: a warp
+## or rift gate's cloud, the haze over the first field, a cloud round a hidden station or a lighthouse. Same every visit.
+static var _spread_memo := {}   # (id + where things are -> the list; the map and the lanes ask for it again and again)
+static func _spread_clouds(id: String, s: Dictionary, out: Array, avoid: Array) -> void:
+	var segs := lane_segs_of(s)
+	var key := "%s|%s|%d" % [id, str(avoid), hash(segs)]
+	if _spread_memo.has(key):
+		out.assign((_spread_memo[key] as Array).duplicate(true))
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id + "_spread")
+	var hides: Array = s.get("more_stations", []).filter(func(x): return bool(x.get("hidden", false))).map(func(x): return x["pos"])
+	if bool(s["station"].get("lamp", false)): hides.append(s["station"]["pos"])
+	var discs: Array = []   # [middle, radius] of what is down already
+	var belt: Dictionary = s.get("asteroids", {})
+	if float(belt.get("radius", 0.0)) > 1.0: discs.append([belt["center"], float(belt["radius"])])
+	var free: Array = []
+	var field := {}
+	for nd in out:
+		if bool(nd.get("backdrop", false)): continue
+		if bool(nd.get("belt", false)): nd["weather"] = "storm"   # (the first field's own haze: its rocks are the field's)
+		var c: Vector3 = nd["center"]
+		var holds: bool = hides.any(func(p): return Vector2(p.x - c.x, p.z - c.z).length() < float(nd["radius"]))
+		if holds and not nd.has("gate") and not bool(nd.get("belt", false)) and not segs.is_empty() and lane_clear_xz(c, segs) < float(nd["radius"]) + Data.NEBULA_LANE_GAP:
+			# (a hidden station's cloud that reaches a lane closes in round the station, short of the lane)
+			for p in hides:
+				if Vector2(p.x - c.x, p.z - c.z).length() >= float(nd["radius"]): continue
+				var fit := clampf(lane_clear_xz(p, segs) - Data.NEBULA_LANE_GAP, 8000.0, float(nd["radius"]))
+				c = Vector3(p.x, p.y + fit * 0.3, p.z)
+				nd["center"] = c
+				nd["radius"] = fit
+				break
+		if nd.has("gate") or bool(nd.get("belt", false)) or holds:
+			discs.append([c, float(nd["radius"])])
+			if str(nd.get("weather", "")) == "rocks" and field.is_empty(): field = nd
+			nd["stays"] = true
+			continue
+		free.append(nd)
+	var wx: Array = Data.NEBULA_WEATHERS.filter(func(w): return w != "rocks")
+	var big: Array = []
+	for nd in free:
+		if str(nd.get("weather", "")) == "rocks" and field.is_empty(): field = nd
+		else: big.append(nd)
+	var base: Color = s["nebula"]["color"]
+	if field.is_empty():
+		field = {"name": "%s %s" % [str(s.get("name", id)), SystemBuilder.ROCK_NAMES[rng.randi() % SystemBuilder.ROCK_NAMES.size()]], "color": base.lerp(Color(0.62, 0.55, 0.48), 0.55), "main": false, "weather": "rocks"}
+		out.append(field)
+	field["field"] = true
+	while big.size() > Data.SPREAD_CLOUDS:
+		out.erase(big.pop_back())
+	while big.size() < Data.SPREAD_CLOUDS:
+		var col := base
+		col.h = fposmod(col.h + [0.11, -0.13, 0.33, -0.3, 0.5][big.size() % 5] + rng.randf_range(-0.04, 0.04), 1.0)
+		col.s = clampf(col.s, 0.3, 0.9)
+		col.v = clampf(col.v, 0.55, 1.0)
+		var nn := {"name": "", "color": col, "main": false}
+		out.append(nn)
+		big.append(nn)
+	for i in big.size():
+		big[i]["radius"] = Data.SPREAD_MAIN_R if bool(big[i].get("main", false)) else lerpf(Data.SPREAD_R[1], Data.SPREAD_R[0], float(i) / float(big.size() - 1))
+		if str(big[i].get("weather", "rocks")) == "rocks": big[i]["weather"] = wx[absi(hash(id + "_swx%d" % i)) % wx.size()]
+		big[i]["puff_k"] = Data.SPREAD_PUFF_K
+	var todo: Array = big
+	if not bool(field.get("stays", false)):
+		field["radius"] = Data.SPREAD_FIELD_R
+		todo = [field] + big   # (the second field first: it gets the spot furthest from the first one)
+	var lim: float = Data.SPACE_EDGE * Data.SPREAD_EDGE
+	var up := 1.0 if rng.randf() < 0.5 else -1.0
+	var quarters := {}   # (the first clouds each take a quarter of the map that has none yet)
+	for nd in todo:
+		var r: float = float(nd["radius"])
+		var best := Vector3.INF
+		var want_q: bool = nd != field and quarters.size() < 4
+		while best == Vector3.INF and r >= Data.SPREAD_MIN_R * (0.3 if bool(nd.get("main", false)) or nd == field else 1.0):
+			var best_d := -1e12
+			for t in Data.SPREAD_TRIES:
+				var c := Vector3(rng.randf_range(-lim, lim), 0.0, rng.randf_range(-lim, lim))
+				if want_q and quarters.has(Vector2i(int(c.x > 0.0), int(c.z > 0.0))): continue
+				var d := 1e12
+				for q in discs: d = minf(d, Vector2(c.x - q[0].x, c.z - q[0].z).length() - r - float(q[1]))
+				if d <= maxf(best_d, 0.0): continue
+				if not segs.is_empty() and lane_clear_xz(c, segs) < r + Data.NEBULA_LANE_GAP: continue
+				var ok := true
+				for av in avoid:
+					if Vector2(c.x - av[0].x, c.z - av[0].z).length() < r + float(av[1]):
+						ok = false
+						break
+				if not ok: continue
+				best = c
+				best_d = d
+			if best == Vector3.INF:
+				r *= Data.SPREAD_SHRINK
+				if want_q and r < Data.SPREAD_MIN_R:   # (that quarter is full of lanes and worlds: anywhere, then)
+					want_q = false
+					r = float(nd["radius"])
+		if best == Vector3.INF:   # (no room left for this one)
+			if bool(nd.get("main", false)) or nd == field: nd["on_lane"] = true   # (never happens: the check would say so)
+			else: out.erase(nd)
+			if not nd.has("center"): nd["center"] = belt.get("center", Vector3.ZERO)
+			continue
+		best.y = up * rng.randf_range(Data.SPREAD_LIFT[0], Data.SPREAD_LIFT[1]) * r
+		up = -up
+		nd["center"] = best
+		nd["radius"] = r
+		nd["spread"] = true
+		if nd != field: quarters[Vector2i(int(best.x > 0.0), int(best.z > 0.0))] = true
+		discs.append([best, r])
+	_spread_memo[key] = out.duplicate(true)
+
 static func _clouds_off_lanes(id: String, s: Dictionary, out: Array, avoid: Array) -> void:
 	var segs := lane_segs_of(s)
 	if segs.is_empty(): return
@@ -6963,6 +7077,7 @@ func _build_nebula(d: Dictionary) -> void:
 	var list := nebulae_of(sys_id, sys)
 	if list.is_empty(): return
 	nebula_radius = float(list[0]["radius"])
+	nebula_center = list[0]["center"]   # v13.666: where the cloud really is (the lighthouse hides in it; it used to stay behind when the cloud moved)
 	if _puff_quad == null:
 		_puff_quad = QuadMesh.new()
 		_puff_quad.size = Vector2(1, 1)
@@ -7193,6 +7308,10 @@ func _nebula_rocks(holder: Node3D, nd: Dictionary, rng: RandomNumberGenerator) -
 	for k in n_cl:
 		clumps.append((nd["center"] as Vector3) + Vector3(rng.randfn(0, 1), rng.randfn(0, 0.35), rng.randfn(0, 1)).normalized() * rng.randf_range(r * 0.05, r * 0.6))
 	var cr: float = minf(r * 0.12, Data.NEBULA_ROCK_CLUMP_R)
+	if bool(nd.get("field", false)):   # v13.666: the second asteroid field: more rocks, spread wider
+		n_rk = Data.SPREAD_FIELD_ROCKS
+		mm.instance_count = n_rk
+		cr = Data.SPREAD_FIELD_CLUMP_R
 	for i in n_rk:
 		var p: Vector3 = (clumps[i % clumps.size()] as Vector3) + Vector3(rng.randfn(0, 1), rng.randfn(0, 0.45), rng.randfn(0, 1)) * cr * 0.5
 		var rr := lerpf(Data.NEBULA_ROCK_SIZE[0], Data.NEBULA_ROCK_SIZE[1], pow(rng.randf(), 2.0))
@@ -7445,11 +7564,14 @@ func _update_nebulae(dt: float) -> void:
 				_fog_noise = FastNoiseLite.new()
 				_fog_noise.frequency = 1.0 / Data.NEBULA_FOG_PATCH
 			var patch := 0.5 + 0.5 * _fog_noise.get_noise_3dv(pp)   # v13.259: thicker in some places, clearer in others
-			e.fog_density = Data.NEBULA_FOG_DENSITY * Data.NEBULA_FOG_K * pow(in_nebula, 1.5) * clear * ship_fog_k * lerpf(Data.NEBULA_FOG_PATCHY[0], Data.NEBULA_FOG_PATCHY[1], patch)
+			var dusty: bool = nebula_now >= 0 and nebula_now < nebulae.size() and bool(nebulae[nebula_now].get("field", false))   # v13.666: an asteroid field: thin dust
+			var haze: float = Data.SPREAD_FIELD_HAZE if dusty else 1.0
+			e.fog_density = (Data.SPREAD_FIELD_FOG if dusty else 1.0) * Data.NEBULA_FOG_DENSITY * Data.NEBULA_FOG_K * pow(in_nebula, 1.5) * clear * ship_fog_k * lerpf(Data.NEBULA_FOG_PATCHY[0], Data.NEBULA_FOG_PATCHY[1], patch)
 			# v6.7 (owner, Freelancer): inside it is a white, misty, smoky cloud, tinted only a little by the cloud's colour
 			e.fog_light_color = nebula_tint.lerp(Data.NEBULA_MIST, Data.NEBULA_MIST_MIX).lerp(Data.BEACON_LIGHT_COLOR, beacon_lit * 0.5).lerp(Color(0.92, 0.95, 1.0), nebula_flash * 0.7)
-			e.fog_sky_affect = clampf(in_nebula * 1.6, 0.0, 1.0) * clear * Data.NEBULA_SKY_HIDE   # (v13.259: the stars still show faintly)
-			_cloud_dome(clampf(in_nebula * 1.6, 0.0, 1.0) * clear * Data.NEBULA_DOME_K, e.fog_light_color, Data.NEBULA_DOME_CONTRAST)   # v13.259: the cloud-pattern ball round you, way down
+			if dusty: e.fog_light_color = e.fog_light_color.darkened(0.55)
+			e.fog_sky_affect = clampf(in_nebula * 1.6, 0.0, 1.0) * clear * Data.NEBULA_SKY_HIDE * haze   # (v13.259: the stars still show faintly)
+			_cloud_dome(clampf(in_nebula * 1.6, 0.0, 1.0) * clear * Data.NEBULA_DOME_K * haze, e.fog_light_color, Data.NEBULA_DOME_CONTRAST)   # v13.259: the cloud-pattern ball round you, way down
 		elif _neb_fog_on:
 			e.fog_enabled = false
 			_neb_fog_on = false
@@ -7463,7 +7585,7 @@ func _update_nebulae(dt: float) -> void:
 		if is_instance_valid(_neb_wx): _neb_wx.visible = false
 		return
 	_neb_stream_mat.set_shader_parameter("tint", nebula_tint.lerp(Data.NEBULA_MIST, Data.NEBULA_MIST_MIX).lightened(0.1))
-	_neb_stream_mat.set_shader_parameter("alpha", Data.NEBULA_STREAM_ALPHA * in_nebula)
+	_neb_stream_mat.set_shader_parameter("alpha", Data.NEBULA_STREAM_ALPHA * in_nebula * (Data.SPREAD_FIELD_HAZE if nebula_now >= 0 and bool(nebulae[nebula_now].get("field", false)) else 1.0))
 	var mm := _neb_stream.multimesh
 	var R: float = Data.NEBULA_STREAM_RANGE
 	var ahead: Vector3 = vel.normalized() if vel.length() > 8.0 else -player.global_basis.z

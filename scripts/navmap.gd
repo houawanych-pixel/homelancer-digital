@@ -431,7 +431,7 @@ func dest_list() -> Array:
 	var rest: Array = []
 	for k in objs:
 		var o: Dictionary = objs[k]
-		if o.get("ship", false) or k == "star" or not o.get("seen", true) or o["type"] == "job": continue
+		if o.get("ship", false) or k == "star" or not o.get("seen", true) or o.get("far", false) or o["type"] == "job": continue
 		var kind: String = {"planet": "Planet", "station": "Station", "gate": "Gate", "belt": "Asteroid field", "nebula": "Nebula", "beacon": "Beacon", "lane": "Trade lane", "dock": "Dock", "facility": "Facility"}.get(str(o["type"]), str(o["type"]).capitalize())
 		if o["type"] in ["dock", "facility"]:
 			var tg: Array = fac_tag(str(o["data"].get("faction", "")), Surface.planet_sides(pid, Surface.PLANETS[pid]))
@@ -703,6 +703,11 @@ func _mark_seen() -> void:
 		var dd: Dictionary = o.get("data", {})
 		if o["type"] == "station" and not bool(dd.get("hidden", false)) and str(dd.get("role", "")) in ["ally", "outpost", "hub"]: always = true
 		o["seen"] = always or GS.seen_at(GS.system_id, o["pos"])
+		# v13.666 (owner: "the other star systems don't have any nebula clouds"): you can see the big clouds and the asteroid fields from
+		# anywhere in the system, so they are on its map from the start. A cloud with a secret gate in it stays hidden until found.
+		if (o["type"] == "nebula" and not dd.has("gate")) or o["type"] == "belt":
+			o["far"] = not o["seen"]   # (drawn, but not in the list of places until you have been near)
+			o["seen"] = true
 
 func _extra_at(p: Vector3) -> Node3D:
 	if space == null: return null
@@ -940,7 +945,8 @@ func _draw_map() -> void:
 			var rr: float = float(neb["r"]) * (0.78 + 0.22 * sin(i * 2.3 + 1.0 + nk.length()))
 			np.append(view.to_screen(neb["pos"] + Vector3(cos(a) * rr, 0, sin(a) * rr)))
 		NavGrid.cloud(ci, np, view.to_screen(neb["pos"]), neb["col"])
-		_txt(ci, view.to_screen(neb["pos"]) + Vector2(-90, 5), neb["name"], 14, (neb["col"] as Color).lightened(0.45), HORIZONTAL_ALIGNMENT_CENTER, 180)
+		if str((neb["data"] as Dictionary).get("weather", "")) == "rocks" and not bool((neb["data"] as Dictionary).get("main", false)): _map_rocks(ci, neb)   # v13.666: the second asteroid field
+		if str((neb["data"] as Dictionary).get("name", "")) != "" and not bool(neb.get("far", false)): _txt(ci, view.to_screen(neb["pos"]) + Vector2(-90, 5), neb["name"], 14, (neb["col"] as Color).lightened(0.45), HORIZONTAL_ALIGNMENT_CENTER, 180)
 	var belt: Dictionary = objs["belt"]
 	var bc := view.to_screen(belt["pos"])
 	if belt.get("seen", true): _draw_belt(ci, belt, bc)
@@ -953,11 +959,14 @@ func _draw_map() -> void:
 func _draw_belt(ci: CanvasItem, belt: Dictionary, bc: Vector2) -> void:
 	ci.draw_polyline(view.plane_ring(belt["pos"], belt["r"], Data.NAV_SIDES["ring"]), Color(belt["col"], 0.8), 2.0)
 	ci.draw_polyline(view.plane_ring(belt["pos"], float(belt["r"]) * 0.55, Data.NAV_SIDES["ring"]), Color(belt["col"], 0.3), 1.0)
+	_map_rocks(ci, belt)
+	_txt(ci, bc + Vector2(-90, float(belt["px"]) * 0.8 + 20), belt["name"], 14, (belt["col"] as Color).lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, 180)
+
+func _map_rocks(ci: CanvasItem, belt: Dictionary) -> void:
 	for i in 26:
 		var a2 := i * 2.4
 		var rp: Vector3 = belt["pos"] + Vector3(cos(a2), 0, sin(a2)) * float(belt["r"]) * (0.25 + 0.75 * fmod(i * 0.37, 1.0))
 		NavGrid.rock(ci, view.to_screen(rp), clampf(float(belt["r"]) * scale_k * 0.09, 3.0, 14.0) * (0.7 + 0.5 * fmod(i * 0.61, 1.0)), belt["col"], i)
-	_txt(ci, bc + Vector2(-90, float(belt["px"]) * 0.8 + 20), belt["name"], 14, (belt["col"] as Color).lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, 180)
 
 ## v8.9 (owner, Freelancer maps): the system's square: 10 x 10 squares A-J / 1-10 (v10.3; was 8 x 8), a bright border where the system
 ## ends, and the fog over the squares you have not flown near yet.

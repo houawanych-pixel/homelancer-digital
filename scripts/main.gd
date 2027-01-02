@@ -1502,6 +1502,7 @@ func _aurora_page(dt: float) -> void:
 		AudioServer.set_bus_volume_db(0, Data.AURORA_TALK_DUCK_DB if quiet == 1 else 0.0)
 	var gl = JavaScriptBridge.eval("(()=>{const g=window.__hlGlow||'';window.__hlGlow='';return g})()", true)   # v13.663: she points at a button
 	if gl is String and gl != "": ui_glow.point(gl)
+	JavaScriptBridge.eval("window.__hlComms = %s;" % JSON.stringify(hud.aurora_spot()), true)   # v13.666: her window under the calls
 	_aur_n += 1
 	if _aur_n % 4 != 0: return   # (her picture of the game: once a second)
 	var d := {"version": Data.VERSION, "screen": state, "facts": Data.GAME_GUIDE + aurora_buttons(), "buttons": ui_glow.names() if int(JavaScriptBridge.eval("window.__hlAurOpen|0", true)) == 1 else {}, "state": aurora_state_line(), "report": Diag.report(self) if _aur_n % 20 == 0 else _aur_report}

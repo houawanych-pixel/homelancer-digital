@@ -28,5 +28,16 @@ const html = '<!doctype html><body><canvas id="canvas"></canvas><script>' + cut(
   ok('2 x 2 needs no brain', await p.evaluate(() => window.AURORA.lookup('what is 2 x 2?')) === '2 times 2 is 4.');   // v13.665
   ok('she may talk about anything, and still knows the game', await p.evaluate(() => { const t = window.AURORA.system('what jobs are there?'); return /talk to you about anything/.test(t) && /Jobs\. On the board/.test(t); }));
   if (process.env.SHOT) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.SHOT }); }
-  await p.locator('#hlRepClose').click(); ok('CLOSE puts it away', !await box()); await b.close(); process.exit(bad ? 1 : 0);
+  await p.locator('#hlRepClose').click();
+  // v13.666: a call comes up on top of her; her mic shuts; she is back after, or when her round button is tapped
+  await p.addInitScript(() => { window.SpeechRecognition = class { start() { window.__mic = 1; } abort() { window.__mic = 0; } }; });
+  const C = on => p.evaluate(on => { window.__hlComms = { r: .995, l: .876, t: .344, b: .657, on, talk: on }; }, on), vis = () => p.locator('#aumic').isVisible(), st = () => p.evaluate(() => [window.__mic | 0, window.__hlAurOpen, window.__hlQuiet]);
+  await fresh(); await C(false); await p.evaluate(() => window.AURORA.ui.enter()); await p.waitForTimeout(400); const q0 = await p.locator('#aur').boundingBox();
+  ok('she stands where the calls come up, just over COMMS (bottom ' + Math.round(q0.y + q0.height) + ')', Math.abs(q0.y + q0.height - 271) < 3 && q0.x + q0.width > 900 && q0.y > 80 && await vis() && (await st()).join() === '1,1,2');
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '_her.png') });
+  await C(true); await p.waitForTimeout(400); const rb = await p.locator('#aurb').boundingBox();
+  ok('a call comes in: she is out of its way, mic shut, the game can be heard, her button off the picture', !await vis() && (await st()).join() === '0,0,0' && rb.y + rb.height <= .344 * 412);
+  await C(false); await p.waitForTimeout(400); ok('the call ends: she is back and listening', await vis() && (await st()).join() === '1,1,2');
+  await C(true); await p.waitForTimeout(400); await p.locator('#aurb').click(); await p.waitForTimeout(400); ok('her button during a call brings her to the front', await vis() && (await st())[0] === 1);
+  await fresh(); await ask('the screen went black'); await p.locator('#hlRepClose').click(); ok('CLOSE puts it away', !await box()); await b.close(); process.exit(bad ? 1 : 0);
 })();

@@ -28,7 +28,7 @@ const CONGRATS := [
 # hits it twice on the way; it waits for you when you are not with it. GO TO / the waypoint follow it (no warp down there).
 const LAND_ESCORT_WAIT := 1300.0    # m: farther than this from you, the freighter waits
 const LAND_ESCORT_ALT := 150.0      # m over the ground it flies
-const VERSION := "v13.665"
+const VERSION := "v13.666"
 ## v13.609 (owner: "ships can be mixes of the main rooms too: a new ship is a new arrangement, not new rooms"; one faction's ships reskinned per faction): the
 ## tabletop's rooms are painted for the Imperium. Another faction's ship wears the same rooms in its own colours: [what the Imperium's red becomes, the metal]
 const CARD_LOOKS := {"unity": [Color(0.12, 0.38, 1.0), Color(1.12, 1.22, 1.38)], "elyza": [Color(0.5, 0.66, 1.0), Color(1.34, 1.34, 1.42)],
@@ -1790,6 +1790,25 @@ const NEBULA_OFF_LANE_TRIES := 220     # spots tried per size; the one furthest 
 const NEBULA_OFF_LANE_SHRINKS := 6     # sizes tried, each NEBULA_OFF_LANE_SHRINK of the last, when no spot is big enough
 const NEBULA_OFF_LANE_SHRINK := 0.8
 const NEBULA_OFF_LANE_APART := 0.75    # moved clouds keep this share of their two radii apart from the others
+## v13.666 (owner: "the other star systems don't have any nebula clouds ... they need big nebula clouds ... they can't be clustered, they got to
+## be evenly divided around, and they can't be going through trade lanes ... not just on the flat plane ... asteroid fields, maybe two, per
+## star system"): every system but Solara (laid out by hand with him) and the Void (its own rule) gets this many big clouds,
+## spread over the whole map, and a second asteroid field on the far side from the first (see SpaceSystem._spread_clouds).
+const SPREAD_KEEP := ["solara"]
+const SPREAD_CLOUDS := 8                      # big clouds, the system's own named nebula among them
+const SPREAD_R := [68000.0, 110000.0]         # their sizes, smallest to biggest (radius, m)
+const SPREAD_MAIN_R := 120000.0               # the system's own nebula
+const SPREAD_FIELD_R := 52000.0               # the second asteroid field
+const SPREAD_LIFT := [0.3, 0.65]              # up or down off the flight plane, by this share of their size (you still fly through them)
+const SPREAD_TRIES := 260
+const SPREAD_SHRINK := 0.86                   # no room: a step smaller, down to SPREAD_MIN_R
+const SPREAD_MIN_R := 30000.0
+const SPREAD_EDGE := 0.84                     # their middles stay inside this share of the tile
+const SPREAD_PUFF_K := 0.75                   # a bigger cloud, fewer puffs (phones)
+const SPREAD_FIELD_ROCKS := 620
+const SPREAD_FIELD_FOG := 0.018                # dust, not cloud: you see the rocks for kilometres, as rock (the cloud fog painted them flat past a few hundred metres)
+const SPREAD_FIELD_HAZE := 0.35               # its share of the cloud's sky haze, pattern and passing smoke
+const SPREAD_FIELD_CLUMP_R := 9000.0
 const NEBULA_EXTRA := 5               # extra unnamed clouds in every system, other sizes and colours
 const NEBULA_EXTRA_RADIUS := [45000.0, 90000.0]   # v11.97 (owner): bigger. was [32000, 70000];   # v10.4: ~2.5x. v9.1: 1,000 km systems (v8.9: 9-22 km; was 700-1600)
 const NEBULA_GATE_RADIUS := [18000.0, 30000.0]   # v10.4: 2x. the cloud a gate hides in (Freelancer: gates in the clouds); one of the extras (v9.0: was 850-1300)
@@ -1866,7 +1885,7 @@ const SYSTEM_SPREAD := 1.8           # every system: planets, gates, belt, nebul
 const SYSTEM_REACH := 230000.0       # v9.0: a typical object (60th percentile) ends up about this far from the main station
 const SYSTEM_FAN := [6.0, 120.0]
 const SYSTEM_EDGE_SOFT := 380000.0   # past this, places are pulled in toward the centre (they bunch a little near the border)
-const FIELD_GROW := 95.0             # v10.4 (owner): ~2.1x (fields ~36 km out from their middle, was ~17). v9.0: asteroid fields grow this much (380 m radius -> ~11 km)
+const FIELD_GROW := 120.0             # v10.4 (owner): ~2.1x (fields ~36 km out from their middle, was ~17). v9.0: asteroid fields grow this much (380 m radius -> ~11 km)
 const PLANET_GROW := 8.0             # v10.6 (owner): twice the size again (was 4.0). v9.0: planets grow this much (so they read across a 400 km system)
 const SUN_LANE_CLEAR := 3.2         # v10.6 (owner: "the sun is so close to the trade lanes"): the sun keeps this many of its radii from every lane line and place
 const SUN_LIFT := 1.6                 # v13.71 (owner): the sun's middle is at least this many of its radii above the travel plane

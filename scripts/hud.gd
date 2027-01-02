@@ -578,6 +578,17 @@ func _scrollbar(r: Rect2, top: float, at: int, fit: int, total: int) -> void:
 	var y := tr.position.y + (tr.size.y - h) * (at / float(maxi(1, total - fit)))
 	draw_rect(Rect2(tr.position.x - 1.0, y, 5.0, h), Color(CYAN_HI, 0.9))
 
+## v13.666 (owner: Aurora "kind of blocked other people from coming out to talk on the comms ... her box just needs to come down a
+## little bit ... she should be in the same place as the comms ... the comms should pop up on top of her, because comms come and
+## go"): for the page her window is on: where it stands (shares of the screen: right edge, bottom edge, just over the COMMS
+## button) and whether a call is on the right (it covers her) or on either side (her mic waits).
+func aurora_spot() -> Dictionary:
+	if S.x < 1.0 or S.y < 1.0: return {}
+	var r := side_rect("r")
+	var here: bool = is_visible_in_tree()
+	var right: bool = here and not slots["r"].is_empty()
+	return {"r": snappedf(r.end.x / S.x, 0.0001), "l": snappedf(r.position.x / S.x, 0.0001), "t": snappedf(r.position.y / S.y, 0.0001), "b": snappedf((comms_rect().position.y - 6.0) / S.y, 0.0001), "on": right, "talk": right or (here and not slots["l"].is_empty())}
+
 func side_rect(side: String) -> Rect2:
 	var w := clampf(S.x * 0.14, 150.0, 190.0)
 	var top := 8.0 + 70.0   # v7.6: room for the target card above (v7.8: the small buttons moved down to the console)

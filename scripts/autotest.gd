@@ -10814,6 +10814,10 @@ func _run() -> void:
 		_check("v13.586: the Imperium capital can be taken from the mission board again (%d ships listed; it offers %s)" % [listed, str(BoardingJobs.kinds_of("imperium_capital"))], not notready.has("imperium_capital") and BoardingJobs.kinds_of("imperium_capital").size() == 3, "still without jobs (from before): " + str(notready))
 		get_tree().quit()
 		return
+	if _flag("HL_BIGCLOUDS"):   # v13.666 (owner: "the other star systems don't have any nebula clouds ... big nebula clouds. And asteroid fields")
+		await _big_clouds()
+		get_tree().quit()
+		return
 	if _flag("HL_CLOUDLANES"):   # v13.584 (owner: no nebula clouds in the path of trade lanes, in any system)
 		var tot := {"before": 0, "after": 0, "moved": 0, "stuck": 0, "clouds": 0, "systems": 0, "shrunk": 0}
 		var worst: Array = []
@@ -10835,7 +10839,7 @@ func _run() -> void:
 				if (c["center"] as Vector3) != (again[i]["center"] as Vector3): worst.append("%s: not the same twice" % sid)
 				if bool(c.get("moved_off_lane", false)):
 					tot["moved"] += 1
-					if float(c["radius"]) < float(was[i]["radius"]) - 1.0: tot["shrunk"] += 1
+					if i < was.size() and float(c["radius"]) < float(was[i]["radius"]) - 1.0: tot["shrunk"] += 1
 				if bool(c.get("on_lane", false)): tot["stuck"] += 1
 				if SpaceSystem.lane_clear_xz(c["center"], segs) < float(c["radius"]):
 					tot["after"] += 1
@@ -26721,3 +26725,81 @@ func _dump_d(d) -> Dictionary:   # (HL_SYSDUMP: the plain fields of a planet dic
 			if d[k] is String or d[k] is bool or d[k] is int or d[k] is float: o[k] = d[k]
 	return o
 
+## v13.666: what every system has in the way of clouds and asteroid fields (sizes, how much of the sky they fill from
+## the station), then pictures from the station of the systems named in HL_BIGCLOUDS_SHOW (comma separated).
+func _big_clouds() -> void:
+	var rows: Array = []
+	for sid in Data.SYSTEMS:
+		var sy: Dictionary = Data.SYSTEMS[sid]
+		var st: Vector3 = sy["station"]["pos"]
+		var cl: Array = SpaceSystem.nebulae_of(str(sid), sy).filter(func(c): return not bool(c.get("backdrop", false)))
+		var near := 1e12
+		var big := 0
+		var fields := 0
+		var rs: Array = []
+		for c in cl:
+			near = minf(near, (c["center"] as Vector3).distance_to(st) - float(c["radius"]))
+			if float(c["radius"]) >= 60000.0: big += 1
+			if str(c.get("weather", "")) == "rocks": fields += 1
+			rs.append("%d%s" % [int(float(c["radius"]) / 1000.0), str(c.get("weather", "")).left(1) + ("M" if bool(c.get("main", false)) else "") + ("g" if c.has("gate") else "") + ("b" if bool(c.get("belt", false)) else "")])
+		var b: Dictionary = sy.get("asteroids", {})
+		print("BIGCLOUDS %s|%s|%s|clouds %d big %d fields %d belt %d nearest %d|%s" % [sid, sy.get("faction", ""), sy.get("role", ""), cl.size(), big, fields, int(float(b.get("radius", 0.0)) / 1000.0), int(near / 1000.0), " ".join(rs)])
+	# the owner's rules, on every spread system
+	var bad: Array = []
+	var n := 0
+	var least := 99
+	var r_min := 1e12
+	for sid in Data.SYSTEMS:
+		var sy: Dictionary = Data.SYSTEMS[sid]
+		if str(sid) in Data.SPREAD_KEEP or SystemBuilder.is_void(str(sid), sy): continue
+		n += 1
+		var segs: Array = SpaceSystem.lane_segs_of(sy)
+		var cl: Array = SpaceSystem.nebulae_of(str(sid), sy).filter(func(c): return bool(c.get("spread", false)))
+		var clouds: Array = cl.filter(func(c): return not bool(c.get("field", false)))
+		least = mini(least, clouds.size())
+		if clouds.size() < 6: bad.append("%s: only %d clouds" % [sid, clouds.size()])
+		var all_f: int = SpaceSystem.nebulae_of(str(sid), sy).filter(func(c): return str(c.get("weather", "")) == "rocks" and not bool(c.get("backdrop", false))).size()
+		if all_f < 1 or float(sy["asteroids"].get("radius", 0.0)) < 30000.0: bad.append("%s: not two asteroid fields" % sid)
+		var quad := {}
+		var ups := 0
+		for c in clouds:
+			r_min = minf(r_min, float(c["radius"]))
+			quad["%s%s" % [c["center"].x > 0.0, c["center"].z > 0.0]] = true
+			if c["center"].y > 0.0: ups += 1
+			if absf(c["center"].y) < float(c["radius"]) * 0.29: bad.append("%s: a cloud flat on the plane" % sid)
+		if quad.size() < 4: bad.append("%s: clouds in %d quarters" % [sid, quad.size()])
+		if ups == 0 or ups == clouds.size(): bad.append("%s: all on one side of the plane" % sid)
+		for i in cl.size():
+			if not segs.is_empty() and SpaceSystem.lane_clear_xz(cl[i]["center"], segs) < float(cl[i]["radius"]): bad.append("%s: on a lane" % sid)
+			for j in i:
+				if Vector2(cl[i]["center"].x - cl[j]["center"].x, cl[i]["center"].z - cl[j]["center"].z).length() < float(cl[i]["radius"]) + float(cl[j]["radius"]): bad.append("%s: two clouds overlap" % sid)
+	_check("v13.666: %d systems: at least %d big clouds each (smallest %d km across), in all four quarters, apart, off the lanes, above and below the plane; two asteroid fields" % [n, least, int(r_min / 500.0)], bad.is_empty() and n > 100, "%d bad: %s" % [bad.size(), str(bad.slice(0, 25))])
+	var show := OS.get_environment("HL_BIGCLOUDS_SHOW").split(",", false)
+	if show.is_empty(): return
+	main.start_game()
+	await _until(func(): return main.state == "flight", 20.0)
+	await _wait(1.0)
+	for sid in show:
+		if GS.system_id != sid:
+			main._load_system(sid, "station")
+			await _until(func(): return main.state == "flight" and GS.system_id == sid, 60.0)
+		await _wait(2.5)
+		var s := _sp()
+		main.hud.visible = false
+		for k in 4:
+			s.yaw = TAU * 0.25 * k
+			s.pitch = 0.05
+			await _shot("bc_%s_%d" % [sid, k], 0.6)
+		var t0 := Time.get_ticks_msec()
+		await _frames(40)
+		print("BIGCLOUDS %s: %d ms a frame here" % [sid, (Time.get_ticks_msec() - t0) / 40])
+		for nd in s.nebulae:   # in the second asteroid field, by the thick of a clump
+			if not bool(nd.get("field", false)): continue
+			var at: Vector3 = s.rocks.filter(func(q): return (q[0] as Vector3).distance_to(nd["center"]) < float(nd["radius"]))[0][0]
+			_tp(at + Vector3(0, 900, 5200), at)
+			await _shot("bc_%s_field" % sid, 1.2)
+		main.hud.visible = true
+		main.navmap.open(s)
+		await _wait(0.8)
+		await _shot("bc_%s_map" % sid, 0.3)
+		main.navmap.visible = false
