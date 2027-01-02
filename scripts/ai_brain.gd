@@ -85,7 +85,7 @@ static func messages(id: String, text: String, ctx: Dictionary) -> Array:
 		var ml := Engine.get_main_loop()
 		var mn: Node = (ml as SceneTree).current_scene if ml is SceneTree else null
 		if mn != null and mn.has_method("aurora_situation"): sys += "\nRIGHT NOW: " + JSON.stringify(mn.aurora_situation())
-		sys += "\nYou are the pilot's companion and guide. Answer the question they actually asked, plainly and warmly, like a friend who knows this game well. You may use up to " + str(Data.AURORA_WORDS) + " words when the answer needs it (this replaces the 40 word limit). Use RIGHT NOW and the guide; if you do not know, say so. If they ask where to go or what to do next, tell them the next step from RIGHT NOW."
+		sys += "\nYou are the pilot's companion and guide. Answer the question they actually asked, plainly and warmly, like a friend who knows this game well. You may use up to " + str(Data.AURORA_WORDS) + " words when the answer needs it (this replaces the 40 word limit). Use RIGHT NOW and the guide; if you do not know, say so. They can also talk to you about anything outside the game, such as maths, homework, science, stories, jokes or plain small talk: just answer it directly, like a smart friend, without steering back to the mission (you have no internet, and players can be 13). If they ask where to go or what to do next, tell them the next step from RIGHT NOW."
 	var msgs: Array = [{"role": "system", "content": sys}]
 	for h in Brain.history(id): msgs.append(h)
 	msgs.append({"role": "user", "content": text})

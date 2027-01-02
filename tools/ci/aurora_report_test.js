@@ -25,6 +25,8 @@ const html = '<!doctype html><body><canvas id="canvas"></canvas><script>' + cut(
   await fresh(); await p.locator('#hlrep').click(); await p.locator('#hlrep').click(); await p.waitForTimeout(300); ok('REPORT twice: written up without a word', (await box()).includes('GAME REPORT LINE'));
   for (const [q, k] of [['what does the cloak button do', 'cloak'], ['where is transform', 'form'], ['where do I go next', '']]) { await fresh(); await p.waitForTimeout(300); await ask(q); ok('"' + q + '" lights up ' + (k || 'nothing'), (await p.evaluate(() => window.__hlGlow || '')) === k && await p.evaluate(() => document.getElementById('aur').open)); }
   await fresh(); await ask('the screen went black'); await p.locator('#hlRepCopy').click({ timeout: 3000 }); await p.waitForTimeout(300); ok('COPY can be tapped and says COPIED', (await p.locator('#hlRepCopy').textContent()) === 'COPIED');
+  ok('2 x 2 needs no brain', await p.evaluate(() => window.AURORA.lookup('what is 2 x 2?')) === '2 times 2 is 4.');   // v13.665
+  ok('she may talk about anything, and still knows the game', await p.evaluate(() => { const t = window.AURORA.system('what jobs are there?'); return /talk to you about anything/.test(t) && /Jobs\. On the board/.test(t); }));
   if (process.env.SHOT) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.SHOT }); }
   await p.locator('#hlRepClose').click(); ok('CLOSE puts it away', !await box()); await b.close(); process.exit(bad ? 1 : 0);
 })();
